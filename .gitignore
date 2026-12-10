@@ -1,0 +1,5 @@
+# Pengaturan lokal Claude Code (bisa berisi izin/token pribadi)
+.claude/settings.local.json
+# Berkas sistem
+.DS_Store
+Thumbs.db
