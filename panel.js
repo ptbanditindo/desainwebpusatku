@@ -43,9 +43,9 @@
 
   /* ---------- Data panel (contoh, disalin dari data.js saat pertama dibuka) ---------- */
   const toProduct = (it) => ({
-    id: it.id, type: it.type, title: it.title, price: it.price ?? it.priceFrom ?? null, priceFrom: it.priceFrom != null,
+    id: it.id, type: it.type, sub: it.sub || "", title: it.title, price: it.price ?? it.priceFrom ?? null, priceFrom: it.priceFrom != null,
     priceWas: it.priceWas ?? null, image: it.image || "", desc: it.description || it.summary || "",
-    status: it.status === "soldout" ? "soldout" : "active", shipping: !!it.shipping, stock: null,
+    status: it.status === "soldout" ? "soldout" : "active",
     owner: it.owner || "", platform: it.platform || "", url: it.url || "",
   });
   function loadData() {
@@ -192,13 +192,14 @@
   const tabsHTML = (tabs, cur, attr) => `<div class="tabs" role="group" aria-label="Saring">${tabs.map(([k, t, n]) =>
     `<button type="button" class="tab" ${attr}="${k}" aria-pressed="${k === cur}">${esc(t)}${n ? ` <span class="tab__n">${n}</span>` : ""}</button>`).join("")}</div>`;
 
+  const subName = (p) => D.TYPES[p.type]?.subs?.find((x) => x.id === p.sub)?.label || "";
   function productTable(list, opts = {}) {
     if (!list.length) return empty("Belum ada produk", "Tekan Tambah produk untuk mulai.");
     return `<div class="table-wrap"><table class="table">
       <thead><tr><th scope="col">Produk</th><th scope="col">${opts.affiliate ? "Penyedia" : "Harga"}</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Aksi</span></th></tr></thead>
       <tbody>${list.map((p) => `<tr>
         <td><div class="table__prod">${p.image ? `<img src="${esc(p.image)}" alt="" width="56" height="42">` : `<span class="table__noimg" aria-hidden="true"></span>`}
-          <div><p class="table__name">${esc(p.title)}</p><p class="line__meta">${esc(D.TYPES[p.type]?.label || p.type)}${p.shipping ? " · dikirim" : ""}${p.local ? " · baru (perangkat ini)" : ""}</p></div></div></td>
+          <div><p class="table__name">${esc(p.title)}</p><p class="line__meta">${esc(D.TYPES[p.type]?.label || p.type)}${subName(p) ? ` · ${esc(subName(p))}` : ""}${p.local ? " · baru (perangkat ini)" : ""}</p></div></div></td>
         <td>${opts.affiliate ? `${esc(p.owner || "-")}${p.platform ? `<br><span class="line__meta">${esc(p.platform)}</span>` : ""}`
           : p.price != null ? `${p.priceFrom ? "mulai " : ""}${rupiah(p.price)}${p.priceWas ? `<br><s class="line__meta">${rupiah(p.priceWas)}</s>` : ""}` : `<span class="line__meta">Tanpa harga</span>`}</td>
         <td><span class="status ${p.status === "active" ? "status--done" : ""}">${PSTATUS[p.status]}</span></td>
@@ -213,20 +214,15 @@
       : "Pesanan dari semua penjual akan muncul di sini.");
     return `<ul class="orders">${list.map((o) => {
       const canShip = o.status === "process" && (WHO === "mitra" || o.store === "own");
-      const shipped = o.items.some((i) => i.ship);
       return `<li class="box order">
         <div class="order__head"><span class="order__seller">${esc(o.id)}${o.demo ? ` <span class="chat__tag">Contoh</span>` : ""}</span>${statusTag(o)}</div>
         <p class="line__meta">${esc(PK.dateID(o.created, true))} · Pembeli: ${esc(o.buyer || "-")}${opts.seller ? ` · Penjual: ${esc(o.storeName)}` : ""}</p>
         <ul class="order__items">${o.items.map((i) => `<li>${esc(i.title)} <span class="line__meta">× ${i.qty}</span></li>`).join("")}</ul>
-        ${o.shipping ? `<p class="line__meta">Kirim ke: ${esc(o.shipping.nama)}, ${esc(o.shipping.kota)} · ${esc(o.shipping.kurir)}</p>` : ""}
         <div class="order__foot"><span>Total <strong>${rupiah(PK.orderTotal(o))}</strong> · Dana: ${o.status === "unpaid" ? "belum dibayar" : PK.isEscrowHeld(o) ? "ditahan pusatku.com" : o.status === "done" ? "diteruskan" : "-"}</span></div>
-        ${canShip ? (shipped ? `<form class="ship-form" data-ship="${esc(o.id)}" novalidate>
-            <div class="field"><label for="resi-${esc(o.id)}">Nomor resi</label>
-            <input id="resi-${esc(o.id)}" name="resi" autocomplete="off" aria-describedby="resi-err-${esc(o.id)}"><p class="field__err" id="resi-err-${esc(o.id)}"></p></div>
-            <button class="btn btn--primary" type="submit">Kirim pesanan</button></form>`
-          : `<button class="btn btn--primary" type="button" data-deliver="${esc(o.id)}">Tandai file/akses sudah dikirim</button>`)
+        ${canShip ? `<div class="buy-row"><button class="btn btn--primary" type="button" data-deliver="${esc(o.id)}">Kirim file / akses ke pembeli</button>
+            <button class="btn btn--ghost" type="button" aria-disabled="true">Unggah file <span class="soon">Segera hadir</span></button></div>`
           : o.status === "unpaid" ? `<p class="line__meta">Menunggu pembeli membayar.</p>`
-          : o.status === "ship" ? `<p class="line__meta">Menunggu pembeli menekan Pesanan diterima${o.resi ? ` · resi ${esc(o.resi)}` : ""}.</p>` : ""}
+          : o.status === "ship" ? `<p class="line__meta">File sudah diserahkan. Menunggu pembeli menekan Pesanan diterima.</p>` : ""}
       </li>`;
     }).join("")}</ul>`;
   }
@@ -241,7 +237,7 @@
       const todo = os.filter((o) => o.status === "process" && (!isAdmin || o.store === "own"));
       $("panel-main").innerHTML = head(isAdmin ? "Ringkasan" : data.store.name, isAdmin ? "Semua aktivitas pusatku.com dan toko mitra." : `Toko mitra pusatku.com${data.store.city ? ` · ${esc(data.store.city)}` : ""}`) + `
         <div class="stats">
-          ${stat(isAdmin ? "Pesanan pusatku.com perlu dikirim" : "Pesanan perlu dikirim", todo.length)}
+          ${stat(isAdmin ? "Pesanan pusatku.com perlu diproses" : "Pesanan perlu diproses", todo.length)}
           ${stat("Dana ditahan", rupiah(held(os)), "Menunggu pembeli menerima pesanan")}
           ${isAdmin ? stat("Pendaftar mitra menunggu", data.applicants.filter((a) => a.status === "pending").length)
                     : stat("Dana bisa dicairkan", rupiah(released(os)), "Sebelum komisi pusatku.com [ISI]")}
@@ -249,11 +245,11 @@
         </div>
         <section class="panel__block" aria-labelledby="todo-title">
           <h2 class="panel__h2" id="todo-title">Perlu tindakan</h2>
-          ${todo.length ? orderList(todo, { seller: isAdmin }) : empty("Tidak ada yang perlu dikirim", "Pesanan yang sudah dibayar pembeli muncul di sini.")}
+          ${todo.length ? orderList(todo, { seller: isAdmin }) : empty("Tidak ada yang perlu diproses", "Pesanan yang sudah dibayar pembeli muncul di sini, lalu Anda kirim file atau aksesnya.")}
         </section>
         <p class="panel__reset"><button class="link-btn" type="button" id="reset-demo">Hapus semua data pratinjau di perangkat ini</button></p>`;
     },
-    produk() { productSection(WHO === "admin" ? ["own", "physical", "service", "app", "portfolio"] : ["partner", "portfolio"], "Produk",
+    produk() { productSection(WHO === "admin" ? ["own", "service", "app", "portfolio"] : ["partner", "portfolio"], "Produk",
       WHO === "admin" ? "Produk yang dijual atau dikerjakan langsung oleh pusatku.com." : "Produk dan portofolio toko Anda."); },
     affiliate() { productSection(["affiliate"], "Affiliate", "Rekomendasi dari kreator dan penyedia yang bekerja sama dengan pusatku.com, misalnya di Lynk.id. Hanya owner yang bisa menambah affiliate.", { affiliate: true }); },
     convert() {
@@ -267,7 +263,7 @@
       const tabs = [["all", "Semua", os.length], ...Object.entries(PK.STATUS).map(([k, s]) => [k, s.label, os.filter((o) => o.status === k).length])];
       const list = os.filter((o) => orderTab === "all" || o.status === orderTab);
       $("panel-main").innerHTML = head(WHO === "admin" ? "Pesanan & dana" : "Pesanan",
-        WHO === "admin" ? "Semua pesanan. Dana pesanan toko mitra ditahan pusatku.com sampai pembeli menerima pesanan." : "Kirim pesanan yang sudah dibayar. Dana diteruskan ke toko Anda setelah pembeli menerima pesanan.")
+        WHO === "admin" ? "Semua pesanan. Dana pesanan toko mitra ditahan pusatku.com sampai pembeli menerima pesanan." : "Kirim file atau akses untuk pesanan yang sudah dibayar. Dana diteruskan ke toko Anda setelah pembeli menekan Pesanan diterima.")
         + tabsHTML(tabs, orderTab, "data-otab") + orderList(list, { seller: WHO === "admin", filtered: orderTab !== "all" });
     },
     saldo() {
@@ -359,7 +355,7 @@
   function openForm(id = null) {
     formOpener = document.activeElement;
     editing = id ? data.products.find((p) => p.id === id) : null;
-    const p = editing || { type: sectionTypes[0], title: "", price: "", priceWas: "", stock: "", desc: "", status: "active", shipping: false, owner: "", platform: "", url: "" };
+    const p = editing || { type: sectionTypes[0], sub: "", title: "", price: "", priceWas: "", desc: "", status: "active", owner: "", platform: "", url: "" };
     const opt = (v, t, cur) => `<option value="${v}" ${v === cur ? "selected" : ""}>${esc(t)}</option>`;
     $("form-dialog").innerHTML = `
       <form class="modal__form" id="product-form" novalidate>
@@ -369,6 +365,9 @@
           <div class="field field--full"><label for="p-title">Nama ${p.type === "affiliate" ? "rekomendasi" : "produk"}</label>
             <input id="p-title" name="title" value="${esc(p.title)}" aria-describedby="p-title-err"><p class="field__err" id="p-title-err"></p></div>
           ${sectionTypes.length > 1 ? `<div class="field"><label for="p-type">Jenis</label><select id="p-type" name="type">${sectionTypes.map((t) => opt(t, WHO === "mitra" && t === "partner" ? "Produk" : D.TYPES[t]?.label || t, p.type)).join("")}</select></div>` : `<input type="hidden" name="type" value="${esc(p.type)}">`}
+          ${D.TYPES[p.type]?.subs?.length ? `<div class="field"><label for="p-sub">Subkategori</label><select id="p-sub" name="sub">
+            <option value="">Tanpa subkategori</option>${D.TYPES[p.type].subs.map((x) => opt(x.id, x.label, p.sub)).join("")}</select>
+            <p class="field__hint">Tampil di menu ≡ kategori ${esc(D.TYPES[p.type].label)}.</p></div>` : ""}
           ${p.type === "affiliate" ? `
             <div class="field"><label for="p-owner">Kreator atau penyedia</label><input id="p-owner" name="owner" value="${esc(p.owner)}" aria-describedby="p-owner-err"><p class="field__err" id="p-owner-err"></p></div>
             <div class="field"><label for="p-platform">Platform</label><input id="p-platform" name="platform" value="${esc(p.platform)}"><p class="field__hint">Misalnya Lynk.id. Tampil di tombol "Beli di …".</p></div>
@@ -376,8 +375,7 @@
           : `
             <div class="field"><label for="p-price">${p.type === "service" ? "Harga mulai dari (Rp)" : "Harga (Rp)"}</label><input id="p-price" name="price" inputmode="numeric" value="${p.price ?? ""}" aria-describedby="p-price-err"><p class="field__err" id="p-price-err"></p></div>
             <div class="field"><label for="p-was">Harga sebelum diskon (Rp)</label><input id="p-was" name="priceWas" inputmode="numeric" value="${p.priceWas ?? ""}" aria-describedby="p-was-hint p-was-err"><p class="field__hint" id="p-was-hint">Opsional. Isi hanya dengan harga yang benar-benar pernah berlaku.</p><p class="field__err" id="p-was-err"></p></div>
-            ${WHO === "mitra" || p.type === "physical" ? `<div class="field"><label for="p-stock">Stok</label><input id="p-stock" name="stock" inputmode="numeric" value="${p.stock ?? ""}"><p class="field__hint">Kosongkan untuk produk digital.</p></div>` : ""}
-            ${WHO === "mitra" ? `<label class="check field"><input type="checkbox" name="shipping" ${p.shipping ? "checked" : ""}><span>Dikirim ke alamat pembeli</span></label>` : ""}`}
+`}
           <div class="field"><label for="p-status">Status</label><select id="p-status" name="status">${Object.entries(PSTATUS).map(([k, t]) => opt(k, t, p.status)).join("")}</select></div>
           <div class="field field--full"><label for="p-desc">Deskripsi</label><textarea id="p-desc" name="desc" rows="4">${esc(p.desc)}</textarea></div>
           <div class="field field--full"><label for="p-img">Foto</label><input id="p-img" name="image" type="file" accept="image/*"><p class="field__hint">Rasio 4:3. Di versi desain foto tidak diunggah ke server.</p></div>
@@ -411,9 +409,8 @@
     if (first) return $(first).focus();
     const p = editing || { id: "baru-" + Date.now().toString(36), local: true, image: "" };
     Object.assign(p, {
-      type, title: v("title"), desc: v("desc"), status: v("status"),
+      type, sub: v("sub"), title: v("title"), desc: v("desc"), status: v("status"),
       price: type === "affiliate" ? null : num("price"), priceWas: num("priceWas"), priceFrom: type === "service",
-      stock: num("stock"), shipping: !!f.elements.shipping?.checked,
       owner: v("owner"), platform: v("platform"), url: v("url"),
     });
     if (!editing) data.products.unshift(p);
@@ -464,17 +461,7 @@
   });
   $("panel-main").addEventListener("submit", (e) => {
     const f = e.target;
-    if (f.dataset.ship) {
-      e.preventDefault();
-      const id = f.dataset.ship;
-      const resi = f.elements.resi.value.trim();
-      $(`resi-err-${id}`).textContent = resi ? "" : "Nomor resi wajib diisi.";
-      f.elements.resi.setAttribute("aria-invalid", String(!resi));
-      if (!resi) return f.elements.resi.focus();
-      PK.orders.setStatus(id, "ship", { resi });
-      route();
-      $("panel-main").querySelector(".tab[aria-pressed='true']")?.focus();
-    } else if (f.id === "store-form") {
+    if (f.id === "store-form") {
       e.preventDefault();
       const name = f.elements.name.value.trim();
       $("s-name-err").textContent = name ? "" : "Nama toko wajib diisi.";

@@ -10,8 +10,12 @@
   // special: null | "diskon" | "terlaris" (dari tombol "Lihat semua" atau menu ≡)
   // store: id toko mitra yang sedang dibuka (multi-toko), null = semua
   // seller: null | "own" (pusatku.com) | "partner" (toko mitra), dipakai subkategori seperti Portofolio mitra
-  const state = { type: "all", q: "", special: null, store: null, seller: null, shown: PAGE_SIZE, item: null };
+  const state = { type: "all", q: "", special: null, store: null, seller: null, sub: null, shown: PAGE_SIZE, item: null };
   const SELLER_LABEL = { own: "pusatku.com", partner: "mitra" };
+  // Label kategori aktif, mis. "Produk Digital", "Portofolio mitra", "Jasa · Website"
+  const subLabel = () => D.TYPES[state.type]?.subs?.find((x) => x.id === state.sub)?.label;
+  const typeLabel = () => D.TYPES[state.type].label + (state.seller ? ` ${SELLER_LABEL[state.seller]}` : "") + (subLabel() ? ` · ${subLabel()}` : "");
+  const hasSubPanel = (t) => !!(t.splitBySeller || t.subs?.length || t.subByStore);
   const isMitraItem = (it) => !!it.store; // item dari toko mitra (produk mitra, portofolio mitra, dst.)
   let D, countByType, haystack, moduleByType, storeById = {};
 
@@ -26,7 +30,7 @@
   const isSoldOut = (it) => !!(it.status && D?.STATUS?.[it.status]?.disabled);
   // Bisa dibeli lewat keranjang pusatku.com (versi desain, hanya selama draf): harga pasti, bukan affiliate/aplikasi/convert
   const canCart = (it) => !!D?.site.draft && it.price != null && !isAffiliate(it) && !it.platforms?.length && !isSoldOut(it)
-    && ["own", "physical", "partner", "service"].includes(it.type);
+    && ["own", "partner", "service"].includes(it.type);
   const SPECIAL = {
     diskon: { title: "Sedang diskon", pill: "Diskon", test: isDiscount },
     terlaris: { title: "Terlaris", pill: "Terlaris", test: isBest },
@@ -183,7 +187,7 @@
     $("chat-thread").innerHTML = (t.demo ? `<p class="chat__demo">Contoh tampilan percakapan (versi draf)</p>` : "") +
       (t.msgs.length
         ? t.msgs.map((m) => `<p class="msg ${m.me ? "msg--me" : "msg--them"}"><span class="sr-only">${m.me ? "Anda" : esc(t.with)}: </span>${esc(m.text)}</p>`).join("")
-        : `<p class="chat__empty">Mulai percakapan dengan ${esc(t.with)} tentang produk ini. Tanyakan stok, ukuran, atau pengiriman sebelum membeli.</p>`);
+        : `<p class="chat__empty">Mulai percakapan dengan ${esc(t.with)} tentang produk ini. Tanyakan isi file, format, atau lisensi sebelum membeli.</p>`);
   }
   // Dibuka dari header (tanpa item) atau dari tombol "Chat …" di detail produk (dengan item)
   function openChat(itemId = null) {
@@ -210,7 +214,7 @@
     if (it.platforms?.length) return platformsHTML(it);
     if (canCart(it)) {
       const store = storeById[it.store];
-      return `${it.store ? `<p class="detail__note">Produk dari ${esc(store ? store.name : "toko mitra")}, mitra pusatku.com. Pembayaran lewat pusatku.com, dan pesanan dikirim oleh toko tersebut.</p>` : ""}
+      return `${it.store ? `<p class="detail__note">Produk dari ${esc(store ? store.name : "toko mitra")}, mitra pusatku.com. Pembayaran lewat pusatku.com, dan file atau aksesnya diserahkan oleh toko tersebut.</p>` : ""}
         <div class="buy-row">
           <a class="btn btn--primary" href="?hal=checkout&amp;beli=${esc(it.id)}">Beli sekarang</a>
           <button class="btn btn--outline" type="button" data-add-cart="${esc(it.id)}">Masukkan keranjang</button>
@@ -227,7 +231,7 @@
     const note = isAffiliate(it)
       ? `Ini tautan affiliate ke ${it.platform ? `halaman ${it.owner || "kreator"} di ${it.platform}` : `situs ${it.owner || "penyedia"}`} (tab baru). Pembelian, pembayaran, dan bantuan pembeli diurus di sana. pusatku.com mendapat komisi kecil tanpa biaya tambahan untuk Anda.`
       : it.type === "partner"
-        ? `Produk dari ${store ? store.name : "toko mitra"}, mitra pusatku.com. Pembayaran lewat pusatku.com, dan pesanan dikirim oleh toko tersebut.`
+        ? `Produk dari ${store ? store.name : "toko mitra"}, mitra pusatku.com. Pembayaran lewat pusatku.com, dan file atau aksesnya diserahkan oleh toko tersebut.`
         : "";
     return `${note ? `<p class="detail__note">${esc(note)}</p>` : ""}
       <a class="btn btn--wide ${a.external ? "btn--outline" : "btn--primary"}" href="${esc(a.href)}"${ext}>${esc(a.label)}${a.external ? '<span class="sr-only"> (tab baru)</span>' : ""}</a>`;
@@ -403,9 +407,9 @@
   function renderChips() {
     // "Beranda" (di atas menu) menggantikan "Semua": aktif bila tidak ada filter apa pun
     const all = Object.entries(D.TYPES).filter(([k]) => countByType[k]).map(([k, t]) => [k, t, countByType[k]]);
-    // Kategori dengan subkategori (splitBySeller) membuka panel sub, ditandai panah ›
+    // Kategori dengan subkategori (subs, subByStore, splitBySeller) membuka panel sub, ditandai panah ›
     $("chips").innerHTML = all.map(([k, t, n]) => {
-      const hasSub = t.splitBySeller;
+      const hasSub = hasSubPanel(t);
       return `<li><button type="button" class="chip" data-type="${k}" aria-current="${state.type === k}"${hasSub ? ` data-has-sub aria-expanded="${subOpenType === k}" aria-controls="drawer-sub"` : ""}>
         ${icon(t.icon)}<span>${esc(t.label)}</span><span class="n">${n}<span class="sr-only"> item</span></span>
         ${hasSub ? `<svg class="chip__more" aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>` : ""}
@@ -415,7 +419,7 @@
     const parts = [];
     if (state.store && storeById[state.store]) parts.push(storeById[state.store].name);
     if (state.special) parts.push(SPECIAL[state.special].pill);
-    if (state.type !== "all") parts.push(D.TYPES[state.type].label + (state.seller ? ` ${SELLER_LABEL[state.seller]}` : ""));
+    if (state.type !== "all") parts.push(typeLabel());
     $("active-filter").hidden = parts.length === 0;
     if (parts.length) {
       const label = parts.join(" · ");
@@ -435,16 +439,24 @@
     const row = (attrs, label, n, cls = "sub__link") =>
       `<button type="button" class="${cls}" ${attrs}><span>${esc(label)}</span><span class="n">${n}<span class="sr-only"> item</span></span></button>`;
     $("drawer-sub-title").textContent = t.label;
+    // Jenis (subs): hanya yang punya item, supaya tidak ada pilihan yang berujung kosong
+    const subs = (t.subs || []).map((x) => [x, items.filter((it) => it.sub === x.id).length]).filter(([, n]) => n);
+    const storeList = stores.length ? `<ul class="sub__list">${stores.map(([id, n]) =>
+      `<li>${row(`data-sub-type="${type}" data-sub-store="${esc(id)}"`, storeById[id]?.name || id, n)}</li>`).join("")}</ul>` : "";
     $("drawer-sub-body").innerHTML = `
       ${row(`data-sub-type="${type}"`, `Lihat semua ${t.label.toLowerCase()}`, items.length, "sub__all")}
-      <div class="sub__group">
+      ${subs.length ? `<div class="sub__group">
+        <p class="sub__label">Jenis</p>
+        ${subs.map(([x, n]) => row(`data-sub-type="${type}" data-sub-key="${esc(x.id)}"`, x.label, n, "sub__heading")).join("")}
+      </div>` : ""}
+      ${t.splitBySeller ? `<div class="sub__group">
         ${row(`data-sub-type="${type}" data-sub-seller="own"`, `${t.label} pusatku.com`, own.length, "sub__heading")}
       </div>
       <div class="sub__group">
         ${row(`data-sub-type="${type}" data-sub-seller="partner"`, `${t.label} mitra`, mitra.length, "sub__heading")}
-        ${stores.length ? `<ul class="sub__list">${stores.map(([id, n]) =>
-          `<li>${row(`data-sub-type="${type}" data-sub-store="${esc(id)}"`, storeById[id]?.name || id, n)}</li>`).join("")}</ul>` : ""}
-      </div>`;
+        ${storeList}
+      </div>` : ""}
+      ${t.subByStore && stores.length ? `<div class="sub__group"><p class="sub__label">Toko</p>${storeList.replace(/sub__link/g, "sub__heading")}</div>` : ""}`;
     subOpenType = type;
     $("drawer-sub").hidden = false;
     $("drawer").classList.add("has-sub");
@@ -495,7 +507,7 @@
   }
 
   /* ---------- Hasil ---------- */
-  function filtering() { return state.type !== "all" || state.special !== null || state.store !== null || state.seller !== null || state.q.trim() !== ""; }
+  function filtering() { return state.type !== "all" || state.special !== null || state.store !== null || state.seller !== null || state.sub !== null || state.q.trim() !== ""; }
 
   function filtered() {
     const words = norm(state.q.trim()).split(/\s+/).filter(Boolean);
@@ -508,6 +520,7 @@
       (!state.special || SPECIAL[state.special].test(it)) &&
       (!state.store || it.store === state.store) &&
       (!state.seller || (state.seller === "partner") === isMitraItem(it)) &&
+      (!state.sub || it.sub === state.sub) &&
       (state.type === "all" || it.type === state.type) &&
       words.every((w) => haystack.get(it.id).includes(w))
     );
@@ -526,7 +539,7 @@
 
     const store = state.store && storeById[state.store];
     // Saat membuka toko, nama toko sudah ada di kepala toko, jadi judul daftar cukup "Produk toko"
-    const title = [store && "Produk toko", state.special && SPECIAL[state.special].title, state.type !== "all" && D.TYPES[state.type].label + (state.seller ? ` ${SELLER_LABEL[state.seller]}` : "")]
+    const title = [store && "Produk toko", state.special && SPECIAL[state.special].title, state.type !== "all" && typeLabel()]
       .filter(Boolean).join(": ");
     // Kepala toko (multi-toko): nama, keterangan, kota
     $("store-head").hidden = !store || !!q;
@@ -554,6 +567,7 @@
     const p = new URLSearchParams();
     if (state.store) p.set("toko", state.store);
     if (state.seller) p.set("penjual", state.seller === "own" ? "pusatku" : "mitra");
+    if (state.sub) p.set("sub", state.sub);
     if (state.special) p.set("tampil", state.special);
     if (state.type !== "all") p.set("tipe", state.type);
     if (state.q.trim()) p.set("q", state.q.trim());
@@ -571,6 +585,8 @@
     if (k && storeById[k]) state.store = k;
     const pj = p.get("penjual");
     if (pj === "pusatku" || pj === "mitra") state.seller = pj === "mitra" ? "partner" : "own";
+    const sb = p.get("sub");
+    if (sb && D.TYPES[state.type]?.subs?.some((x) => x.id === sb)) state.sub = sb;
     state.q = p.get("q") || "";
     $("q").value = state.q;
   }
@@ -635,12 +651,12 @@
     // Kategori bersubkategori: buka/tutup panel sub, bukan langsung memfilter
     if (b.hasAttribute("data-has-sub")) { subOpenType === b.dataset.type ? closeSub() : openSub(b.dataset.type); return; }
     state.type = b.dataset.type;
-    state.seller = null; state.store = null;
+    state.seller = null; state.store = null; state.sub = null;
     state.shown = PAGE_SIZE;
     render();
     closeDrawer($("jelajahi")); // fokus & gulir ke daftar hasil
   });
-  // Pilihan di panel subkategori: semua / pusatku.com / mitra / satu toko mitra
+  // Pilihan di panel subkategori: semua / jenis (sub) / pusatku.com / mitra / satu toko mitra
   $("drawer-sub-body").addEventListener("click", (e) => {
     const b = e.target.closest("[data-sub-type]");
     if (!b) return;
@@ -648,6 +664,7 @@
     state.type = b.dataset.subType;
     if (b.dataset.subSeller) state.seller = b.dataset.subSeller;
     if (b.dataset.subStore) state.store = b.dataset.subStore;
+    if (b.dataset.subKey) state.sub = b.dataset.subKey;
     render();
     closeDrawer($("jelajahi"));
   });
@@ -679,7 +696,7 @@
   // Klik di backdrop (di luar panel) menutup menu
   $("drawer").addEventListener("click", (e) => { if (e.target === $("drawer")) closeDrawer(); });
   function clearAll() {
-    state.type = "all"; state.special = null; state.store = null; state.seller = null; state.q = ""; $("q").value = ""; state.shown = PAGE_SIZE;
+    state.type = "all"; state.special = null; state.store = null; state.seller = null; state.sub = null; state.q = ""; $("q").value = ""; state.shown = PAGE_SIZE;
   }
   // Klik nama toko (di kartu atau detail): tampilkan semua produk toko itu
   document.addEventListener("click", (e) => {
@@ -713,7 +730,7 @@
     items[e.key === "ArrowDown" ? (i + 1) % items.length : (i - 1 + items.length) % items.length].focus();
   });
   $("clear-filter").addEventListener("click", () => {
-    state.type = "all"; state.special = null; state.store = null; state.seller = null; state.shown = PAGE_SIZE; render(); $("q").focus();
+    state.type = "all"; state.special = null; state.store = null; state.seller = null; state.sub = null; state.shown = PAGE_SIZE; render(); $("q").focus();
   });
   $("change-filter").addEventListener("click", () => { if (D) openDrawer(); });
   $("more").addEventListener("click", () => { state.shown += PAGE_SIZE; render(); });
@@ -808,7 +825,7 @@
     const n = PK.cart.count();
     $("cart-count").hidden = !n;
     $("cart-count").textContent = n > 99 ? "99+" : n;
-    $("cart-btn").setAttribute("aria-label", n ? `Keranjang, ${n} barang` : "Keranjang");
+    $("cart-btn").setAttribute("aria-label", n ? `Keranjang, ${n} produk` : "Keranjang");
   }
   let popOpen = null;
   function openPop(name) {
@@ -887,21 +904,16 @@
     <div class="box page__empty"><p class="page__empty-title">Masuk dulu</p><p class="muted">${esc(text)}</p>
     <button class="btn btn--primary" type="button" data-page-login>Masuk dengan Google</button></div>`;
   const thumb = (src) => src ? `<img class="line__img" src="${esc(src)}" alt="" width="72" height="54">` : `<span class="line__img" aria-hidden="true"></span>`;
+  // Produk digital: satu lisensi per produk, jadi tidak ada pilihan jumlah
   function lineHTML(l, editable) {
     const it = l.it;
-    const qty = editable && PK.needsShipping(it)
-      ? `<div class="qty" role="group" aria-label="Jumlah ${esc(it.title)}">
-          <button type="button" data-qty="${esc(it.id)}" data-step="-1" aria-label="Kurangi" ${l.qty <= 1 ? "disabled" : ""}>−</button>
-          <span aria-live="polite">${l.qty}</span>
-          <button type="button" data-qty="${esc(it.id)}" data-step="1" aria-label="Tambah">+</button></div>`
-      : `<span class="line__qty">Jumlah: ${l.qty}</span>`;
+    const subName = D.TYPES[it.type]?.subs?.find((x) => x.id === it.sub)?.label;
     return `<li class="line">
       ${thumb(it.image)}
       <div class="line__body">
         <a class="line__title" href="./?item=${esc(it.id)}">${esc(it.title)}</a>
-        <span class="line__meta">${esc(D.TYPES[it.type]?.label || "")}${PK.needsShipping(it) ? " · dikirim ke alamat" : " · tanpa pengiriman"}</span>
-        <div class="line__row">${qty}<strong class="line__price">${rupiah(it.price * l.qty)}</strong></div>
-        ${editable ? `<button class="link-btn line__remove" type="button" data-remove="${esc(it.id)}">Hapus<span class="sr-only"> ${esc(it.title)}</span></button>` : ""}
+        <span class="line__meta">${esc(D.TYPES[it.type]?.label || "")}${subName ? ` · ${esc(subName)}` : ""}</span>
+        <div class="line__row">${editable ? `<button class="link-btn line__remove" type="button" data-remove="${esc(it.id)}">Hapus<span class="sr-only"> ${esc(it.title)}</span></button>` : "<span></span>"}<strong class="line__price">${rupiah(it.price)}</strong></div>
       </div></li>`;
   }
 
@@ -912,8 +924,7 @@
       $("page").innerHTML = pageHead("Keranjang") + emptyHTML("Keranjang masih kosong", "Cari produk di katalog, lalu tekan Masukkan keranjang di halaman produk.", "./", "Cari produk");
       return;
     }
-    const total = lines.reduce((s, l) => s + l.it.price * l.qty, 0);
-    const count = lines.reduce((s, l) => s + l.qty, 0);
+    const total = lines.reduce((s, l) => s + l.it.price, 0);
     $("page").innerHTML = pageHead("Keranjang") + `
       <div class="page__grid">
         <div class="page__main">${groupBySeller(lines).map(([k, ls]) => `
@@ -924,20 +935,13 @@
         </div>
         <aside class="box summary" aria-label="Ringkasan belanja">
           <p class="box__title">Ringkasan</p>
-          <dl class="sum"><div><dt>Total harga (${count} barang)</dt><dd>${rupiah(total)}</dd></div></dl>
+          <dl class="sum"><div><dt>Total harga (${lines.length} produk)</dt><dd>${rupiah(total)}</dd></div></dl>
           <a class="btn btn--primary btn--wide" href="?hal=checkout">Lanjut ke pembayaran</a>
-          <p class="summary__note">Ongkos kirim dan biaya layanan dihitung di langkah berikutnya.</p>
+          <p class="summary__note">Biaya layanan dihitung di langkah berikutnya.</p>
         </aside>
       </div>`;
   }
 
-  const FIELDS = [
-    { id: "nama", label: "Nama penerima", type: "text", auto: "name" },
-    { id: "hp", label: "Nomor HP", type: "tel", auto: "tel", hint: "Dipakai kurir untuk menghubungi Anda." },
-    { id: "alamat", label: "Alamat lengkap", type: "textarea", auto: "street-address", hint: "Nama jalan, nomor rumah, RT/RW, kelurahan, kecamatan." },
-    { id: "kota", label: "Kota atau kabupaten", type: "text", auto: "address-level2" },
-    { id: "pos", label: "Kode pos", type: "text", auto: "postal-code", inputmode: "numeric" },
-  ];
   function checkoutLines() {
     const beli = new URLSearchParams(location.search).get("beli");
     return { beli, lines: cartLines(beli ? [{ id: beli, qty: 1 }] : PK.cart.get()) };
@@ -947,42 +951,18 @@
     const { beli, lines } = checkoutLines();
     const head = pageHead("Pembayaran", beli ? [] : [["Keranjang", "?hal=keranjang"]]);
     if (!lines.length) { $("page").innerHTML = head + emptyHTML("Belum ada yang dibayar", "Keranjang Anda kosong.", "./", "Cari produk"); return; }
-    if (!session) { $("page").innerHTML = head + loginHTML("Masuk dengan akun Google untuk membuat pesanan. Riwayat pesanan dan chat tersimpan di akun Anda."); return; }
+    if (!session) { $("page").innerHTML = head + loginHTML("Masuk dengan akun Google untuk membuat pesanan. File dan akses produk dikirim ke akun Anda, dan riwayat pesanan serta chat tersimpan di sana."); return; }
     const groups = groupBySeller(lines);
-    const ship = lines.some((l) => PK.needsShipping(l.it));
-    const sub = lines.reduce((s, l) => s + l.it.price * l.qty, 0);
+    const sub = lines.reduce((s, l) => s + l.it.price, 0);
     const hasMitra = groups.some(([k]) => k !== "own");
     $("page").innerHTML = head + `
       <form class="page__grid" id="checkout-form" novalidate>
         <div class="page__main">
-          ${ship ? `<fieldset class="box">
-            <legend class="box__title">${icon("box")}<span>Alamat pengiriman</span></legend>
-            <div class="form-grid">${FIELDS.map((f) => `
-              <div class="field ${f.id === "alamat" ? "field--full" : ""}">
-                <label for="f-${f.id}">${esc(f.label)}</label>
-                ${f.type === "textarea"
-                  ? `<textarea id="f-${f.id}" name="${f.id}" rows="3" autocomplete="${f.auto}" required aria-describedby="${f.hint ? `f-${f.id}-hint ` : ""}f-${f.id}-err"></textarea>`
-                  : `<input id="f-${f.id}" name="${f.id}" type="${f.type}" autocomplete="${f.auto}" ${f.inputmode ? `inputmode="${f.inputmode}"` : ""} required aria-describedby="${f.hint ? `f-${f.id}-hint ` : ""}f-${f.id}-err">`}
-                ${f.hint ? `<p class="field__hint" id="f-${f.id}-hint">${esc(f.hint)}</p>` : ""}
-                <p class="field__err" id="f-${f.id}-err"></p>
-              </div>`).join("")}
-            </div>
-          </fieldset>` : ""}
-          ${groups.map(([k, ls], gi) => {
-            const gShip = ls.some((l) => PK.needsShipping(l.it));
-            return `<section class="box" aria-label="Pesanan dari ${esc(sellerName(k))}">
+          ${groups.map(([k, ls]) => `<section class="box" aria-label="Pesanan dari ${esc(sellerName(k))}">
               <p class="box__title">${sellerIcon(k)}<span>${esc(sellerName(k))}</span></p>
               <ul class="lines">${ls.map((l) => lineHTML(l, false)).join("")}</ul>
-              ${gShip ? `<div class="field">
-                <label for="kurir-${gi}">Pengiriman</label>
-                <select id="kurir-${gi}" name="kurir-${gi}">
-                  <option value="Reguler">Reguler</option>
-                  <option value="Kilat">Kilat</option>
-                </select>
-                <p class="field__hint">Pilihan kurir dan ongkos kirim nanti diambil dari penyedia ongkir. [ISI: penyedia ongkir]</p>
-              </div>` : `<p class="field__hint">Produk tanpa pengiriman: file atau akses dikirim ke akun Anda setelah pembayaran.</p>`}
-            </section>`;
-          }).join("")}
+            </section>`).join("")}
+          <p class="checkout__note">${icon("download")}<span>File atau akses produk dikirim ke akun Anda (menu akun → Pesanan saya) setelah pembayaran berhasil.</span></p>
           <fieldset class="box">
             <legend class="box__title">${icon("shield")}<span>Metode pembayaran</span></legend>
             <div class="radios">${Object.entries(PK.PAY).map(([v, t], i) => `
@@ -996,40 +976,24 @@
           <p class="box__title">Ringkasan</p>
           <dl class="sum">
             <div><dt>Total harga</dt><dd>${rupiah(sub)}</dd></div>
-            <div><dt>Ongkos kirim</dt><dd>${ship ? "[ISI]" : "Tidak ada"}</dd></div>
             <div><dt>Biaya layanan</dt><dd>[ISI]</dd></div>
-            <div class="sum__total"><dt>Total bayar</dt><dd>${rupiah(sub)}${ship ? " + ongkir" : ""}</dd></div>
+            <div class="sum__total"><dt>Total bayar</dt><dd>${rupiah(sub)}</dd></div>
           </dl>
           <button class="btn btn--primary btn--wide" type="submit">Buat pesanan</button>
-          ${groups.length > 1 ? `<p class="summary__note">Belanja dari ${groups.length} penjual dibuat menjadi ${groups.length} pesanan terpisah, masing-masing dikirim oleh penjualnya.</p>` : ""}
+          ${groups.length > 1 ? `<p class="summary__note">Belanja dari ${groups.length} penjual dibuat menjadi ${groups.length} pesanan terpisah, masing-masing diserahkan oleh penjualnya.</p>` : ""}
           <p class="summary__note">Versi desain: pesanan hanya disimpan di perangkat ini dan tidak ada pembayaran sungguhan.</p>
         </aside>
       </form>`;
   }
   function submitCheckout(form) {
     const { beli, lines } = checkoutLines();
-    let firstBad = null;
-    const ship = {};
-    for (const f of FIELDS) {
-      const el = form.elements[f.id];
-      if (!el) continue;
-      const v = el.value.trim();
-      const msg = !v ? `${f.label} wajib diisi.` : f.id === "pos" && !/^\d{5}$/.test(v) ? "Kode pos terdiri dari 5 angka." : "";
-      el.setAttribute("aria-invalid", String(!!msg));
-      $(`f-${f.id}-err`).textContent = msg;
-      if (msg && !firstBad) firstBad = el;
-      ship[f.id] = v;
-    }
-    if (firstBad) { firstBad.focus(); return; }
     const pay = form.elements.pay.value;
     const now = Date.now();
     const all = PK.orders.get();
-    const ids = groupBySeller(lines).map(([k, ls], gi) => {
-      const gShip = ls.some((l) => PK.needsShipping(l.it));
+    const ids = groupBySeller(lines).map(([k, ls]) => {
       const o = {
         id: PK.newOrderId(), created: now, store: k, storeName: sellerName(k), buyer: session.name, demo: true,
-        items: ls.map((l) => ({ id: l.it.id, title: l.it.title, price: l.it.price, qty: l.qty, image: l.it.image || "", ship: PK.needsShipping(l.it) })),
-        shipping: gShip ? { ...ship, kurir: form.elements[`kurir-${gi}`]?.value || "" } : null,
+        items: ls.map((l) => ({ id: l.it.id, title: l.it.title, price: l.it.price, qty: 1, image: l.it.image || "" })),
         pay, status: "unpaid", history: [{ status: "unpaid", at: now }],
       };
       all.push(o);
@@ -1075,8 +1039,7 @@
     document.title = "Rincian pesanan · pusatku.com";
     if (!session) { $("page").innerHTML = head + loginHTML("Masuk untuk melihat pesanan Anda."); return; }
     if (!o) { $("page").innerHTML = head + emptyHTML("Pesanan tidak ditemukan", "Pesanan ini tidak ada di akun Anda.", "?hal=pesanan", "Lihat semua pesanan"); return; }
-    const shipped = o.items.some((i) => i.ship);
-    const steps = ["Pesanan dibuat", "Dibayar", shipped ? "Dikirim" : "Siap diunduh", "Selesai"];
+    const steps = ["Pesanan dibuat", "Dibayar", "Siap diunduh", "Selesai"];
     const at = PK.STATUS[o.status].step;
     const seller = esc(o.storeName);
     const total = PK.orderTotal(o);
@@ -1087,7 +1050,7 @@
             <div><dt>Metode</dt><dd>${esc(PK.PAY[o.pay])}</dd></div>
             <div><dt>Nomor pembayaran</dt><dd>[Dari penyedia pembayaran]</dd></div>
             <div><dt>Bayar sebelum</dt><dd>[ISI: batas waktu]</dd></div>
-            <div class="sum__total"><dt>Jumlah</dt><dd>${rupiah(total)}${shipped ? " + ongkir" : ""}</dd></div>
+            <div class="sum__total"><dt>Jumlah</dt><dd>${rupiah(total)}</dd></div>
           </dl>
           <div class="buy-row">
             <button class="btn btn--primary" type="button" data-act="pay">Tandai sudah dibayar (pratinjau)</button>
@@ -1097,15 +1060,14 @@
         </div>`,
       process: `<div class="box box--tint">
           <p class="box__title">${icon("shield")}<span>Dana Anda ditahan pusatku.com</span></p>
-          <p>${shipped ? `Menunggu ${seller} mengirim pesanan.` : `${seller} sedang menyiapkan file atau akses Anda.`} Dana baru diteruskan ke penjual setelah Anda menekan Pesanan diterima.</p>
-          <div class="buy-row"><button class="btn btn--outline" type="button" data-act="ship">Tandai dikirim (pratinjau penjual)</button></div>
-          <p class="summary__note">Di versi asli, penjual menandai pengiriman dari panel mitra atau panel owner.</p>
+          <p>${seller} sedang menyiapkan file atau akses Anda. Dana baru diteruskan ke penjual setelah Anda menekan Pesanan diterima.</p>
+          <div class="buy-row"><button class="btn btn--outline" type="button" data-act="ship">Tandai file dikirim (pratinjau penjual)</button></div>
+          <p class="summary__note">Di versi asli, penjual mengunggah file atau akses dari panel mitra atau panel owner. Produk digital pusatku.com bisa langsung siap diunduh setelah dibayar.</p>
         </div>`,
       ship: `<div class="box box--tint">
-          <p class="box__title">${shipped ? "Pesanan sedang dikirim" : "File siap diunduh"}</p>
-          ${shipped ? `<p>Nomor resi: <strong>${esc(o.resi || "[Diisi penjual]")}</strong>${o.shipping?.kurir ? ` · ${esc(o.shipping.kurir)}` : ""}</p>`
-            : `<button class="btn btn--outline" type="button" aria-disabled="true">Unduh file <span class="soon">Segera hadir</span></button>`}
-          <p>Sudah diterima dan sesuai? Tekan Pesanan diterima supaya dana diteruskan ke ${seller}. Ada masalah? Ajukan komplain sebelum menekan tombol ini, dana tetap ditahan sampai masalahnya selesai.</p>
+          <p class="box__title">File siap diunduh</p>
+          <button class="btn btn--outline" type="button" aria-disabled="true">Unduh file <span class="soon">Segera hadir</span></button>
+          <p>Sudah diunduh dan sesuai keterangan? Tekan Pesanan diterima supaya dana diteruskan ke ${seller}. File tidak bisa dibuka atau tidak sesuai? Ajukan komplain sebelum menekan tombol ini, dana tetap ditahan sampai masalahnya selesai.</p>
           <div class="buy-row">
             <button class="btn btn--primary" type="button" data-act="done">Pesanan diterima</button>
             <button class="btn btn--ghost" type="button" data-act="complain">Ajukan komplain</button>
@@ -1124,12 +1086,11 @@
           <section class="box" aria-label="Produk">
             <p class="box__title">${sellerIcon(o.store)}<span>${seller}</span></p>
             <ul class="lines">${o.items.map((i) => `<li class="line">${thumb(i.image)}<div class="line__body"><a class="line__title" href="./?item=${esc(i.id)}">${esc(i.title)}</a>
-              <div class="line__row"><span class="line__qty">Jumlah: ${i.qty}</span><strong class="line__price">${rupiah(i.price * i.qty)}</strong></div></div></li>`).join("")}</ul>
+              <div class="line__row"><span></span><strong class="line__price">${rupiah(i.price * i.qty)}</strong></div></div></li>`).join("")}</ul>
             <button class="btn btn--chat" type="button" data-chat="${esc(o.items[0].id)}">${icon("chat")}<span>Chat ${seller}</span></button>
           </section>
         </div>
         <aside class="box summary" aria-label="Info pesanan">
-          ${o.shipping ? `<p class="box__title">Dikirim ke</p><p class="addr"><strong>${esc(o.shipping.nama)}</strong><br>${esc(o.shipping.hp)}<br>${esc(o.shipping.alamat)}<br>${esc(o.shipping.kota)} ${esc(o.shipping.pos)}</p>` : ""}
           <p class="box__title">Pembayaran</p>
           <dl class="sum">
             <div><dt>Metode</dt><dd>${esc(PK.PAY[o.pay])}</dd></div>
@@ -1147,7 +1108,7 @@
     }
     if (act === "cancel" && !confirm("Batalkan pesanan ini?")) return;
     const next = { pay: "process", ship: "ship", done: "done", cancel: "cancel" }[act];
-    PK.orders.setStatus(id, next, act === "ship" ? { resi: "[Contoh nomor resi]" } : {});
+    PK.orders.setStatus(id, next);
     renderOrder(id);
     renderSession();
     $("page").querySelector(".box--tint .box__title")?.setAttribute("tabindex", "-1");
@@ -1173,21 +1134,12 @@
   document.addEventListener("click", (e) => {
     const add = e.target.closest("[data-add-cart]");
     if (add) {
-      PK.cart.add(add.dataset.addCart);
+      const added = PK.cart.add(add.dataset.addCart);
       renderCartCount();
-      $("cart-msg").innerHTML = `Masuk keranjang. <a href="?hal=keranjang">Lihat keranjang (${PK.cart.count()})</a>`;
+      $("cart-msg").innerHTML = `${added ? "Masuk keranjang." : "Produk ini sudah ada di keranjang."} <a href="?hal=keranjang">Lihat keranjang (${PK.cart.count()})</a>`;
     }
   });
   $("page").addEventListener("click", (e) => {
-    const q = e.target.closest("[data-qty]");
-    if (q) {
-      const c = PK.cart.get();
-      const line = c.find((l) => l.id === q.dataset.qty);
-      if (line) line.qty = Math.max(1, line.qty + Number(q.dataset.step));
-      PK.cart.set(c); renderCart(); renderCartCount();
-      $("page").querySelector(`[data-qty="${CSS.escape(q.dataset.qty)}"][data-step="${q.dataset.step}"]`)?.focus();
-      return;
-    }
     const r = e.target.closest("[data-remove]");
     if (r) {
       PK.cart.set(PK.cart.get().filter((l) => l.id !== r.dataset.remove));
@@ -1240,7 +1192,7 @@
     moduleByType = Object.fromEntries(D.MODULES.map((m) => [m.type, m]));
     storeById = Object.fromEntries((D.STORES || []).map((s) => [s.id, s]));
     haystack = new Map(D.ITEMS.map((it) =>
-      [it.id, norm([it.title, it.summary, it.owner, storeById[it.store]?.name, D.TYPES[it.type]?.label, ...(it.tags || []),
+      [it.id, norm([it.title, it.summary, it.owner, storeById[it.store]?.name, D.TYPES[it.type]?.label, D.TYPES[it.type]?.subs?.find((x) => x.id === it.sub)?.label, ...(it.tags || []),
         ...(it.platforms || []).flatMap((p) => [p.os, PLATFORMS[p.os]?.label, PLATFORMS[p.os]?.sub])].filter(Boolean).join(" "))]));
     renderStatic();
     // Baca ?item= sebelum render(), karena render() menulis ulang URL

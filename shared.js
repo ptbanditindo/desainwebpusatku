@@ -1,5 +1,6 @@
 /*
  * Data bersama beranda, panel mitra, dan panel owner (versi desain, tanpa backend).
+ * Marketplace produk digital: tidak ada pengiriman barang, file/akses diserahkan lewat akun.
  * Keranjang dan pesanan disimpan di localStorage perangkat ini supaya alurnya bisa dicoba
  * dari pembeli sampai mitra/owner. Sesi masuk disimpan di sessionStorage (hilang saat tab ditutup).
  * Nanti semua ini diganti data dari server (mis. Supabase) dan sesi login Google sungguhan.
@@ -59,7 +60,7 @@ window.PK = (() => {
   const STATUS = {
     unpaid:  { label: "Belum dibayar", step: 0 },
     process: { label: "Diproses",      step: 1 },
-    ship:    { label: "Dikirim",       step: 2 },
+    ship:    { label: "Siap diunduh",  step: 2 }, // file/akses sudah diserahkan penjual
     done:    { label: "Selesai",       step: 3 },
     cancel:  { label: "Dibatalkan",    step: -1 },
   };
@@ -68,7 +69,6 @@ window.PK = (() => {
     qris:   "QRIS",
     wallet: "Dompet digital (e-wallet)",
   };
-  const needsShipping = (it) => it.type === "physical" || it.shipping === true;
   const sellerKey = (it) => it.store || "own";
   const orderTotal = (o) => o.items.reduce((s, i) => s + i.price * i.qty, 0);
   const isEscrowHeld = (o) => o.status === "process" || o.status === "ship";
@@ -85,11 +85,13 @@ window.PK = (() => {
     get: () => read(localStorage, KEY.cart, []),
     set: (c) => write(localStorage, KEY.cart, c),
     count: () => cart.get().reduce((s, l) => s + l.qty, 0),
-    add(id, qty = 1) {
+    // Produk digital: satu lisensi per produk, jadi jumlah selalu 1. true = baru ditambahkan
+    add(id) {
       const c = cart.get();
-      const line = c.find((l) => l.id === id);
-      if (line) line.qty += qty; else c.push({ id, qty });
+      if (c.some((l) => l.id === id)) return false;
+      c.push({ id, qty: 1 });
       cart.set(c);
+      return true;
     },
   };
   const orders = {
@@ -134,5 +136,5 @@ window.PK = (() => {
     });
   }
 
-  return { preview, esc, rupiah, dateID, STATUS, PAY, needsShipping, sellerKey, orderTotal, isEscrowHeld, session, cart, orders, newOrderId, panel, resetDemo, initial };
+  return { preview, esc, rupiah, dateID, STATUS, PAY, sellerKey, orderTotal, isEscrowHeld, session, cart, orders, newOrderId, panel, resetDemo, initial };
 })();

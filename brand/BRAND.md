@@ -12,7 +12,7 @@
 | **Nama** | **pusatku.com**: selalu huruf kecil, satu kata, dan selalu dengan ".com". Nama merek sekaligus alamat situs, jadi pengunjung langsung tahu ke mana harus mengetik. |
 | **Pengelola** | Ditulis "Dikelola oleh pusatku.com". Nama pribadi pemilik tidak ditampilkan. |
 | **Arti** | *pusat* + *-ku*: "pusat milikku". Satu tempat yang dikelola satu orang, berisi semua yang ia jual, kerjakan, dan rekomendasikan. |
-| **Untuk siapa** | Pengunjung yang datang mencari satu hal tertentu (produk digital, barang, jasa, convert, rekomendasi) dan ingin yakin sebelum membayar. `[ISI: perjelas, misalnya pelaku UMKM, kreator, atau pelanggan lama Anda]` |
+| **Untuk siapa** | Pengunjung yang datang mencari satu hal tertentu (produk digital, jasa, convert, rekomendasi) dan ingin yakin sebelum membayar. `[ISI: perjelas, misalnya pelaku UMKM, kreator, atau pelanggan lama Anda]` |
 | **Janji merek** | Jelas sebelum membayar. Setiap item punya harga, keterangan, dan tombol yang jujur tentang apa yang terjadi setelah diklik. |
 | **Kepribadian** | Tenang, rapi, dapat dipercaya, ramah tapi tidak sok akrab. Seperti teller bank yang sopan, bukan seperti iklan. |
 | **Bukan** | Ramai, penuh diskon berkedip, berlebihan, atau menjanjikan hal yang tidak bisa dibuktikan. |
@@ -101,7 +101,6 @@ Semua pasangan teks sudah dicek: kontras minimal 4,5:1 (WCAG AA).
 - **Situs:** header (wordmark pusatku.com), favicon (ikon), panel "Kenalkan, pusatku.com", dan footer "Dikelola oleh pusatku.com".
 - **Media sosial:** foto profil memakai `pusatku-ikon.svg`, dan nama akun `@pusatku` `[ISI: cek ketersediaan]`.
 - **Faktur atau struk:** wordmark di kiri atas. Di bawahnya nama pemilik, NIB, dan alamat (sama seperti footer situs).
-- **Kemasan produk fisik:** lambang navy di stiker putih. Hindari stiker berwarna-warni.
 
 ---
 
