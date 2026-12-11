@@ -24,6 +24,9 @@
   const isAffiliate = (it) => it.type === "affiliate";
   // Item habis: tidak tampil saat menjelajah, hanya muncul (abu) di hasil pencarian
   const isSoldOut = (it) => !!(it.status && D?.STATUS?.[it.status]?.disabled);
+  // Bisa dibeli lewat keranjang pusatku.com (versi desain, hanya selama draf): harga pasti, bukan affiliate/aplikasi/convert
+  const canCart = (it) => !!D?.site.draft && it.price != null && !isAffiliate(it) && !it.platforms?.length && !isSoldOut(it)
+    && ["own", "physical", "partner", "service"].includes(it.type);
   const SPECIAL = {
     diskon: { title: "Sedang diskon", pill: "Diskon", test: isDiscount },
     terlaris: { title: "Terlaris", pill: "Terlaris", test: isBest },
@@ -205,6 +208,15 @@
   // Tombol aksi hanya muncul di jendela detail, bukan di kartu
   function actionButtonHTML(it) {
     if (it.platforms?.length) return platformsHTML(it);
+    if (canCart(it)) {
+      const store = storeById[it.store];
+      return `${it.store ? `<p class="detail__note">Produk dari ${esc(store ? store.name : "toko mitra")}, mitra pusatku.com. Pembayaran lewat pusatku.com, dan pesanan dikirim oleh toko tersebut.</p>` : ""}
+        <div class="buy-row">
+          <a class="btn btn--primary" href="?hal=checkout&amp;beli=${esc(it.id)}">Beli sekarang</a>
+          <button class="btn btn--outline" type="button" data-add-cart="${esc(it.id)}">Masukkan keranjang</button>
+        </div>
+        <p class="detail__added" id="cart-msg" role="status"></p>`;
+    }
     const a = actionFor(it);
     if (a.disabled) {
       const note = a.label === "Segera hadir" ? "Item ini belum bisa dibeli. Halaman tokonya sedang disiapkan." : "Stok item ini sedang habis.";
@@ -502,6 +514,8 @@
   }
 
   function render() {
+    // Memilih kategori/toko dari menu ≡ saat berada di halaman keranjang/pesanan: kembali ke katalog
+    if (state.page && filtering()) leavePage();
     const list = filtered();
     const f = filtering();
     const q = state.q.trim();
@@ -536,6 +550,7 @@
 
   /* ---------- URL (?tampil=&tipe=&q=) supaya hasil filter bisa dibagikan ---------- */
   function syncURL() {
+    if (state.page) return; // halaman alur beli punya alamatnya sendiri (?hal=…)
     const p = new URLSearchParams();
     if (state.store) p.set("toko", state.store);
     if (state.seller) p.set("penjual", state.seller === "own" ? "pusatku" : "mitra");
@@ -645,6 +660,7 @@
     if (!D) return; // data belum siap: biarkan tautan memuat ulang halaman seperti biasa
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return; // buka di tab baru tetap bisa
     e.preventDefault();
+    if (state.page) leavePage();
     clearAll(); render();
     for (const id of ["drawer", "detail", "auth"]) if ($(id).open) $(id).close();
     window.scrollTo({ top: 0 });
@@ -678,6 +694,7 @@
     const a = e.target.closest("a");
     if (!a) return;
     const hash = a.getAttribute("href");
+    if (hash.startsWith("#") && state.page) { leavePage(); clearAll(); render(); }
     if (hash.startsWith("#") && filtering()) { clearAll(); render(); }
     closeDrawer(hash.startsWith("#") ? document.querySelector(hash) : null);
   });
@@ -759,24 +776,39 @@
   /* ---------- Header & menu akun setelah masuk (seperti marketplace) ----------
      Belum ada backend: di mode draf, "Lihat pratinjau tampilan setelah masuk" membuat sesi contoh
      (hanya di memori, hilang saat halaman dimuat ulang). Nanti diganti sesi Supabase sungguhan. */
-  let session = null;
+  let session = PK.session.get();
   function renderSession() {
     const on = !!session;
     $("login-btn").hidden = on;
-    ["notif-btn", "cart-btn", "account-btn"].forEach((id) => { $(id).hidden = !on; });
+    ["notif-btn", "account-btn"].forEach((id) => { $(id).hidden = !on; });
     const unread = on && D.site.draft ? demoThreads().length : 0;
     $("inbox-count").hidden = !unread;
     $("inbox-count").textContent = unread;
     $("inbox-btn").setAttribute("aria-label", unread ? `Chat, ${unread} percakapan` : "Chat");
     $("chat-login-box").hidden = on;
+    renderCartCount();
     if (!on) { closePop(false); return; }
     const ini = initial(session.name);
     $("account-initial").textContent = ini;
     $("acc-avatar").textContent = ini;
     $("acc-name").textContent = session.name;
-    $("acc-since").textContent = `${session.role === "partner" ? "Mitra" : "Pembeli"} · sejak ${session.since}`;
+    $("acc-since").textContent = `${{ partner: "Mitra", owner: "Owner" }[session.role] || "Pembeli"} · sejak ${session.since}`;
     $("acc-demo").hidden = !session.demo;
-    $("acc-store-row").hidden = session.role !== "partner";
+    // Mitra: tautan ke panel mitra. Owner: tautan ke panel owner
+    $("acc-store-row").hidden = session.role !== "partner" && session.role !== "owner";
+    const panelLink = $("acc-store-row").querySelector("a");
+    panelLink.href = session.role === "owner" ? "admin.html" : "mitra.html";
+    panelLink.textContent = session.role === "owner" ? "Panel owner" : "Kelola toko saya";
+    const all = PK.orders.get();
+    document.querySelectorAll("[data-count]").forEach((n) => {
+      n.textContent = all.filter((o) => o.status === n.dataset.count).length;
+    });
+  }
+  function renderCartCount() {
+    const n = PK.cart.count();
+    $("cart-count").hidden = !n;
+    $("cart-count").textContent = n > 99 ? "99+" : n;
+    $("cart-btn").setAttribute("aria-label", n ? `Keranjang, ${n} barang` : "Keranjang");
   }
   let popOpen = null;
   function openPop(name) {
@@ -785,7 +817,7 @@
     $("pop-" + name).hidden = false;
     placePop();
     $(name + "-btn").setAttribute("aria-expanded", "true");
-    $("pop-" + name).querySelector("button:not([aria-disabled='true'])")?.focus();
+    $("pop-" + name).querySelector("a[href], button:not([aria-disabled='true'])")?.focus();
   }
   // Panel menempel tepat di bawah header (header ikut turun saat banner draf terlihat)
   function placePop() {
@@ -800,7 +832,7 @@
     $(name + "-btn").setAttribute("aria-expanded", "false");
     if (returnFocus) $(name + "-btn").focus();
   }
-  ["account", "notif", "cart"].forEach((name) =>
+  ["account", "notif"].forEach((name) =>
     $(name + "-btn").addEventListener("click", () => (popOpen === name ? closePop() : openPop(name))));
   // Klik di luar panel atau Escape menutup panel
   document.addEventListener("pointerdown", (e) => {
@@ -808,20 +840,377 @@
   });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && popOpen) closePop(); });
   $("auth-preview").addEventListener("click", () => {
-    const date = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric" }).format(new Date());
-    session = { name: "[Nama pengguna]", since: date, role: authMode === "partner" ? "partner" : "user", demo: true };
+    session = { name: "[Nama pengguna]", since: PK.dateID(Date.now()), role: authMode === "partner" ? "partner" : "user", demo: true };
+    PK.session.set(session);
     $("auth").close();
     renderSession();
+    if (state.page) { renderPage(); return; } // mis. masuk dari halaman checkout: lanjutkan di sana
     openPop("account");
   });
-  $("acc-logout").addEventListener("click", () => { session = null; renderSession(); $("login-btn").focus(); });
-  $("acc-chat-admin").addEventListener("click", () => {
-    closePop(false);
+  $("acc-logout").addEventListener("click", () => {
+    session = null; PK.session.set(null); renderSession();
+    if (state.page) renderPage();
+    $("login-btn").focus();
+  });
+  function openAdminChat(itemId = null) {
     openChat();
-    // Buka (atau buat) percakapan dengan admin pusatku.com
     let t = chatThreads.find((x) => x.id === "admin");
-    if (!t) { t = { id: "admin", role: "buyer", with: "Admin pusatku.com", itemId: null, msgs: [] }; chatThreads.unshift(t); }
+    if (!t) { t = { id: "admin", role: "buyer", with: "Admin pusatku.com", itemId, msgs: [] }; chatThreads.unshift(t); }
     chatActive = t.id; renderChatList(); renderChatPane();
+  }
+  $("acc-chat-admin").addEventListener("click", () => { closePop(false); openAdminChat(); });
+
+  /* ---------- Alur beli (versi desain): keranjang → checkout → pesanan ----------
+     Hanya tampil selama site.draft. Data keranjang & pesanan disimpan di perangkat (shared.js).
+     Nanti: pesanan dibuat server, pembayaran lewat payment gateway berizin, status diperbarui otomatis. */
+  const sellerName = (k) => (k === "own" ? "pusatku.com" : storeById[k]?.name || "Toko mitra");
+  const sellerIcon = (k) => (k === "own" ? MARK : icon("store"));
+  function cartLines(lines) {
+    return lines.map((l) => ({ ...l, it: D.ITEMS.find((i) => i.id === l.id) })).filter((l) => l.it && canCart(l.it));
+  }
+  function groupBySeller(lines) {
+    const g = new Map();
+    for (const l of lines) {
+      const k = PK.sellerKey(l.it);
+      if (!g.has(k)) g.set(k, []);
+      g.get(k).push(l);
+    }
+    return [...g];
+  }
+  const pageHead = (title, crumbs = []) => `
+    <nav class="crumbs" aria-label="Posisi halaman"><a href="./">Beranda</a>${crumbs.map(([t, h]) => ` <span aria-hidden="true">/</span> <a href="${h}">${esc(t)}</a>`).join("")}</nav>
+    <h1 class="page__title" id="page-title">${esc(title)}</h1>`;
+  const emptyHTML = (title, text, href, cta) => `
+    <div class="box page__empty"><p class="page__empty-title">${esc(title)}</p><p class="muted">${esc(text)}</p>
+    <a class="btn btn--primary" href="${href}">${esc(cta)}</a></div>`;
+  const loginHTML = (text) => `
+    <div class="box page__empty"><p class="page__empty-title">Masuk dulu</p><p class="muted">${esc(text)}</p>
+    <button class="btn btn--primary" type="button" data-page-login>Masuk dengan Google</button></div>`;
+  const thumb = (src) => src ? `<img class="line__img" src="${esc(src)}" alt="" width="72" height="54">` : `<span class="line__img" aria-hidden="true"></span>`;
+  function lineHTML(l, editable) {
+    const it = l.it;
+    const qty = editable && PK.needsShipping(it)
+      ? `<div class="qty" role="group" aria-label="Jumlah ${esc(it.title)}">
+          <button type="button" data-qty="${esc(it.id)}" data-step="-1" aria-label="Kurangi" ${l.qty <= 1 ? "disabled" : ""}>−</button>
+          <span aria-live="polite">${l.qty}</span>
+          <button type="button" data-qty="${esc(it.id)}" data-step="1" aria-label="Tambah">+</button></div>`
+      : `<span class="line__qty">Jumlah: ${l.qty}</span>`;
+    return `<li class="line">
+      ${thumb(it.image)}
+      <div class="line__body">
+        <a class="line__title" href="./?item=${esc(it.id)}">${esc(it.title)}</a>
+        <span class="line__meta">${esc(D.TYPES[it.type]?.label || "")}${PK.needsShipping(it) ? " · dikirim ke alamat" : " · tanpa pengiriman"}</span>
+        <div class="line__row">${qty}<strong class="line__price">${rupiah(it.price * l.qty)}</strong></div>
+        ${editable ? `<button class="link-btn line__remove" type="button" data-remove="${esc(it.id)}">Hapus<span class="sr-only"> ${esc(it.title)}</span></button>` : ""}
+      </div></li>`;
+  }
+
+  function renderCart() {
+    document.title = "Keranjang · pusatku.com";
+    const lines = cartLines(PK.cart.get());
+    if (!lines.length) {
+      $("page").innerHTML = pageHead("Keranjang") + emptyHTML("Keranjang masih kosong", "Cari produk di katalog, lalu tekan Masukkan keranjang di halaman produk.", "./", "Cari produk");
+      return;
+    }
+    const total = lines.reduce((s, l) => s + l.it.price * l.qty, 0);
+    const count = lines.reduce((s, l) => s + l.qty, 0);
+    $("page").innerHTML = pageHead("Keranjang") + `
+      <div class="page__grid">
+        <div class="page__main">${groupBySeller(lines).map(([k, ls]) => `
+          <section class="box" aria-label="Dari ${esc(sellerName(k))}">
+            <p class="box__title">${sellerIcon(k)}<span>${esc(sellerName(k))}</span></p>
+            <ul class="lines">${ls.map((l) => lineHTML(l, true)).join("")}</ul>
+          </section>`).join("")}
+        </div>
+        <aside class="box summary" aria-label="Ringkasan belanja">
+          <p class="box__title">Ringkasan</p>
+          <dl class="sum"><div><dt>Total harga (${count} barang)</dt><dd>${rupiah(total)}</dd></div></dl>
+          <a class="btn btn--primary btn--wide" href="?hal=checkout">Lanjut ke pembayaran</a>
+          <p class="summary__note">Ongkos kirim dan biaya layanan dihitung di langkah berikutnya.</p>
+        </aside>
+      </div>`;
+  }
+
+  const FIELDS = [
+    { id: "nama", label: "Nama penerima", type: "text", auto: "name" },
+    { id: "hp", label: "Nomor HP", type: "tel", auto: "tel", hint: "Dipakai kurir untuk menghubungi Anda." },
+    { id: "alamat", label: "Alamat lengkap", type: "textarea", auto: "street-address", hint: "Nama jalan, nomor rumah, RT/RW, kelurahan, kecamatan." },
+    { id: "kota", label: "Kota atau kabupaten", type: "text", auto: "address-level2" },
+    { id: "pos", label: "Kode pos", type: "text", auto: "postal-code", inputmode: "numeric" },
+  ];
+  function checkoutLines() {
+    const beli = new URLSearchParams(location.search).get("beli");
+    return { beli, lines: cartLines(beli ? [{ id: beli, qty: 1 }] : PK.cart.get()) };
+  }
+  function renderCheckout() {
+    document.title = "Pembayaran · pusatku.com";
+    const { beli, lines } = checkoutLines();
+    const head = pageHead("Pembayaran", beli ? [] : [["Keranjang", "?hal=keranjang"]]);
+    if (!lines.length) { $("page").innerHTML = head + emptyHTML("Belum ada yang dibayar", "Keranjang Anda kosong.", "./", "Cari produk"); return; }
+    if (!session) { $("page").innerHTML = head + loginHTML("Masuk dengan akun Google untuk membuat pesanan. Riwayat pesanan dan chat tersimpan di akun Anda."); return; }
+    const groups = groupBySeller(lines);
+    const ship = lines.some((l) => PK.needsShipping(l.it));
+    const sub = lines.reduce((s, l) => s + l.it.price * l.qty, 0);
+    const hasMitra = groups.some(([k]) => k !== "own");
+    $("page").innerHTML = head + `
+      <form class="page__grid" id="checkout-form" novalidate>
+        <div class="page__main">
+          ${ship ? `<fieldset class="box">
+            <legend class="box__title">${icon("box")}<span>Alamat pengiriman</span></legend>
+            <div class="form-grid">${FIELDS.map((f) => `
+              <div class="field ${f.id === "alamat" ? "field--full" : ""}">
+                <label for="f-${f.id}">${esc(f.label)}</label>
+                ${f.type === "textarea"
+                  ? `<textarea id="f-${f.id}" name="${f.id}" rows="3" autocomplete="${f.auto}" required aria-describedby="${f.hint ? `f-${f.id}-hint ` : ""}f-${f.id}-err"></textarea>`
+                  : `<input id="f-${f.id}" name="${f.id}" type="${f.type}" autocomplete="${f.auto}" ${f.inputmode ? `inputmode="${f.inputmode}"` : ""} required aria-describedby="${f.hint ? `f-${f.id}-hint ` : ""}f-${f.id}-err">`}
+                ${f.hint ? `<p class="field__hint" id="f-${f.id}-hint">${esc(f.hint)}</p>` : ""}
+                <p class="field__err" id="f-${f.id}-err"></p>
+              </div>`).join("")}
+            </div>
+          </fieldset>` : ""}
+          ${groups.map(([k, ls], gi) => {
+            const gShip = ls.some((l) => PK.needsShipping(l.it));
+            return `<section class="box" aria-label="Pesanan dari ${esc(sellerName(k))}">
+              <p class="box__title">${sellerIcon(k)}<span>${esc(sellerName(k))}</span></p>
+              <ul class="lines">${ls.map((l) => lineHTML(l, false)).join("")}</ul>
+              ${gShip ? `<div class="field">
+                <label for="kurir-${gi}">Pengiriman</label>
+                <select id="kurir-${gi}" name="kurir-${gi}">
+                  <option value="Reguler">Reguler</option>
+                  <option value="Kilat">Kilat</option>
+                </select>
+                <p class="field__hint">Pilihan kurir dan ongkos kirim nanti diambil dari penyedia ongkir. [ISI: penyedia ongkir]</p>
+              </div>` : `<p class="field__hint">Produk tanpa pengiriman: file atau akses dikirim ke akun Anda setelah pembayaran.</p>`}
+            </section>`;
+          }).join("")}
+          <fieldset class="box">
+            <legend class="box__title">${icon("shield")}<span>Metode pembayaran</span></legend>
+            <div class="radios">${Object.entries(PK.PAY).map(([v, t], i) => `
+              <label class="radio"><input type="radio" name="pay" value="${v}" ${i === 0 ? "checked" : ""}><span>${esc(t)}</span></label>`).join("")}
+            </div>
+            <p class="field__hint">Pembayaran diproses oleh [ISI: nama penyedia pembayaran berizin]. pusatku.com tidak menyimpan data kartu atau rekening Anda.</p>
+          </fieldset>
+          ${hasMitra ? escrowHTML() : ""}
+        </div>
+        <aside class="box summary" aria-label="Ringkasan pembayaran">
+          <p class="box__title">Ringkasan</p>
+          <dl class="sum">
+            <div><dt>Total harga</dt><dd>${rupiah(sub)}</dd></div>
+            <div><dt>Ongkos kirim</dt><dd>${ship ? "[ISI]" : "Tidak ada"}</dd></div>
+            <div><dt>Biaya layanan</dt><dd>[ISI]</dd></div>
+            <div class="sum__total"><dt>Total bayar</dt><dd>${rupiah(sub)}${ship ? " + ongkir" : ""}</dd></div>
+          </dl>
+          <button class="btn btn--primary btn--wide" type="submit">Buat pesanan</button>
+          ${groups.length > 1 ? `<p class="summary__note">Belanja dari ${groups.length} penjual dibuat menjadi ${groups.length} pesanan terpisah, masing-masing dikirim oleh penjualnya.</p>` : ""}
+          <p class="summary__note">Versi desain: pesanan hanya disimpan di perangkat ini dan tidak ada pembayaran sungguhan.</p>
+        </aside>
+      </form>`;
+  }
+  function submitCheckout(form) {
+    const { beli, lines } = checkoutLines();
+    let firstBad = null;
+    const ship = {};
+    for (const f of FIELDS) {
+      const el = form.elements[f.id];
+      if (!el) continue;
+      const v = el.value.trim();
+      const msg = !v ? `${f.label} wajib diisi.` : f.id === "pos" && !/^\d{5}$/.test(v) ? "Kode pos terdiri dari 5 angka." : "";
+      el.setAttribute("aria-invalid", String(!!msg));
+      $(`f-${f.id}-err`).textContent = msg;
+      if (msg && !firstBad) firstBad = el;
+      ship[f.id] = v;
+    }
+    if (firstBad) { firstBad.focus(); return; }
+    const pay = form.elements.pay.value;
+    const now = Date.now();
+    const all = PK.orders.get();
+    const ids = groupBySeller(lines).map(([k, ls], gi) => {
+      const gShip = ls.some((l) => PK.needsShipping(l.it));
+      const o = {
+        id: PK.newOrderId(), created: now, store: k, storeName: sellerName(k), buyer: session.name, demo: true,
+        items: ls.map((l) => ({ id: l.it.id, title: l.it.title, price: l.it.price, qty: l.qty, image: l.it.image || "", ship: PK.needsShipping(l.it) })),
+        shipping: gShip ? { ...ship, kurir: form.elements[`kurir-${gi}`]?.value || "" } : null,
+        pay, status: "unpaid", history: [{ status: "unpaid", at: now }],
+      };
+      all.push(o);
+      return o.id;
+    });
+    PK.orders.set(all);
+    if (!beli) PK.cart.set([]);
+    location.href = ids.length === 1 ? `?hal=pesanan&id=${ids[0]}` : "?hal=pesanan&status=unpaid";
+  }
+
+  let orderTab = "all";
+  function renderOrders() {
+    const p = new URLSearchParams(location.search);
+    const id = p.get("id");
+    if (id) return renderOrder(id);
+    document.title = "Pesanan saya · pusatku.com";
+    if (p.get("status") && PK.STATUS[p.get("status")]) orderTab = p.get("status");
+    const head = pageHead("Pesanan saya");
+    if (!session) { $("page").innerHTML = head + loginHTML("Masuk untuk melihat pesanan Anda."); return; }
+    const all = PK.orders.get().slice().reverse();
+    const tabs = [["all", "Semua"], ...Object.entries(PK.STATUS).map(([k, s]) => [k, s.label])];
+    const list = all.filter((o) => orderTab === "all" || o.status === orderTab);
+    $("page").innerHTML = head + `
+      <div class="tabs" role="group" aria-label="Saring status pesanan">${tabs.map(([k, t]) => {
+        const n = k === "all" ? all.length : all.filter((o) => o.status === k).length;
+        return `<button type="button" class="tab" data-order-tab="${k}" aria-pressed="${k === orderTab}">${esc(t)}${n ? ` <span class="tab__n">${n}</span>` : ""}</button>`;
+      }).join("")}</div>
+      ${list.length ? `<ul class="orders">${list.map((o) => `
+        <li class="box order">
+          <div class="order__head"><span class="order__seller">${sellerIcon(o.store)}${esc(o.storeName)}</span><span class="status status--${o.status}">${esc(PK.STATUS[o.status].label)}</span></div>
+          <div class="order__body">${thumb(o.items[0].image)}
+            <div><p class="order__title">${esc(o.items[0].title)}</p>
+            <p class="line__meta">${o.items.length > 1 ? `+${o.items.length - 1} produk lain · ` : ""}${esc(PK.dateID(o.created))}</p></div>
+          </div>
+          <div class="order__foot"><span>Total <strong>${rupiah(PK.orderTotal(o))}</strong></span>
+            <a class="btn btn--outline" href="?hal=pesanan&amp;id=${esc(o.id)}">Lihat rincian<span class="sr-only"> pesanan ${esc(o.id)}</span></a></div>
+        </li>`).join("")}</ul>`
+        : emptyHTML(orderTab === "all" ? "Belum ada pesanan" : `Tidak ada pesanan ${PK.STATUS[orderTab].label.toLowerCase()}`, "Pesanan yang Anda buat akan muncul di sini, lengkap dengan statusnya.", "./", "Cari produk")}`;
+  }
+  function renderOrder(id) {
+    const o = PK.orders.get().find((x) => x.id === id);
+    const head = pageHead("Rincian pesanan", [["Pesanan saya", "?hal=pesanan"]]);
+    document.title = "Rincian pesanan · pusatku.com";
+    if (!session) { $("page").innerHTML = head + loginHTML("Masuk untuk melihat pesanan Anda."); return; }
+    if (!o) { $("page").innerHTML = head + emptyHTML("Pesanan tidak ditemukan", "Pesanan ini tidak ada di akun Anda.", "?hal=pesanan", "Lihat semua pesanan"); return; }
+    const shipped = o.items.some((i) => i.ship);
+    const steps = ["Pesanan dibuat", "Dibayar", shipped ? "Dikirim" : "Siap diunduh", "Selesai"];
+    const at = PK.STATUS[o.status].step;
+    const seller = esc(o.storeName);
+    const total = PK.orderTotal(o);
+    const action = {
+      unpaid: `<div class="box box--tint">
+          <p class="box__title">Selesaikan pembayaran</p>
+          <dl class="sum">
+            <div><dt>Metode</dt><dd>${esc(PK.PAY[o.pay])}</dd></div>
+            <div><dt>Nomor pembayaran</dt><dd>[Dari penyedia pembayaran]</dd></div>
+            <div><dt>Bayar sebelum</dt><dd>[ISI: batas waktu]</dd></div>
+            <div class="sum__total"><dt>Jumlah</dt><dd>${rupiah(total)}${shipped ? " + ongkir" : ""}</dd></div>
+          </dl>
+          <div class="buy-row">
+            <button class="btn btn--primary" type="button" data-act="pay">Tandai sudah dibayar (pratinjau)</button>
+            <button class="btn btn--ghost" type="button" data-act="cancel">Batalkan pesanan</button>
+          </div>
+          <p class="summary__note">Nanti status berubah otomatis setelah penyedia pembayaran mengonfirmasi.</p>
+        </div>`,
+      process: `<div class="box box--tint">
+          <p class="box__title">${icon("shield")}<span>Dana Anda ditahan pusatku.com</span></p>
+          <p>${shipped ? `Menunggu ${seller} mengirim pesanan.` : `${seller} sedang menyiapkan file atau akses Anda.`} Dana baru diteruskan ke penjual setelah Anda menekan Pesanan diterima.</p>
+          <div class="buy-row"><button class="btn btn--outline" type="button" data-act="ship">Tandai dikirim (pratinjau penjual)</button></div>
+          <p class="summary__note">Di versi asli, penjual menandai pengiriman dari panel mitra atau panel owner.</p>
+        </div>`,
+      ship: `<div class="box box--tint">
+          <p class="box__title">${shipped ? "Pesanan sedang dikirim" : "File siap diunduh"}</p>
+          ${shipped ? `<p>Nomor resi: <strong>${esc(o.resi || "[Diisi penjual]")}</strong>${o.shipping?.kurir ? ` · ${esc(o.shipping.kurir)}` : ""}</p>`
+            : `<button class="btn btn--outline" type="button" aria-disabled="true">Unduh file <span class="soon">Segera hadir</span></button>`}
+          <p>Sudah diterima dan sesuai? Tekan Pesanan diterima supaya dana diteruskan ke ${seller}. Ada masalah? Ajukan komplain sebelum menekan tombol ini, dana tetap ditahan sampai masalahnya selesai.</p>
+          <div class="buy-row">
+            <button class="btn btn--primary" type="button" data-act="done">Pesanan diterima</button>
+            <button class="btn btn--ghost" type="button" data-act="complain">Ajukan komplain</button>
+          </div>
+        </div>`,
+      done: `<div class="box box--tint"><p class="box__title">Pesanan selesai</p><p>Dana sudah diteruskan ke ${seller}. Terima kasih sudah berbelanja di pusatku.com.</p>
+          <button class="btn btn--outline" type="button" aria-disabled="true">Tulis ulasan <span class="soon">Segera hadir</span></button></div>`,
+      cancel: `<div class="box box--tint"><p class="box__title">Pesanan dibatalkan</p><p>Pesanan ini tidak dilanjutkan dan tidak ada dana yang ditarik.</p></div>`,
+    }[o.status];
+    $("page").innerHTML = head + `
+      <p class="order__id">No. pesanan <strong>${esc(o.id)}</strong> · ${esc(PK.dateID(o.created, true))}${o.demo ? ` <span class="chat__tag">Contoh</span>` : ""}</p>
+      ${o.status === "cancel" ? "" : `<ol class="steps">${steps.map((s, i) => `<li class="${i <= at ? "is-done" : ""}" ${i === at ? 'aria-current="step"' : ""}><span class="steps__dot" aria-hidden="true">${i <= at ? "✓" : i + 1}</span><span>${esc(s)}</span></li>`).join("")}</ol>`}
+      <div class="page__grid">
+        <div class="page__main">
+          ${action}
+          <section class="box" aria-label="Produk">
+            <p class="box__title">${sellerIcon(o.store)}<span>${seller}</span></p>
+            <ul class="lines">${o.items.map((i) => `<li class="line">${thumb(i.image)}<div class="line__body"><a class="line__title" href="./?item=${esc(i.id)}">${esc(i.title)}</a>
+              <div class="line__row"><span class="line__qty">Jumlah: ${i.qty}</span><strong class="line__price">${rupiah(i.price * i.qty)}</strong></div></div></li>`).join("")}</ul>
+            <button class="btn btn--chat" type="button" data-chat="${esc(o.items[0].id)}">${icon("chat")}<span>Chat ${seller}</span></button>
+          </section>
+        </div>
+        <aside class="box summary" aria-label="Info pesanan">
+          ${o.shipping ? `<p class="box__title">Dikirim ke</p><p class="addr"><strong>${esc(o.shipping.nama)}</strong><br>${esc(o.shipping.hp)}<br>${esc(o.shipping.alamat)}<br>${esc(o.shipping.kota)} ${esc(o.shipping.pos)}</p>` : ""}
+          <p class="box__title">Pembayaran</p>
+          <dl class="sum">
+            <div><dt>Metode</dt><dd>${esc(PK.PAY[o.pay])}</dd></div>
+            <div><dt>Total harga</dt><dd>${rupiah(total)}</dd></div>
+            <div><dt>Status dana</dt><dd>${o.status === "unpaid" ? "Belum dibayar" : PK.isEscrowHeld(o) ? "Ditahan pusatku.com" : o.status === "done" ? "Diteruskan ke penjual" : "Tidak ada"}</dd></div>
+          </dl>
+        </aside>
+      </div>`;
+  }
+  function orderAction(act) {
+    const id = new URLSearchParams(location.search).get("id");
+    if (act === "complain") {
+      const o = PK.orders.get().find((x) => x.id === id);
+      return openAdminChat(o?.items[0]?.id || null);
+    }
+    if (act === "cancel" && !confirm("Batalkan pesanan ini?")) return;
+    const next = { pay: "process", ship: "ship", done: "done", cancel: "cancel" }[act];
+    PK.orders.setStatus(id, next, act === "ship" ? { resi: "[Contoh nomor resi]" } : {});
+    renderOrder(id);
+    renderSession();
+    $("page").querySelector(".box--tint .box__title")?.setAttribute("tabindex", "-1");
+    $("page").querySelector(".box--tint .box__title")?.focus();
+  }
+
+  const PAGES = { keranjang: renderCart, checkout: renderCheckout, pesanan: renderOrders };
+  function renderPage() { PAGES[state.page]?.(); }
+  function showPage(name) {
+    state.page = name;
+    document.querySelector("main").classList.add("is-page");
+    $("page").hidden = false;
+    renderPage();
+  }
+  function leavePage() {
+    state.page = null;
+    document.querySelector("main").classList.remove("is-page");
+    $("page").hidden = true;
+    $("page").innerHTML = "";
+    document.title = DEFAULT_TITLE;
+  }
+  const DEFAULT_TITLE = document.title;
+  document.addEventListener("click", (e) => {
+    const add = e.target.closest("[data-add-cart]");
+    if (add) {
+      PK.cart.add(add.dataset.addCart);
+      renderCartCount();
+      $("cart-msg").innerHTML = `Masuk keranjang. <a href="?hal=keranjang">Lihat keranjang (${PK.cart.count()})</a>`;
+    }
+  });
+  $("page").addEventListener("click", (e) => {
+    const q = e.target.closest("[data-qty]");
+    if (q) {
+      const c = PK.cart.get();
+      const line = c.find((l) => l.id === q.dataset.qty);
+      if (line) line.qty = Math.max(1, line.qty + Number(q.dataset.step));
+      PK.cart.set(c); renderCart(); renderCartCount();
+      $("page").querySelector(`[data-qty="${CSS.escape(q.dataset.qty)}"][data-step="${q.dataset.step}"]`)?.focus();
+      return;
+    }
+    const r = e.target.closest("[data-remove]");
+    if (r) {
+      PK.cart.set(PK.cart.get().filter((l) => l.id !== r.dataset.remove));
+      renderCart(); renderCartCount();
+      ($("page").querySelector("[data-remove]") || $("page-title")).focus?.();
+      return;
+    }
+    const t = e.target.closest("[data-order-tab]");
+    if (t) {
+      orderTab = t.dataset.orderTab;
+      history.replaceState(null, "", orderTab === "all" ? "?hal=pesanan" : `?hal=pesanan&status=${orderTab}`);
+      renderOrders();
+      $("page").querySelector(`[data-order-tab="${orderTab}"]`)?.focus();
+      return;
+    }
+    const a = e.target.closest("[data-act]");
+    if (a && a.getAttribute("aria-disabled") !== "true") return orderAction(a.dataset.act);
+    if (e.target.closest("[data-page-login]")) openAuth(e.target.closest("[data-page-login]"), "user");
+  });
+  $("page").addEventListener("submit", (e) => {
+    if (e.target.id !== "checkout-form") return;
+    e.preventDefault();
+    submitCheckout(e.target);
   });
 
   async function init() {
@@ -849,10 +1238,18 @@
         ...(it.platforms || []).flatMap((p) => [p.os, PLATFORMS[p.os]?.label, PLATFORMS[p.os]?.sub])].filter(Boolean).join(" "))]));
     renderStatic();
     // Baca ?item= sebelum render(), karena render() menulis ulang URL
-    const item = new URLSearchParams(location.search).get("item");
-    readURL();
+    const params = new URLSearchParams(location.search);
+    const item = params.get("item");
+    const hal = params.get("hal");
+    if (hal && PAGES[hal]) { state.page = hal; document.querySelector("main").classList.add("is-page"); }
+    else readURL();
     render();
+    renderSession();
+    if (state.page) showPage(hal);
     if (item) openDetail(item);
+    // ?chat=pembelian|penjualan: dibuka dari panel mitra/owner
+    const chat = params.get("chat");
+    if (chat) { openChat(); chatRole = chat === "penjualan" ? "seller" : "all"; renderChatList(); }
   }
 
   init();

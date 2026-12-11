@@ -119,6 +119,7 @@ window.PUSATKU = {
   // CONTOH. Ganti dengan item asli.
   // priceWas: harga sebelum diskon (harus lebih besar dari price) → item masuk seksi "Sedang diskon".
   // bestseller: true → item masuk seksi "Terlaris". Isi hanya berdasarkan data penjualan nyata.
+  // shipping: true → barang dikirim ke alamat (checkout meminta alamat). Produk Fisik otomatis dikirim.
   // image: alamat foto (mis. "img/notion.jpg"), rasio 4:3. imageAlt: deskripsi foto untuk pembaca layar.
   // description: teks lengkap di jendela detail. Pisahkan paragraf dengan baris kosong (\n\n).
   //   Kosong = memakai summary.
@@ -138,10 +139,10 @@ window.PUSATKU = {
     { id: "convert-1", image: "img/contoh/convert-1.svg",type: "convert", title: "[Contoh: convert USD ke Rupiah]", summary: "[Mata uang yang dilayani, minimal nominal, dan lama proses]", tags: ["convert", "mata uang", "valas", "kurs", "tukar", "dolar", "usd", "rupiah"], url: "",
       description: "[Isi: mata uang yang dilayani, cara kurs ditentukan, biaya, minimal dan maksimal nominal, lama proses, dan cara pembayaran.]\n\n[Tampilkan kurs dan total yang diterima sebelum pelanggan setuju, dan sebutkan izin usaha bila ada.]" },
     // Produk mitra (multi-toko): store menunjuk ke STORES. Dibeli lewat pusatku.com.
-    { id: "mitra-1", image: "img/contoh/mitra-1.svg", type: "partner", store: "toko-a", title: "[Contoh produk mitra A]", summary: "[Satu kalimat tentang produk ini]", price: 75000, tags: ["mitra", "toko"], url: "https://mitra.pusatku.com/toko-a/contoh-1",
+    { id: "mitra-1", image: "img/contoh/mitra-1.svg", type: "partner", store: "toko-a", shipping: true, title: "[Contoh produk mitra A]", summary: "[Satu kalimat tentang produk ini]", price: 75000, tags: ["mitra", "toko"], url: "https://mitra.pusatku.com/toko-a/contoh-1",
       description: "[Isi: apa produknya dan apa yang didapat pembeli.]\n\n[Isi: siapa yang mengirim pesanan dan berapa lama.]" },
     { id: "mitra-2", image: "img/contoh/mitra-1.svg", type: "partner", store: "toko-a", title: "[Contoh produk mitra A, kedua]", summary: "[Satu kalimat tentang produk ini]", price: 120000, priceWas: 150000, tags: ["mitra", "toko"], url: "https://mitra.pusatku.com/toko-a/contoh-2" },
-    { id: "mitra-3", image: "img/contoh/mitra-1.svg", type: "partner", store: "toko-b", title: "[Contoh produk mitra B]", summary: "[Satu kalimat tentang produk ini]", price: 45000, tags: ["mitra", "toko"], url: "https://mitra.pusatku.com/toko-b/contoh-1" },
+    { id: "mitra-3", image: "img/contoh/mitra-1.svg", type: "partner", store: "toko-b", shipping: true, title: "[Contoh produk mitra B]", summary: "[Satu kalimat tentang produk ini]", price: 45000, tags: ["mitra", "toko"], url: "https://mitra.pusatku.com/toko-b/contoh-1" },
     // Aplikasi: platforms berisi { os, url }. os: android, ios, macos, windows, linux, web.
     // url kosong = tombol platform itu tampil "Segera hadir". Hapus platform yang tidak ada.
     // Satu aplikasi bisa punya versi HP dan komputer sekaligus: cukup satu item dengan semua platformnya.

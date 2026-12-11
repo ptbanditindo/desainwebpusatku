@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Panel mitra · pusatku.com</title>
+  <meta name="robots" content="noindex">
+  <link rel="stylesheet" href="styles.css?v=11">
+  <script>
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem("pusatku-theme"); } catch (e) {}
+      if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      document.documentElement.dataset.theme = t;
+    })();
+  </script>
+</head>
+<body data-panel="mitra">
+  <a class="skip" href="#panel-main">Langsung ke isi panel</a>
+  <div class="draft" id="draft" role="note" hidden>
+    <div class="wrap"><strong>Versi desain.</strong> Data panel ini contoh dan hanya tersimpan di perangkat ini.</div>
+  </div>
+  <header class="topbar">
+    <div class="wrap topbar__inner">
+      <a class="logo" href="./" aria-label="pusatku.com, beranda">pusat<span>ku</span><span class="logo__tld">.com</span></a>
+      <span class="panel-top__label">Panel mitra</span>
+      <span class="panel-top__user" id="panel-user" hidden></span>
+      <button class="btn btn--ghost" type="button" id="panel-logout" hidden>Keluar</button>
+    </div>
+  </header>
+  <div class="wrap panel" id="panel">
+    <nav class="panel__nav" id="panel-nav" aria-label="Menu panel mitra" hidden></nav>
+    <main class="panel__main" id="panel-main" tabindex="-1"></main>
+  </div>
+  <dialog class="modal" id="form-dialog" aria-labelledby="form-title"></dialog>
+
+  <script src="data.js?v=11"></script>
+  <script src="shared.js?v=11"></script>
+  <script src="panel.js?v=11"></script>
+</body>
+</html>
