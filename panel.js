@@ -189,7 +189,7 @@
       <thead><tr><th scope="col">Produk</th><th scope="col">${opts.affiliate ? "Penyedia" : "Harga"}</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Aksi</span></th></tr></thead>
       <tbody>${list.map((p) => `<tr>
         <td><div class="table__prod">${p.image ? `<img src="${esc(p.image)}" alt="" width="56" height="42">` : `<span class="table__noimg" aria-hidden="true"></span>`}
-          <div><p class="table__name">${esc(p.title)}</p><p class="line__meta">${esc(D.TYPES[p.type]?.label || p.type)}${subName(p) ? ` · ${esc(subName(p))}` : ""}${p.local ? " · baru (perangkat ini)" : ""}</p></div></div></td>
+          <div><p class="table__name">${esc(p.title)}</p><p class="line__meta">${esc(D.TYPES[p.type]?.label || p.type)}${subName(p) ? ` · ${esc(subName(p))}` : ""}${PK.seriesOf(p.title) ? ` · seri ${esc(PK.seriesOf(p.title).word)} ${PK.seriesOf(p.title).n}` : ""}${p.local ? " · baru (perangkat ini)" : ""}</p></div></div></td>
         <td>${opts.affiliate ? `${esc(p.owner || "-")}${p.platform ? `<br><span class="line__meta">${esc(p.platform)}${p.fee ? ` · komisi ${p.fee}%` : ""}</span>` : ""}`
           : p.price != null ? `${p.priceFrom ? "mulai " : ""}${rupiah(p.price)}${p.priceWas ? `<br><s class="line__meta">${rupiah(p.priceWas)}</s>` : ""}` : `<span class="line__meta">Tanpa harga</span>`}</td>
         <td>${D.TYPES[p.type]?.archived ? `<span class="status">Arsip</span>` : `<span class="status ${p.status === "active" ? "status--done" : ""}">${PSTATUS[p.status]}</span>`}</td>
@@ -296,7 +296,10 @@
             <div><dt>Kontak</dt><dd>${esc(x.contact)}</dd></div>
             <div><dt>Akun pengaju</dt><dd>${esc(x.account || "-")}</dd></div>
             ${x.category ? `<div><dt>Kategori</dt><dd>${esc(x.category)}</dd></div>` : ""}
-            <div><dt>Tautan produk</dt><dd><ul class="pt-links">${x.links.map((u) => `<li><a href="${esc(u)}" target="_blank" rel="noopener nofollow">${esc(u)}<span class="sr-only"> (tab baru)</span></a></li>`).join("")}</ul></dd></div>
+            <div><dt>Tautan produk</dt><dd><ul class="pt-links">${x.links.map((u) => {
+              const dup = PK.findDuplicate({ id: "-", title: "", url: u }, data.products);
+              return `<li><a href="${esc(u)}" target="_blank" rel="noopener nofollow">${esc(u)}<span class="sr-only"> (tab baru)</span></a>${dup ? ` <strong class="pt-low">sudah ada di katalog: ${esc(dup.title)}</strong>` : ""}</li>`;
+            }).join("")}</ul></dd></div>
             <div><dt>Tautan private affiliate</dt><dd>${x.privateLink ? `<a class="pt-links" href="${esc(x.privateLink)}" target="_blank" rel="noopener nofollow">${esc(x.privateLink)}<span class="sr-only"> (tab baru)</span></a>` : "Belum dikirim. Tanpa tautan ini, penjualan dari pusatku.com tidak tercatat sebagai komisi."}</dd></div>
             ${x.kind ? `<div><dt>Jenis produk</dt><dd>${x.kind === "physical" ? "Fisik" : "Digital"}</dd></div>` : ""}
             <div><dt>Komisi</dt><dd>${x.fee ? `${x.fee}%` : "Belum diisi"}${(() => {
@@ -467,6 +470,11 @@
       if (!num("price")) errs["p-price"] = "Harga wajib diisi dengan angka.";
       if (num("priceWas") != null && num("priceWas") <= (num("price") || 0)) errs["p-was"] = "Harga sebelum diskon harus lebih besar dari harga sekarang.";
     }
+    // Anti duplikat: nama atau halaman produk yang sama sudah ada di panel
+    if (!errs["p-title"]) {
+      const dup = PK.findDuplicate({ id: editing?.id, title: v("title"), url: v("url"), sourceUrl: v("sourceUrl") }, data.products);
+      if (dup) errs["p-title"] = `Produk ini sudah ada: "${dup.title}" (${D.TYPES[dup.type]?.label || dup.type}${dup.status === "hidden" ? ", disembunyikan" : ""}). Ubah produk itu saja.`;
+    }
     for (const el of f.querySelectorAll("[aria-describedby]")) {
       const key = el.id;
       const err = $(`${key}-err`);
@@ -489,7 +497,10 @@
     save();
     $("form-dialog").close();
     route();
-    ($("product-msg") || {}).textContent = `${p.title} tersimpan${D.TYPES[p.type]?.archived ? " (kategori diarsipkan, tidak tampil di situs)" : p.status === "hidden" ? " (disembunyikan dari katalog)" : " dan tampil di katalog"}.`;
+    // Seri: beri tahu bagian yang belum ada, supaya semua part ikut ditambahkan
+    const ser = PK.seriesParts(p, data.products);
+    const serMsg = ser && ser.parts.length ? ` Seri "${ser.base}": ada ${ser.word} ${ser.parts.map((x) => x.n).join(", ")}${ser.missing.length ? `; ${ser.word} ${ser.missing.join(", ")} belum ada` : ""}.` : "";
+    ($("product-msg") || {}).textContent = `${p.title} tersimpan${D.TYPES[p.type]?.archived ? " (kategori diarsipkan, tidak tampil di situs)" : p.status === "hidden" ? " (disembunyikan dari katalog)" : " dan tampil di katalog"}.${serMsg}`;
     $("panel-main").querySelector(`[data-edit="${CSS.escape(p.id)}"]`)?.focus();
   }
   $("form-dialog").addEventListener("click", (e) => {

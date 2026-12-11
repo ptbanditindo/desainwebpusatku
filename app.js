@@ -82,6 +82,8 @@
       .map((it) => (byId.has(it.id) && !it.source ? apply(byId.get(it.id), it) : it));
     const added = panel.filter((p) => p.local && p.status !== "hidden" && (p.type !== "affiliate" || p.url)).map((p) => apply(p));
     items = [...items, ...added];
+    // Anti duplikat: produk yang sama (judul atau halaman produk) hanya tampil sekali; yang pertama dipertahankan
+    items = items.filter((it, i) => !PK.findDuplicate(it, items.slice(0, i)));
     if (items.some((it) => it.type === "affiliate" && it.source)) {
       items = items.filter((it) => it.type !== "affiliate" || it.source); // contoh Affiliate disembunyikan
     }
@@ -335,6 +337,7 @@
         <span class="badge">${esc(t.label)}</span>
         ${isDiscount(it) ? `<span class="badge badge--hemat">Hemat ${pctOff(it)}%</span>` : ""}
         ${isBest(it) ? `<span class="badge badge--best">Terlaris</span>` : ""}
+        ${(() => { const ser = PK.seriesParts(it, D.ITEMS); return ser && ser.parts.length > 1 ? `<span class="badge">Seri · ${ser.parts.length} bagian</span>` : ""; })()}
         ${st ? `<span class="badge badge--status">${esc(st.label)}</span>` : ""}
       </div>`;
   }
@@ -387,11 +390,12 @@
         : `<div class="detail__img detail__img--empty" role="img" aria-label="Foto belum tersedia">Foto belum tersedia</div>`}
       <div class="detail__content">
         ${labelsHTML(it)}
-        <h2 class="detail__title" id="detail-title">${esc(it.title)}</h2>
+        <h2 class="detail__title" id="detail-title" tabindex="-1">${esc(it.title)}</h2>
         ${sellerHTML(it, true)}
         ${D.TYPES[it.type]?.ownerNote ? `<p class="detail__note">${esc(D.TYPES[it.type].ownerNote)}</p>` : ""}
         ${it.attrs?.length ? `<dl class="attrs">${it.attrs.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>` : ""}
         <div class="detail__desc">${desc.split(/\n{2,}/).map((p) => `<p>${esc(p)}</p>`).join("")}</div>
+        ${seriesHTML(it)}
         ${it.platforms?.length && it.price == null ? "" : `<div class="detail__buy">${priceHTML(it)}</div>`}
         ${actionButtonHTML(it)}
         ${chatButtonHTML(it)}
@@ -401,6 +405,23 @@
     state.item = id;
     if (push) syncURL();
   }
+  // Seri (Part 1, 2, 3, …): tampilkan semua bagian supaya pembeli tidak hanya membeli sebagian
+  function seriesHTML(it) {
+    const ser = PK.seriesParts(it, D.ITEMS);
+    if (!ser || ser.parts.length < 2) return "";
+    return `<section class="series" aria-labelledby="series-title">
+      <p class="series__title" id="series-title">Seri ini punya ${ser.parts.length} bagian</p>
+      <ul class="series__list">${ser.parts.map(({ item, n }) => item.id === it.id
+        ? `<li><span class="series__now">${esc(ser.word)} ${n}: ${esc(item.title)} <span class="chat__tag">sedang dilihat</span></span></li>`
+        : `<li><button class="link-btn" type="button" data-open-item="${esc(item.id)}">${esc(ser.word)} ${n}: ${esc(item.title)}</button></li>`).join("")}
+      </ul>
+      ${ser.missing.length ? `<p class="series__note">${esc(ser.word)} ${ser.missing.join(", ")} belum tersedia di pusatku.com.</p>` : ""}
+    </section>`;
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-open-item]");
+    if (b && D) { openDetail(b.dataset.openItem); $("detail-title")?.focus?.(); }
+  });
   function closeDetail() { if ($("detail").open) $("detail").close(); }
 
   /* ---------- Bagian statis ---------- */

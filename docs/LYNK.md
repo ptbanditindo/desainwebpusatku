@@ -160,6 +160,36 @@ Email marketing, WhatsApp Blast, Automate Workflow, custom/external domain, Mult
 | **Perlindungan pembeli** | Kotak "Bijak sebelum membeli" dan tombol "Laporkan produk ini" di setiap produk affiliate. |
 | **Kerjasama** | Kreator mendaftarkan email pusatku.com sebagai Private Affiliate (komisi minimal 30% digital / 1% fisik) dan mengirim URL uniknya; owner meninjau di panel owner → Kerjasama. |
 
+## 10b. Mencari produk affiliate yang prospeknya bagus
+
+Cara kerja saat owner meminta AI/agen mencarikan produk dari katalog *Affiliate Products* Lynk.id
+(owner sudah login di browser; agen hanya membaca sampai owner menyetujui).
+
+**Langkah**
+1. Baca katalog dengan tiga urutan: *Top Product*, *Highest Commission*, *Latest Products*.
+2. Nilai setiap produk dengan kriteria di bawah, lalu susun **daftar usulan** (nama, kreator, harga, komisi Rp dan %, alasan).
+3. **Owner memilih dan menyetujui.** Baru setelah itu agen menekan **Add** di Lynk.id, satu per satu sesuai daftar yang disetujui.
+4. Masukkan ke panel owner → Affiliate (nama, tautan, harga, gambar, subkategori, nama kreator).
+
+**Kriteria prospek bagus**
+- Komisi tinggi dalam rupiah **dan** persen (mis. di atas 30%), atau label *Top Product* (sudah terbukti laku).
+- Kreator jelas dan terpercaya; deskripsi menjelaskan isi, cara akses, dan ketentuan refund.
+- Harga wajar untuk isinya; cocok dengan pembaca pusatku.com (kelas online, template, bisnis, keterampilan).
+- **Tolak**: produk meragukan (mis. film/konten bajakan, harga tidak masuk akal, judul menyesatkan, janji penghasilan berlebihan tanpa penjelasan).
+
+**Anti duplikat** (sudah dijalankan otomatis di panel owner dan katalog)
+- Produk dianggap sama bila judulnya sama (tanpa beda huruf besar/tanda baca) atau halaman produknya sama (tanpa parameter `utm_*`).
+- Panel owner menolak menyimpan produk duplikat dan menyebut produk yang sudah ada; katalog hanya menampilkan satu.
+- Di Kerjasama, tautan yang sudah ada di katalog diberi tanda "sudah ada di katalog".
+- Sebelum menekan *Add* di Lynk.id, agen memeriksa daftar block di *My Lynk* dan katalog pusatku.com.
+
+**Seri (Part 1, 2, 3, …)**
+- Judul dengan *Part*, *Bagian*, *Vol*, *Episode*, *Modul*, *Chapter*, *Bab*, *Jilid*, *Level*, atau *Seri* + angka dianggap satu seri.
+  *Batch* tidak termasuk (itu angkatan kelas, bukan bagian yang saling melengkapi).
+- Saat mencari produk, **semua bagian dalam satu seri diusulkan bersama**.
+- Katalog memberi label "Seri · N bagian" dan detail produk menampilkan semua bagian beserta bagian yang belum tersedia.
+- Panel owner memberi tahu bagian yang belum ada saat menyimpan salah satu part.
+
 ## 11. Hal yang perlu diwaspadai
 - **Periksa produk sebelum ditambahkan**: katalog Affiliate Products juga berisi produk meragukan.
 - **Ketentuan produk berbeda-beda** (mis. tanpa refund): arahkan pembeli membaca deskripsi lengkap di Lynk.id.

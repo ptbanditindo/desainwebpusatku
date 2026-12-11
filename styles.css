@@ -857,3 +857,11 @@ fieldset.field { border: 0; margin: 0; padding: 0; min-width: 0; }
 .report-btn:hover { color: var(--navy); }
 .report { display: flex; flex-direction: column; gap: 14px; }
 .report__item { margin: 0; font-weight: 600; }
+/* Seri (Part 1, 2, 3, …) di detail produk */
+.series { padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--canvas); }
+.series__title { margin: 0 0 6px; font-weight: 600; font-size: 15px; }
+.series__list { margin: 0; padding-left: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; font-size: 15px; }
+.series__list .link-btn { min-height: 36px; text-align: left; }
+.series__now { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 36px; font-weight: 500; }
+.series__note { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
+.detail__title:focus { outline: none; }

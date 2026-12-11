@@ -157,6 +157,41 @@ window.PK = (() => {
   const resetDemo = () => {
     for (const k of [KEY.cart, KEY.orders, KEY.panel + "-admin", KEY.ads, KEY.rekber, KEY.partners, KEY.reports]) { localStorage.removeItem(k); push(k, null); }
   };
+  /* Anti duplikat: dua produk dianggap sama bila judulnya sama (tanpa beda huruf besar/tanda baca),
+     atau halaman produknya sama (alamat tanpa parameter utm_*). Untuk tautan Private Affiliate yang menuju
+     halaman toko, halaman produk aslinya (sourceUrl) yang dipakai. */
+  const normTitle = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+  const normUrl = (u) => {
+    try {
+      const x = new URL(u);
+      [...x.searchParams.keys()].filter((k) => /^utm_/i.test(k)).forEach((k) => x.searchParams.delete(k));
+      return (x.hostname.replace(/^www\./, "") + x.pathname.replace(/\/+$/, "") + (x.search || "")).toLowerCase();
+    } catch { return String(u || "").trim().toLowerCase(); }
+  };
+  const dupKeys = (p) => [normTitle(p.title) && "t:" + normTitle(p.title), (p.sourceUrl || p.url) && "u:" + normUrl(p.sourceUrl || p.url)].filter(Boolean);
+  const findDuplicate = (p, list) => {
+    const keys = new Set(dupKeys(p));
+    return list.find((q) => q !== p && q.id !== p.id && dupKeys(q).some((k) => keys.has(k)));
+  };
+  /* Seri: judul berisi "Part 2", "Bagian 3", "Vol. 1", "Episode 4", "Modul 2", "Chapter", "Bab", "Jilid", "Level", "Seri".
+     "Batch" sengaja tidak dihitung: itu angkatan kelas, bukan bagian yang saling melengkapi. */
+  const SERIES_RE = /^(.*?)[\s\-–—:|(\[]*\b(part|bagian|vol(?:ume)?|episode|eps|modul|chapter|bab|jilid|level|seri)\.?\s*(\d{1,3})\b/i;
+  const seriesOf = (title) => {
+    const m = String(title || "").match(SERIES_RE);
+    if (!m || normTitle(m[1]).length < 3) return null;
+    return { key: normTitle(m[1]), base: m[1].trim().replace(/[\s\-–—:|(\[]+$/, ""), word: m[2], n: Number(m[3]) };
+  };
+  const seriesParts = (item, list) => {
+    const s = seriesOf(item.title);
+    if (!s) return null;
+    const parts = list.filter((x) => x.type === item.type && seriesOf(x.title)?.key === s.key)
+      .map((x) => ({ item: x, n: seriesOf(x.title).n })).sort((a, b) => a.n - b.n);
+    const have = new Set(parts.map((x) => x.n));
+    const max = Math.max(...have);
+    const missing = Array.from({ length: max }, (_, i) => i + 1).filter((n) => !have.has(n));
+    return { ...s, parts, missing };
+  };
+
   const initial = (name) => (String(name).replace(/[^A-Za-z0-9]/g, "")[0] || "?").toUpperCase();
 
   /* Pratinjau 2 peran: masuk otomatis sesuai port, dan label peran di banner draf */
@@ -177,5 +212,5 @@ window.PK = (() => {
     });
   }
 
-  return { preview, REPORT_REASON, REPORT_STATUS, reports, PARTNER_STATUS, partners, ADS_STATUS, adStatus, DAY, REKBER_STATUS, ads, rekber, newId, esc, rupiah, dateID, STATUS, PAY, sellerKey, orderTotal, isEscrowHeld, session, cart, orders, newOrderId, panel, resetDemo, initial };
+  return { preview, normTitle, normUrl, findDuplicate, seriesOf, seriesParts, REPORT_REASON, REPORT_STATUS, reports, PARTNER_STATUS, partners, ADS_STATUS, adStatus, DAY, REKBER_STATUS, ads, rekber, newId, esc, rupiah, dateID, STATUS, PAY, sellerKey, orderTotal, isEscrowHeld, session, cart, orders, newOrderId, panel, resetDemo, initial };
 })();
