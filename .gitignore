@@ -5,3 +5,9 @@
 Thumbs.db
 # Data pratinjau lokal (dev/preview.py)
 dev/preview-data.json
+# Kunci rahasia (API key Lynk.id, dll.): JANGAN di-commit, repo ini publik
+.env
+.env.*
+!.env.example
+# Hasil sinkron produk Lynk.id (dibuat ulang oleh dev/lynk_sync.py)
+data/lynk-products.json

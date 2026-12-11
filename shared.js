@@ -1,8 +1,8 @@
 /*
- * Data bersama beranda, panel mitra, dan panel owner (versi desain, tanpa backend).
+ * Data bersama beranda dan panel owner (versi desain, tanpa backend).
  * Marketplace produk digital: tidak ada pengiriman barang, file/akses diserahkan lewat akun.
  * Keranjang dan pesanan disimpan di localStorage perangkat ini supaya alurnya bisa dicoba
- * dari pembeli sampai mitra/owner. Sesi masuk disimpan di sessionStorage (hilang saat tab ditutup).
+ * dari pembeli sampai owner. Sesi masuk disimpan di sessionStorage (hilang saat tab ditutup).
  * Nanti semua ini diganti data dari server (mis. Supabase) dan sesi login Google sungguhan.
  */
 window.PK = (() => {
@@ -13,10 +13,10 @@ window.PK = (() => {
     if (store === localStorage) push(k, v);
   };
 
-  /* ---------- Pratinjau lokal 3 peran (dev/preview.py) ----------
+  /* ---------- Pratinjau lokal 2 peran (dev/preview.py) ----------
      Hanya di localhost dan hanya bila server pratinjau berjalan (python3 dev/preview.py).
      Tiap port = satu peran yang masuk otomatis. Pesanan & data panel dibagi lewat /__preview. */
-  const SHARED = ["pusatku-orders", "pusatku-panel-mitra", "pusatku-panel-admin", "pusatku-ads", "pusatku-rekber"];
+  const SHARED = ["pusatku-orders", "pusatku-panel-admin", "pusatku-ads", "pusatku-rekber"];
   const preview = (() => {
     if (!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return null;
     try {
@@ -142,13 +142,13 @@ window.PK = (() => {
   rekber.setStatus = (id, status) => rekber.update(id, (x) => { x.status = status; x.history.push({ status, at: Date.now() }); });
   const newId = (prefix) => prefix + new Date().toISOString().slice(2, 10).replace(/-/g, "") + Math.random().toString(36).slice(2, 6).toUpperCase();
   const resetDemo = () => {
-    for (const k of [KEY.cart, KEY.orders, KEY.panel + "-mitra", KEY.panel + "-admin", KEY.ads, KEY.rekber]) { localStorage.removeItem(k); push(k, null); }
+    for (const k of [KEY.cart, KEY.orders, KEY.panel + "-admin", KEY.ads, KEY.rekber]) { localStorage.removeItem(k); push(k, null); }
   };
   const initial = (name) => (String(name).replace(/[^A-Za-z0-9]/g, "")[0] || "?").toUpperCase();
 
-  /* Pratinjau 3 peran: masuk otomatis sesuai port, dan label peran di banner draf */
-  const ROLE_LABEL = { user: "Pembeli", partner: "Mitra", owner: "Owner" };
-  const ROLE_NAME = { user: "[Nama pembeli]", partner: "[Nama mitra]", owner: "[Nama owner]" };
+  /* Pratinjau 2 peran: masuk otomatis sesuai port, dan label peran di banner draf */
+  const ROLE_LABEL = { user: "Pembeli", owner: "Owner" };
+  const ROLE_NAME = { user: "[Nama pembeli]", owner: "[Nama owner]" };
   if (preview?.role && !session.get() && !sessionStorage.getItem(KEY.session + "-out")) {
     session.set({ name: ROLE_NAME[preview.role], since: dateID(Date.now()), role: preview.role, demo: true, twoFactor: preview.role === "owner" });
   }
@@ -157,7 +157,7 @@ window.PK = (() => {
       const bar = document.querySelector("#draft .wrap");
       if (!bar) return;
       const links = Object.entries(preview.ports).map(([port, role]) => {
-        const path = { partner: "/mitra.html", owner: "/admin.html" }[role] || "/";
+        const path = { owner: "/admin.html" }[role] || "/";
         return role === preview.role ? `<strong>${ROLE_LABEL[role]}</strong>` : `<a href="http://localhost:${port}${path}">${ROLE_LABEL[role]}</a>`;
       }).join(" · ");
       bar.insertAdjacentHTML("beforeend", ` <span class="draft__role">Pratinjau lokal sebagai ${ROLE_LABEL[preview.role]}. Peran lain: ${links}</span>`);

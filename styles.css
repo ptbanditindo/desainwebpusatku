@@ -403,27 +403,6 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed; }
 .seller svg { flex: none; width: 16px; height: 16px; margin-top: 3px; }
 .seller strong { font-weight: 600; color: var(--ink); }
 .seller--own svg { color: var(--navy); }
-.seller--partner svg { color: var(--muted); }
-/* Nama toko mitra = tombol ke halaman toko; di atas tombol kartu yang diregangkan */
-.seller__store {
-  position: relative; z-index: 1; display: inline; padding: 0 2px;
-  border: 0; background: none; color: var(--navy); font: 600 14px var(--font);
-  text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px;
-}
-.seller__store:hover { text-decoration-thickness: 2px; }
-.seller__store:active { color: var(--navy-press); }
-/* Area sentuh 44px tanpa membesarkan teks */
-.seller__store::before { content: ""; position: absolute; inset: -12px -6px; }
-/* Kepala toko mitra */
-.store-head {
-  display: flex; align-items: flex-start; gap: 16px; margin-bottom: 20px; padding: 20px;
-  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
-}
-.store-head__icon { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 56px; height: 56px; border-radius: 12px; background: var(--tint); color: var(--navy); }
-.store-head__name { margin: 0; font-size: 20px; font-weight: 700; }
-.store-head__meta { margin: 2px 0 0; font-size: 14px; color: var(--muted); }
-.store-head__desc { margin: 8px 0 0; font-size: 15px; color: var(--ink); max-width: 65ch; }
-.store-head__desc:empty { display: none; }
 /* Lambang p di pojok foto: tanda produk resmi pusatku.com (hiasan; teks setara ada di baris penjual) */
 .card__mark {
   position: absolute; top: 10px; right: 10px; z-index: 0; pointer-events: none;
@@ -553,12 +532,8 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed; }
 .chat__warn { display: flex; align-items: flex-start; gap: 8px; margin: 0; font-size: 13px; color: var(--muted); }
 .chat__warn svg { flex: none; margin-top: 1px; color: var(--navy); }
 /* Kotak escrow (rekening bersama) di detail produk mitra */
-.escrow { padding: 14px 16px; background: var(--tint); border-radius: var(--radius); }
-.escrow__title { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-weight: 600; font-size: 15px; color: var(--navy); }
-.escrow__title svg { flex: none; width: 22px; height: 22px; }
 .escrow__steps { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--ink); }
 .escrow__steps li::marker { color: var(--navy); font-weight: 600; }
-.escrow__note { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
 /* Aplikasi: satu baris per platform (Google Play, App Store, macOS, Windows, Linux, web) */
 .pf-group { display: flex; flex-direction: column; gap: 6px; }
 .pf-group__label { margin: 0; font-size: 13px; font-weight: 600; color: var(--muted); }
@@ -593,12 +568,6 @@ a.pf:active { background: var(--line); }
 .auth__sub { margin: 4px 0 0; font-size: 15px; color: var(--muted); }
 .auth__notice { margin: 0; padding: 10px 12px; font-size: 14px; background: var(--tint); color: var(--ink); border-radius: var(--radius); }
 .auth__terms { margin: 0; font-size: 13px; color: var(--muted); text-align: center; }
-/* Mode mitra: daftar manfaat dengan tanda centang */
-.auth__points { display: flex; flex-direction: column; gap: 8px; }
-.auth__points li { display: flex; align-items: flex-start; gap: 10px; font-size: 15px; }
-.auth__points svg { flex: none; width: 20px; height: 20px; margin-top: 2px; color: var(--navy); }
-/* Pindah antara pengguna biasa dan mitra */
-.auth__switch { margin: 0; padding-top: 12px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 6px; font-size: 14px; color: var(--muted); text-align: center; }
 /* Tombol Google mengikuti pedoman merek Google: latar terang, logo G asli, teks netral */
 .btn--google { background: var(--surface); border-color: var(--edge); color: var(--ink); gap: 12px; }
 .btn--google:hover { border-color: var(--navy); background: var(--canvas); }
@@ -645,12 +614,6 @@ a.pf:active { background: var(--line); }
 .footer__note p { margin: 0; }
 .footer__nav { display: flex; flex-wrap: wrap; gap: 0 8px; font-size: 15px; align-self: flex-start; }
 .footer__side { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
-.footer__partner { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
-.footer__partner-title { margin: 0; font-size: 15px; color: var(--footer-ink); }
-/* Tombol bergaris di atas footer navy */
-.btn--on-dark { background: transparent; border-color: var(--footer-ink); color: var(--footer-ink); }
-.btn--on-dark:hover { background: rgba(255, 255, 255, 0.12); }
-.btn--on-dark:active { background: rgba(255, 255, 255, 0.2); }
 .footer__nav a { display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 8px; color: var(--footer-ink); text-decoration: none; border-radius: 6px; }
 .footer__nav a:hover { text-decoration: underline; }
 .footer__nav a:active { background: var(--footer-press); }
@@ -808,7 +771,7 @@ fieldset.box { padding-top: 12px; }
 .gate .link-btn { align-self: center; min-height: var(--tap); }
 .gate a { color: var(--navy); }
 
-.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.table-wrap { position: relative; overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
 .table { width: 100%; min-width: 560px; border-collapse: collapse; font-size: 15px; }
 .table th { text-align: left; font-size: 13px; font-weight: 600; color: var(--muted); padding: 10px 12px; border-bottom: 1px solid var(--line); }
 .table td { padding: 10px 12px; border-top: 1px solid var(--line); vertical-align: middle; }

@@ -22,17 +22,19 @@ window.PUSATKU = {
     rebrand: {
       title: "Kenalkan, pusatku.com",
       lead: "Belanja produk digital, pasang iklan, dan bertransaksi aman, dari satu tempat.",
-      text: "Produk digital, aplikasi, jasa, convert mata uang, dan rekomendasi affiliate dari pusatku.com, produk dari toko-toko mitra, serta iklan mobil, motor, tanah, kos, dan kontrakan dari pengguna. Sepakat jual beli dengan orang di luar pusatku.com? Pakai Rekening Bersama otomatis.",
+      text: "Produk digital, aplikasi, jasa, convert mata uang, dan rekomendasi affiliate dari pusatku.com, serta iklan mobil, motor, tanah, kos, dan kontrakan dari pengguna. Sepakat jual beli dengan orang di luar pusatku.com? Pakai Rekening Bersama otomatis.",
       points: [
         { icon: "eye", text: "Harga dan keterangan lengkap terlihat sebelum Anda membayar" },
-        { icon: "store", text: "Setiap produk menunjukkan penjualnya: pusatku.com atau toko mitra" },
+        { icon: "link", text: "Produk affiliate diambil langsung dari Lynk.id, jadi harga dan tautannya selalu yang terbaru" },
         { icon: "link", text: "Tautan affiliate selalu diberi label dan keterangan komisi" },
         { icon: "shield", text: "Rekening Bersama otomatis untuk transaksi di luar pusatku.com: dana ditahan sampai barang Anda terima" },
       ],
     },
-    // Escrow (rekening bersama) untuk produk toko mitra, seperti di marketplace.
-    // Tampil sebagai kotak "Pembayaran aman" di jendela detail produk mitra (bukan affiliate).
-    // Pastikan alur ini benar-benar berjalan (lewat payment gateway berizin) sebelum situs dibuka.
+    // Produk affiliate dari Lynk.id. dataUrl dibuat oleh dev/lynk_sync.py (di server, memakai LYNK_API_KEY dari .env).
+    // Bila file belum ada atau kosong, katalog memakai contoh Affiliate di ITEMS. Kunci API tidak pernah ditulis di sini.
+    lynk: {
+      dataUrl: "data/lynk-products.json",
+    },
     // Rekening Bersama otomatis (menu ≡ → Rekening Bersama, ?hal=rekber): untuk dua orang yang sudah sepakat
     // bertransaksi DI LUAR pusatku.com (media sosial, forum, grup jual beli). Tidak dipakai untuk iklan Marketplace.
     // Iklan Marketplace dikenakan biaya per hari selama tayang. feePerDay: angka rupiah, atau null selama belum ditentukan.
@@ -46,28 +48,6 @@ window.PUSATKU = {
       kinds: ["Akun game", "Akun atau produk digital lain", "Fashion (baju, sepatu, tas)", "Elektronik & gadget", "Barang lain", "Jasa", "Lainnya"],
       forbidden: "Kendaraan dan properti (wajib bertemu langsung dengan penjual). [ISI: daftar lain, mis. akun hasil curian, barang ilegal, dan akun yang melanggar aturan platformnya]",
       license: "[ISI: dasar izin layanan penahanan dana / kerja sama dengan penyedia pembayaran berizin]",
-    },
-    escrow: {
-      title: "Pembayaran aman lewat pusatku.com",
-      steps: [
-        "Anda membayar ke pusatku.com, bukan langsung ke toko.",
-        "Dana ditahan pusatku.com sampai toko menyerahkan file atau akses pesanan Anda.",
-        "Setelah Anda memeriksa file dan menekan Pesanan diterima, dana diteruskan ke toko.",
-      ],
-      note: "File tidak sesuai keterangan atau tidak bisa dibuka? Ajukan komplain sebelum konfirmasi, dan dana tetap ditahan sampai masalahnya selesai. [ISI: batas waktu komplain dan konfirmasi otomatis]",
-    },
-    // Pendaftaran mitra (mode kedua di jendela Masuk). Isi points hanya dengan hal yang benar-benar berlaku.
-    partnerSignup: {
-      title: "Buka toko di pusatku.com",
-      sub: "Untuk Anda yang punya produk dan ingin berjualan bersama pusatku.com.",
-      points: [
-        "Toko Anda punya halaman sendiri, dan produk digitalnya tampil di katalog Produk Mitra.",
-        "Pembayaran memakai rekening bersama: dana pembeli ditahan pusatku.com dan diteruskan ke toko Anda setelah pembeli mengonfirmasi pesanan diterima. [ISI: batas konfirmasi otomatis dan jadwal pencairan]",
-        "Anda yang menyerahkan file atau akses pesanan dan menjawab pertanyaan pembeli.",
-        "[ISI: besar komisi pusatku.com per penjualan]",
-        "[ISI: apakah pendaftaran toko ditinjau dulu sebelum tampil]",
-        "Convert mata uang dan tautan affiliate hanya disediakan oleh pusatku.com, tidak oleh toko mitra.",
-      ],
     },
     // Info usaha di footer. Tambah baris sesuai kebutuhan (NPWP, alamat, email, jam layanan).
     // Baris dengan value kosong tidak ditampilkan.
@@ -88,27 +68,20 @@ window.PUSATKU = {
   TYPES: {
     // subs: subkategori di menu ≡ (panel kedua, seperti menu kategori marketplace). Item memilih salah satu lewat sub: "id".
     // Subkategori tanpa item tidak ditampilkan. CONTOH: sesuaikan dengan produk asli.
-    own:       { label: "Produk Digital", icon: "download",  actionLabel: "Beli & unduh",       external: false,
-                 subs: [{ id: "template", label: "Template & spreadsheet" }, { id: "ebook", label: "E-book & panduan" }, { id: "aset", label: "Preset, font & aset desain" }] },
-    // Produk Mitra (multi-toko): produk dari toko mitra di pusatku.com. Pembeli membayar lewat pusatku.com.
-    // Per item isi store (id toko di STORES). Toko mitra tidak bisa memasang tautan affiliate.
-    partner:   { label: "Produk Mitra",   icon: "store",     actionLabel: "Beli di toko mitra", external: false,
-                 subs: [{ id: "template", label: "Template & aset desain" }, { id: "ebook", label: "E-book & kelas online" }] },
-    // Affiliate: rekomendasi pusatku.com yang dibeli di situs lain (tab baru). Khusus owner (ownerOnly).
-    // Per item isi owner (nama penyedia/toko tujuan) dan url (tautan affiliate Anda).
+    // Affiliate (fokus utama): produk dari toko Lynk.id Anda (lihat site.lynk) plus tautan affiliate manual. Khusus owner.
+    // Subkategori di bawah ini hanya untuk contoh; setelah sinkron Lynk.id, diganti otomatis dari jenis produk Lynk.id.
     affiliate: { label: "Affiliate",      icon: "link",      actionLabel: "Kunjungi situsnya",  external: true, ownerOnly: true,
                  subs: [{ id: "kreator", label: "Produk kreator" }, { id: "software", label: "Software & layanan online" }, { id: "alat", label: "Alat & perlengkapan" }] },
+    own:       { label: "Produk Digital", icon: "download",  actionLabel: "Beli & unduh",       external: false,
+                 subs: [{ id: "template", label: "Template & spreadsheet" }, { id: "ebook", label: "E-book & panduan" }, { id: "aset", label: "Preset, font & aset desain" }] },
     service:   { label: "Jasa",           icon: "tool",      actionLabel: "Tanya jasa ini",     external: false,
                  subs: [{ id: "website", label: "Website" }, { id: "desain", label: "Desain & branding" }, { id: "konsultasi", label: "Konsultasi" }] },
     // Aplikasi: tidak memakai url tunggal, tapi daftar platforms (lihat contoh di ITEMS)
     app:       { label: "Aplikasi",       icon: "phone",     actionLabel: "Unduh",              external: true  },
-    // ownerOnly: hanya boleh dijual/dilayani pusatku.com. Item jenis ini dari toko mitra (punya store) diabaikan.
+    // ownerOnly: hanya disediakan pusatku.com.
     // ownerNote: catatan yang tampil di detail untuk kategori khusus owner.
     convert:   { label: "Convert Mata Uang", icon: "swap",   actionLabel: "Ajukan penukaran",   external: false, ownerOnly: true,
-                 ownerNote: "Layanan ini hanya dilayani langsung oleh pusatku.com, tidak oleh toko mitra." },
-    // splitBySeller: di menu ≡, kategori ini punya subkategori "… pusatku.com" dan "… mitra".
-    // Item mitra cukup diberi store: "id-toko".
-    portfolio: { label: "Portofolio",     icon: "briefcase", actionLabel: "Baca studi kasus",   external: false, splitBySeller: true },
+                 ownerNote: "Layanan ini dilayani langsung oleh pusatku.com." },
     // Marketplace: iklan baris dari pengguna. pusatku.com hanya mempertemukan: pembeli chat dengan pengiklan,
     // lalu bertransaksi langsung saat bertemu. Uang tidak lewat pusatku.com (bukan lewat keranjang atau Rekening Bersama).
     // Per item isi owner (nama pengiklan), location, attrs [[label, nilai]], priceUnit (mis. "/bulan"), negotiable.
@@ -131,17 +104,8 @@ window.PUSATKU = {
     { id: "toko",        name: "Toko Digital", type: "own",       live: false, url: "https://toko.pusatku.com",        cta: "Buka toko",            desc: "Produk digital buatan saya. File dikirim otomatis setelah pembayaran." },
     { id: "jasa",        name: "Jasa",         type: "service",   live: false, url: "https://jasa.pusatku.com",        cta: "Lihat daftar jasa",    desc: "Pekerjaan yang bisa saya kerjakan untuk Anda. Mulai dengan konsultasi." },
     { id: "convert",     name: "Convert",      type: "convert",   live: false, url: "https://convert.pusatku.com",     cta: "Lihat layanan convert", desc: "Tukar mata uang. [ISI: mata uang yang dilayani, misalnya USD, SGD, dan MYR ke Rupiah]" },
-    { id: "karya",       name: "Portofolio",   type: "portfolio", live: false, url: "https://karya.pusatku.com",       cta: "Lihat portofolio",     desc: "Hasil kerja sebelumnya." },
-    // Checkout produk mitra (multi-toko). live: true setelah sistem pesanan & pembayaran mitra siap.
-    { id: "mitra",       name: "Toko Mitra",   type: "partner",   live: false, url: "https://mitra.pusatku.com",       cta: "Lihat toko mitra",     desc: "Toko-toko mitra di pusatku.com." },
   ],
 
-  // Toko mitra (multi-toko). Item mitra menunjuk ke sini lewat store: "id".
-  // CONTOH. Ganti dengan toko mitra asli.
-  STORES: [
-    { id: "toko-a", name: "[Nama toko mitra A]", desc: "[Satu kalimat tentang toko ini dan apa yang dijual]", city: "[Kota]" },
-    { id: "toko-b", name: "[Nama toko mitra B]", desc: "[Satu kalimat tentang toko ini dan apa yang dijual]", city: "[Kota]" },
-  ],
 
   // CONTOH. Ganti dengan item asli.
   // priceWas: harga sebelum diskon (harus lebih besar dari price) → item masuk seksi "Sedang diskon".
@@ -163,11 +127,6 @@ window.PUSATKU = {
     { id: "jasa-konsul", sub: "konsultasi", image: "img/contoh/jasa-konsul.svg",type: "service", title: "Konsultasi jualan digital 60 menit", summary: "Membahas produk, harga, dan saluran jualan Anda lewat video call.", priceFrom: 250000, tags: ["konsultasi"], url: "https://jasa.pusatku.com/konsultasi" },
     { id: "convert-1", image: "img/contoh/convert-1.svg",type: "convert", title: "[Contoh: convert USD ke Rupiah]", summary: "[Mata uang yang dilayani, minimal nominal, dan lama proses]", tags: ["convert", "mata uang", "valas", "kurs", "tukar", "dolar", "usd", "rupiah"], url: "",
       description: "[Isi: mata uang yang dilayani, cara kurs ditentukan, biaya, minimal dan maksimal nominal, lama proses, dan cara pembayaran.]\n\n[Tampilkan kurs dan total yang diterima sebelum pelanggan setuju, dan sebutkan izin usaha bila ada.]" },
-    // Produk mitra (multi-toko): store menunjuk ke STORES. Dibeli lewat pusatku.com.
-    { id: "mitra-1", sub: "template", image: "img/contoh/mitra-1.svg", type: "partner", store: "toko-a", title: "[Contoh produk mitra A]", summary: "[Satu kalimat tentang produk ini]", price: 75000, tags: ["mitra", "toko"], url: "https://mitra.pusatku.com/toko-a/contoh-1",
-      description: "[Isi: apa produknya dan apa yang didapat pembeli.]\n\n[Isi: siapa yang mengirim pesanan dan berapa lama.]" },
-    { id: "mitra-2", sub: "ebook", image: "img/contoh/mitra-1.svg", type: "partner", store: "toko-a", title: "[Contoh produk mitra A, kedua]", summary: "[Satu kalimat tentang produk ini]", price: 120000, priceWas: 150000, tags: ["mitra", "toko"], url: "https://mitra.pusatku.com/toko-a/contoh-2" },
-    { id: "mitra-3", sub: "template", image: "img/contoh/mitra-1.svg", type: "partner", store: "toko-b", title: "[Contoh produk mitra B]", summary: "[Satu kalimat tentang produk ini]", price: 45000, tags: ["mitra", "toko"], url: "https://mitra.pusatku.com/toko-b/contoh-1" },
     // Aplikasi: platforms berisi { os, url }. os: android, ios, macos, windows, linux, web.
     // url kosong = tombol platform itu tampil "Segera hadir". Hapus platform yang tidak ada.
     // Satu aplikasi bisa punya versi HP dan komputer sekaligus: cukup satu item dengan semua platformnya.
@@ -182,11 +141,6 @@ window.PUSATKU = {
     { id: "aff-hosting", sub: "software", image: "img/contoh/aff-hosting.svg", type: "affiliate", owner: "[Nama penyedia]", title: "Hosting yang saya pakai", summary: "Hosting untuk situs-situs pusatku.com.", tags: ["hosting", "website", "affiliate"], url: "" },
     { id: "aff-mic", sub: "alat", image: "img/contoh/aff-mic.svg", type: "affiliate", owner: "[Nama toko]", title: "Mic USB untuk rekam kelas", summary: "Mic yang saya pakai untuk merekam video kursus.", tags: ["gear", "audio", "affiliate"], url: "" },
     { id: "aff-email", sub: "software", image: "img/contoh/aff-email.svg", type: "affiliate", owner: "[Nama penyedia]", title: "Layanan email marketing", summary: "Untuk mengirim newsletter dan email otomatis.", tags: ["email", "tools", "affiliate"], url: "" },
-    { id: "pf-kopi", image: "img/contoh/pf-kopi.svg",type: "portfolio", title: "Rebranding [nama klien]", summary: "Logo baru, menu, dan kemasan untuk kedai kopi.", tags: ["branding", "f&b"], url: "https://karya.pusatku.com/kopi" },
-    { id: "pf-toko", image: "img/contoh/pf-toko.svg",type: "portfolio", title: "Website toko online [nama klien]", summary: "Katalog produk dengan checkout lewat WhatsApp.", tags: ["website", "e-commerce"], url: "https://karya.pusatku.com/toko-online" },
-    // Portofolio mitra: sama seperti portofolio biasa, ditambah store (toko pemilik karya)
-    { id: "pf-mitra-a", image: "img/contoh/pf-kopi.svg", type: "portfolio", store: "toko-a", title: "[Contoh karya toko mitra A]", summary: "[Satu kalimat tentang karya ini]", tags: ["portofolio", "mitra"], url: "https://mitra.pusatku.com/toko-a/karya-1" },
-    { id: "pf-mitra-b", image: "img/contoh/pf-toko.svg", type: "portfolio", store: "toko-b", title: "[Contoh karya toko mitra B]", summary: "[Satu kalimat tentang karya ini]", tags: ["portofolio", "mitra"], url: "https://mitra.pusatku.com/toko-b/karya-1" },
     // Marketplace (iklan baris) CONTOH. Iklan asli dipasang pengguna lewat "Pasang iklan" dan ditinjau owner.
     { id: "iklan-mobil", sub: "mobil", type: "classified", image: "img/contoh/iklan-mobil.svg", owner: "[Nama pengiklan]", location: "[Kota, kecamatan]",
       title: "[Contoh: merek, tipe, dan tahun mobil]", summary: "[Kondisi singkat, mis. pajak hidup, servis rutin]", price: 150000000, negotiable: true,

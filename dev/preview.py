@@ -1,19 +1,22 @@
 #!/usr/bin/env python3
 """
-Pratinjau lokal pusatku.com untuk tiga peran sekaligus (alat pengembangan, BUKAN backend asli).
+Pratinjau lokal pusatku.com untuk dua peran sekaligus (alat pengembangan, BUKAN backend asli).
 
     python3 dev/preview.py
 
   http://localhost:5173  → pembeli (user biasa)
-  http://localhost:5174  → mitra (pemilik toko)      → panel: /mitra.html
   http://localhost:5175  → owner pusatku.com         → panel: /admin.html
 
 Setiap port adalah "orang" yang berbeda: sesi masuknya terpisah, dan masuk otomatis sesuai perannya.
 Pesanan dan data panel dibagi lewat /__preview dan disimpan di dev/preview-data.json,
-supaya pesanan pembeli di 5173 muncul di panel mitra 5174 dan panel owner 5175.
+supaya pesanan, iklan, dan rekber pembeli di 5173 muncul di panel owner 5175.
+Owner juga bisa menekan "Sinkronkan sekarang" (POST /__lynk/sync) untuk menjalankan dev/lynk_sync.py di server ini;
+kunci Lynk.id tetap di .env dan tidak pernah dikirim ke browser.
 Hanya mendengarkan di 127.0.0.1. Hapus dev/preview-data.json untuk mulai dari kosong.
 """
 import json
+import subprocess
+import sys
 import threading
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -21,12 +24,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA_FILE = Path(__file__).with_name("preview-data.json")
-PORTS = {5173: "user", 5174: "partner", 5175: "owner"}
+PORTS = {5173: "user", 5175: "owner"}
 # Data yang dibagi antar peran. Keranjang tidak dibagi: milik pembeli di port-nya sendiri.
-SHARED_KEYS = {"pusatku-orders", "pusatku-panel-mitra", "pusatku-panel-admin", "pusatku-ads", "pusatku-rekber"}
+SHARED_KEYS = {"pusatku-orders", "pusatku-panel-admin", "pusatku-ads", "pusatku-rekber"}
 MAX_BODY = 2_000_000
 
 lock = threading.Lock()
+sync_lock = threading.Lock()
 try:
     store = json.loads(DATA_FILE.read_text(encoding="utf-8"))
     if not isinstance(store, dict):
@@ -58,6 +62,27 @@ class Handler(SimpleHTTPRequestHandler):
             with lock:
                 return self._json({"role": self.role, "ports": {str(p): r for p, r in PORTS.items()}, "data": store})
         return super().do_GET()
+
+    def do_POST(self):
+        # Sinkron Lynk.id: hanya dari port owner. Menjalankan skrip di server; balasan tanpa kunci.
+        if self.path.split("?")[0] != "/__lynk/sync":
+            return self._json({"error": "not found"}, 404)
+        if self.role != "owner":
+            return self._json({"error": "Sinkron hanya dari panel owner (port 5175)."}, 403)
+        if not sync_lock.acquire(blocking=False):
+            return self._json({"error": "Sinkron sedang berjalan. Coba lagi sebentar."}, 409)
+        try:
+            r = subprocess.run([sys.executable, str(ROOT / "dev" / "lynk_sync.py")], cwd=ROOT,
+                               capture_output=True, text=True, timeout=600)
+        except subprocess.TimeoutExpired:
+            return self._json({"error": "Sinkron terlalu lama (lebih dari 10 menit)."}, 504)
+        finally:
+            sync_lock.release()
+        out = (r.stdout.strip().splitlines() or [""])[-1]
+        err = (r.stderr.strip().splitlines() or [""])[-1]
+        if r.returncode != 0:
+            return self._json({"error": err or out or "Sinkron gagal."}, 502)
+        return self._json({"ok": True, "message": out})
 
     def do_PUT(self):
         if self.path.split("?")[0] != "/__preview":

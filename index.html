@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>pusatku.com: katalog produk, jasa, dan rekomendasi</title>
-  <meta name="description" content="pusatku.com: marketplace produk digital dari pusatku.com dan toko mitra, ditambah jasa, aplikasi, convert mata uang, rekomendasi, dan portofolio.">
+  <meta name="description" content="pusatku.com: rekomendasi produk digital pilihan, ditambah produk pusatku.com, jasa, aplikasi, iklan Marketplace, dan Rekening Bersama.">
   <!-- ?v= adalah penanda versi: naikkan (mis. 2 → 3) setiap kali styles.css/data.js/app.js diubah,
        supaya browser pengunjung tidak memakai file lama dari cache -->
-  <link rel="stylesheet" href="styles.css?v=22">
+  <link rel="stylesheet" href="styles.css?v=25">
   <!-- Pasang tema sebelum halaman tampil supaya tidak berkedip: pilihan tersimpan, kalau belum ada ikut perangkat -->
   <script>
     (function () {
@@ -31,7 +31,7 @@
         <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
       </button>
       <a class="logo" href="./" data-home aria-label="pusatku.com, beranda">pusat<span>ku</span><span class="logo__tld">.com</span></a>
-      <!-- Kotak masuk chat: untuk pembeli (chat dengan penjual) dan penjual/mitra (chat dengan pembeli) -->
+      <!-- Kotak masuk chat: pembeli (chat dengan penjual) dan pengiklan Marketplace (chat dengan pembeli) -->
       <button class="icon-btn icon-btn--header" type="button" id="inbox-btn" aria-label="Chat">
         <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"><path d="M5 5h14v10H10l-4 4v-4H5z"/></svg>
         <span class="badge-count" id="inbox-count" hidden></span>
@@ -77,7 +77,7 @@
       <a class="link-btn acc__all" href="?hal=pesanan">Lihat semua pesanan</a>
     </div>
     <ul class="acc__menu">
-      <li id="acc-store-row" hidden><a href="mitra.html">Kelola toko saya</a></li>
+      <li id="acc-store-row" hidden><a href="admin.html">Panel owner</a></li>
       <li><a href="?hal=iklan">Iklan saya</a></li>
       <li><a href="?hal=rekber">Rekening bersama</a></li>
       <li><button type="button" aria-disabled="true">Ulasan produk <span class="soon">Segera hadir</span></button></li>
@@ -150,15 +150,6 @@
     </section>
 
     <section class="wrap block" id="jelajahi" tabindex="-1" aria-labelledby="results-title">
-      <!-- Kepala toko mitra (multi-toko): tampil saat pengunjung membuka satu toko -->
-      <div class="store-head" id="store-head" hidden>
-        <span class="store-head__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9l1.5-5h13L20 9M4 9h16M4 9a2.7 2.7 0 005.3 0 2.7 2.7 0 005.4 0A2.7 2.7 0 0020 9M5.5 12v8h13v-8M10 20v-5h4v5"/></svg></span>
-        <div>
-          <p class="store-head__name" id="store-name"></p>
-          <p class="store-head__meta" id="store-meta"></p>
-          <p class="store-head__desc" id="store-desc"></p>
-        </div>
-      </div>
       <div class="block__head">
         <h2 id="results-title">Semua item</h2>
         <p class="muted" id="results-count" aria-live="polite"></p>
@@ -194,14 +185,10 @@
       </div>
       <div class="footer__side">
         <nav class="footer__nav" id="footnav" aria-label="Tautan footer"></nav>
-        <div class="footer__partner">
-          <p class="footer__partner-title">Punya produk untuk dijual?</p>
-          <button class="btn btn--on-dark" type="button" id="partner-cta">Buka toko sebagai mitra</button>
-        </div>
       </div>
     </div>
     <div class="wrap footer__note">
-      <p class="muted small">Produk Mitra dijual oleh toko mitra dan dibayar lewat rekening bersama pusatku.com: dana diteruskan ke toko setelah pesanan diterima. Produk Affiliate adalah rekomendasi pusatku.com yang dibeli di situs kreator atau penyedia, dan pusatku.com mendapat komisi kecil tanpa biaya tambahan untuk Anda.</p>
+      <p class="muted small">Produk Affiliate adalah rekomendasi pusatku.com yang dibeli di Lynk.id atau situs penyedia lain. pusatku.com mendapat komisi kecil tanpa biaya tambahan untuk Anda.</p>
     </div>
   </footer>
 
@@ -213,7 +200,7 @@
     <div id="detail-body"></div>
   </dialog>
 
-  <!-- Chat dua arah seperti marketplace: pembeli <-> penjual (pusatku.com atau toko mitra).
+  <!-- Chat dua arah seperti marketplace: pembeli <-> penjual (pusatku.com atau pengiklan Marketplace).
        Tampilan saja: belum ada backend. Percakapan contoh hanya muncul selama site.draft = true. -->
   <dialog class="chat" id="chat" aria-labelledby="chat-title">
     <div class="chat__layout" id="chat-layout">
@@ -271,13 +258,11 @@
       <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
     </button>
     <div class="auth__body">
-      <!-- Dua jenis akun: pengguna biasa (bawaan) dan mitra. Teks mode mitra diatur di site.partnerSignup (data.js) -->
       <div>
         <h2 class="auth__title" id="auth-title">Masuk ke pusatku.com</h2>
         <p class="auth__sub" id="auth-sub">Belum punya akun? Akun dibuat otomatis saat Anda pertama kali masuk.</p>
       </div>
       <p class="auth__notice" id="auth-notice" role="note"><strong>Segera hadir.</strong> Fitur masuk belum aktif. Ini pratinjau tampilan.</p>
-      <ul class="auth__points" id="auth-points" hidden></ul>
 
       <button class="btn btn--google btn--wide" type="button" id="google-btn">
         <svg aria-hidden="true" viewBox="0 0 48 48" width="20" height="20"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.2l7.9 6.2C12.5 13.7 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 2.9-2.2 5.4-4.7 7.1l7.6 5.9c4.4-4.1 6.9-10.1 6.9-17.5z"/><path fill="#FBBC05" d="M10.6 28.6A14.5 14.5 0 019.5 24c0-1.6.3-3.2.8-4.6l-7.9-6.2A24 24 0 000 24c0 3.9.9 7.5 2.6 10.8l8-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.2 0-11.5-4.2-13.4-9.9l-8 6.2C6.5 42.6 14.6 48 24 48z"/></svg>
@@ -291,10 +276,6 @@
       <!-- Hanya di mode draf: melihat tampilan header & menu akun seperti setelah masuk, tanpa login sungguhan -->
       <button class="link-btn auth__preview" type="button" id="auth-preview" hidden>Lihat pratinjau tampilan setelah masuk</button>
 
-      <p class="auth__switch">
-        <span id="auth-switch-text">Punya produk dan ingin berjualan di pusatku.com?</span>
-        <button class="link-btn" type="button" id="auth-switch">Buka toko sebagai mitra</button>
-      </p>
     </div>
   </dialog>
 
@@ -332,7 +313,7 @@
       </div>
     </div>
     </div>
-    <!-- Panel subkategori (mis. Portofolio pusatku.com / Portofolio mitra per toko).
+    <!-- Panel subkategori (mis. jenis produk Affiliate dari Lynk.id).
          Desktop: kolom kedua di samping menu. HP: menutupi menu, dengan tombol kembali. -->
     <section class="drawer__sub" id="drawer-sub" aria-labelledby="drawer-sub-title" hidden>
       <div class="drawer__sub-head">
@@ -345,8 +326,8 @@
     </section>
   </dialog>
 
-  <script src="data.js?v=22"></script>
-  <script src="shared.js?v=22"></script>
-  <script src="app.js?v=22"></script>
+  <script src="data.js?v=25"></script>
+  <script src="shared.js?v=25"></script>
+  <script src="app.js?v=25"></script>
 </body>
 </html>

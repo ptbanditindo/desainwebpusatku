@@ -31,7 +31,6 @@ pusatku.com                 → Hub: cari, diskon, terlaris, katalog
 ├── toko.pusatku.com        → Produk digital milik sendiri (checkout otomatis)
 ├── jasa.pusatku.com        → Layanan + form konsultasi
 ├── convert.pusatku.com     → Convert (tukar) mata uang
-├── karya.pusatku.com       → Portofolio / studi kasus
 └── (modul baru)            → cukup tambah 1 entri di MODULES
 ```
 
@@ -61,12 +60,10 @@ Jenis dibedakan lewat **teks label dan ikon**, bukan warna (tema satu warna navy
 | Tipe | Label | Ikon | Tombol di detail | Ke mana | Catatan UI |
 |---|---|---|---|---|---|
 | `own` | Produk Digital | unduh | **Beli & unduh** | Checkout di toko.pusatku.com | Tampilkan harga |
-| `partner` | Produk Mitra (multi-toko) | toko | **Beli di toko mitra** | mitra.pusatku.com (pembeli membayar lewat pusatku.com, toko mitra menyerahkan file atau akses) | Item menunjuk ke toko lewat `store`. Kartu: "Toko [nama] · Mitra", dan nama toko bisa diklik untuk membuka halaman toko (`?toko=id`) |
 | `service` | Jasa | kunci pas | **Tanya jasa ini** | Form / WhatsApp | Harga "mulai dari" |
 | `app` | Aplikasi | ponsel | **Satu tombol per platform**: Google Play, App Store, macOS, Windows, Linux, versi web | Toko aplikasi atau situs unduhan, tab baru | Diisi lewat `platforms: [{ os, url }]`. Platform tanpa url tampil "Segera hadir" |
 | `convert` | Convert Mata Uang | dua panah | **Ajukan penukaran** | convert.pusatku.com | Tampilkan kurs, biaya, dan jumlah diterima sebelum setuju |
-| `affiliate` (khusus owner) | Affiliate | tautan | **Beli di [platform] ↗** atau **Kunjungi situsnya ↗** | Halaman kreator/penyedia (mis. Lynk.id), tab baru, `rel="sponsored"` | Kartu: "Rekomendasi pusatku.com · karya [kreator] di [platform]". Harga: "Harga di [platform]". Detail: catatan komisi. Toko mitra tidak bisa membuat item affiliate |
-| `portfolio` | Portofolio | tas kerja | **Baca studi kasus** | karya.pusatku.com | Tanpa harga |
+| `affiliate` (khusus owner) | Affiliate | tautan | **Beli di [platform] ↗** atau **Kunjungi situsnya ↗** | Halaman `checkout_url` Lynk.id (otomatis dari Lynk.id Open API) atau situs penyedia lain, tab baru, `rel="sponsored"` | Kartu: "Rekomendasi pusatku.com · karya [kreator] di [platform]". Harga: "Harga di [platform]". Detail: catatan komisi. Subkategori dibuat otomatis dari jenis produk Lynk.id |
 
 Tombol berubah jadi "Segera hadir" (nonaktif) bila modul tujuannya masih `live: false` atau `url` item kosong.
 | *(baru)* | sesuai konfigurasi | sesuai konfigurasi | sesuai konfigurasi | sesuai konfigurasi | Tambah 1 baris di `TYPES` |

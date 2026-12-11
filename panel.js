@@ -1,17 +1,17 @@
 /*
- * Panel mitra (mitra.html) dan panel owner (admin.html). Versi desain tanpa backend:
+ * Panel owner (admin.html). Versi desain tanpa backend:
  * - Masuk: Google (belum tersambung). Selama site.draft ada tombol pratinjau dengan sesi contoh.
  * - Owner wajib verifikasi 2 langkah setelah Google. Di pratinjau, kode 6 angka apa pun diterima.
- * - Produk, toko, dan pendaftar mitra disimpan di localStorage perangkat ini (PK.panel).
+ * - Produk disimpan di localStorage perangkat ini (PK.panel). Produk affiliate Lynk.id dibaca dari data/lynk-products.json.
  * - Pesanan dibaca dari PK.orders, jadi pesanan yang dibuat di beranda muncul di sini.
- * Nanti: semua data dari server, dan akses panel dicek di server berdasarkan peran akun (partner/owner).
+ * Nanti: semua data dari server, dan akses panel dicek di server berdasarkan peran akun (owner).
  */
 (() => {
   const $ = (id) => document.getElementById(id);
   const { esc, rupiah } = PK;
   const D = window.PUSATKU;
-  const WHO = document.body.dataset.panel; // "mitra" | "admin"
-  const ROLE = WHO === "admin" ? "owner" : "partner";
+  const WHO = "admin";
+  const ROLE = "owner";
 
   const PATHS = {
     grid: '<rect x="4" y="4" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1"/>',
@@ -30,18 +30,12 @@
   };
   const icon = (n) => `<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${PATHS[n] || ""}</svg>`;
 
-  const NAV = {
-    mitra: [
-      ["ringkasan", "Ringkasan", "grid"], ["produk", "Produk", "box"], ["pesanan", "Pesanan", "list"],
-      ["saldo", "Saldo", "wallet"], ["chat", "Chat pembeli", "chat"], ["toko", "Pengaturan toko", "store"],
-    ],
-    admin: [
-      ["ringkasan", "Ringkasan", "grid"], ["produk", "Produk pusatku.com", "download"], ["affiliate", "Affiliate", "link"],
-      ["convert", "Convert mata uang", "swap"], ["mitra", "Mitra", "store"], ["pesanan", "Pesanan & dana", "list"],
-      ["iklan", "Iklan marketplace", "megaphone"], ["rekber", "Rekening bersama", "shield"],
-      ["komplain", "Komplain", "flag"], ["keamanan", "Keamanan", "shield"],
-    ],
-  }[WHO];
+  const NAV = [
+    ["ringkasan", "Ringkasan", "grid"], ["affiliate", "Affiliate (Lynk.id)", "link"], ["produk", "Produk pusatku.com", "download"],
+    ["convert", "Convert mata uang", "swap"], ["pesanan", "Pesanan", "list"],
+    ["iklan", "Iklan marketplace", "megaphone"], ["rekber", "Rekening bersama", "shield"],
+    ["komplain", "Komplain", "flag"], ["keamanan", "Keamanan", "shield"],
+  ];
 
   /* ---------- Data panel (contoh, disalin dari data.js saat pertama dibuka) ---------- */
   const toProduct = (it) => ({
@@ -53,20 +47,13 @@
   function loadData() {
     let d = PK.panel.get(WHO);
     if (d) return d;
-    if (WHO === "mitra") {
-      const st = (D.STORES || [])[0] || { id: "toko-a", name: "[Nama toko]", city: "", desc: "" };
-      d = { storeId: st.id, store: { name: st.name, city: st.city || "", desc: st.desc || "" },
-            products: D.ITEMS.filter((it) => it.store === st.id).map(toProduct) };
-    } else {
-      d = { products: D.ITEMS.filter((it) => !it.store).map(toProduct),
-            applicants: [{ id: "daftar-1", name: "[Contoh pendaftar toko]", city: "[Kota]", desc: "[Produk yang ingin dijual]", at: Date.now(), status: "pending" }] };
-    }
+    d = { products: D.ITEMS.filter((it) => !D.TYPES[it.type]?.classified).map(toProduct) };
     PK.panel.set(WHO, d);
     return d;
   }
   let data;
   const save = () => PK.panel.set(WHO, data);
-  const myOrders = () => PK.orders.get().filter((o) => WHO === "admin" || o.store === data.storeId).reverse();
+  const myOrders = () => PK.orders.get().slice().reverse();
 
   /* ---------- Masuk ---------- */
   let session = PK.session.get();
@@ -74,7 +61,6 @@
     if ($("drawer").open) $("drawer").close();
     $("menu-btn").hidden = true;
     $("panel-user").hidden = $("panel-logout").hidden = true;
-    const isAdmin = WHO === "admin";
     const wrong = session && session.role !== ROLE;
     $("panel-main").innerHTML = step === "2fa" ? `
       <section class="box gate">
@@ -91,24 +77,21 @@
         </form>
       </section>` : `
       <section class="box gate">
-        <h1 class="gate__title">${isAdmin ? "Panel owner pusatku.com" : "Panel mitra pusatku.com"}</h1>
-        <p class="muted">${isAdmin
-          ? "Khusus akun owner. Masuk dengan akun Google owner, lalu verifikasi 2 langkah."
-          : "Kelola toko, produk, pesanan, dan saldo Anda. Masuk dengan akun Google yang terdaftar sebagai mitra."}</p>
-        ${wrong ? `<p class="gate__warn">Akun yang sedang masuk bukan akun ${isAdmin ? "owner" : "mitra"}. Masuk dengan akun lain untuk membuka panel ini.</p>` : ""}
+        <h1 class="gate__title">Panel owner pusatku.com</h1>
+        <p class="muted">Khusus akun owner. Masuk dengan akun Google owner, lalu verifikasi 2 langkah.</p>
+        ${wrong ? `<p class="gate__warn">Akun yang sedang masuk bukan akun owner. Masuk dengan akun lain untuk membuka panel ini.</p>` : ""}
         <button class="btn btn--google btn--wide" type="button" id="gate-google">
           <svg aria-hidden="true" viewBox="0 0 48 48" width="20" height="20"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.1C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.1 5.3-4.6 7l7.1 5.5c4.2-3.9 6.6-9.6 6.6-17z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.1-5.5c-2 1.4-4.6 2.2-8.8 2.2-6.3 0-11.6-4.2-13.5-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>
           <span>Masuk dengan Google</span>
         </button>
         <p class="auth__status" id="gate-status" role="status"></p>
         ${D.site.draft ? `<button class="link-btn" type="button" id="gate-preview">Lihat pratinjau panel (data contoh)</button>` : ""}
-        ${isAdmin ? "" : `<p class="small muted">Belum punya toko? <a href="./">Daftar sebagai mitra di beranda</a> lewat tombol Buka toko sebagai mitra.</p>`}
       </section>`;
   }
   function enter() {
     $("menu-btn").hidden = false;
     $("panel-user").hidden = $("panel-logout").hidden = false;
-    $("panel-user").textContent = `${session.name} · ${WHO === "admin" ? "Owner" : "Mitra"}`;
+    $("panel-user").textContent = `${session.name} · Owner`;
     $("drawer-user").textContent = $("panel-user").textContent;
     data = loadData();
     route();
@@ -117,9 +100,7 @@
     if (e.target.closest("#gate-google")) {
       $("gate-status").textContent = "Login Google belum tersambung. Ini versi desain tampilan.";
     } else if (e.target.closest("#gate-preview")) {
-      if (WHO === "admin") return renderGate("2fa"), $("otp").focus();
-      session = { name: "[Nama mitra]", since: PK.dateID(Date.now()), role: "partner", demo: true };
-      PK.session.set(session); enter();
+      renderGate("2fa"); $("otp").focus();
     }
   });
   $("panel-main").addEventListener("submit", (e) => {
@@ -144,7 +125,7 @@
     $("panel-nav").innerHTML = NAV.map(([k, t, ic]) =>
       `<li><a class="drawer__item" href="#${k}" ${k === cur ? 'aria-current="page"' : ""}>${icon(ic)}<span>${esc(t)}</span></a></li>`).join("");
     SECTIONS[cur]();
-    document.title = `${NAV.find(([k]) => k === cur)[1]} · Panel ${WHO === "admin" ? "owner" : "mitra"} · pusatku.com`;
+    document.title = `${NAV.find(([k]) => k === cur)[1]} · Panel owner · pusatku.com`;
     if (focus) $("panel-main").focus({ preventScroll: false });
   }
   window.addEventListener("hashchange", () => { if (session?.role === ROLE) route(true); });
@@ -153,7 +134,7 @@
   const PINTASAN = [
     ["./", "Beranda pusatku.com", "home"],
     ["./?hal=pesanan", "Pesanan saya (sebagai pembeli)", "list"],
-    ["./?chat=" + (WHO === "admin" ? "pembelian" : "penjualan"), "Kotak masuk chat", "chat"],
+    ["./?chat=pembelian", "Kotak masuk chat", "chat"],
   ];
   $("panel-links").innerHTML = PINTASAN.map(([h, t, ic]) => `<li><a class="drawer__item" href="${h}">${icon(ic)}<span>${esc(t)}</span></a></li>`).join("");
   let focusAfterClose = null;
@@ -189,8 +170,6 @@
   const empty = (title, text) => `<div class="box page__empty"><p class="page__empty-title">${esc(title)}</p><p class="muted">${text}</p></div>`;
   const statusTag = (o) => `<span class="status status--${o.status}">${esc(PK.STATUS[o.status].label)}</span>`;
   const PSTATUS = { active: "Aktif", soldout: "Habis", hidden: "Disembunyikan" };
-  const held = (os) => os.filter(PK.isEscrowHeld).reduce((s, o) => s + PK.orderTotal(o), 0);
-  const released = (os) => os.filter((o) => o.status === "done").reduce((s, o) => s + PK.orderTotal(o), 0);
   const tabsHTML = (tabs, cur, attr) => `<div class="tabs" role="group" aria-label="Saring">${tabs.map(([k, t, n]) =>
     `<button type="button" class="tab" ${attr}="${k}" aria-pressed="${k === cur}">${esc(t)}${n ? ` <span class="tab__n">${n}</span>` : ""}</button>`).join("")}</div>`;
 
@@ -211,14 +190,12 @@
 
   function orderList(list, opts = {}) {
     if (!list.length && opts.filtered) return empty("Tidak ada pesanan di sini", "Tidak ada pesanan dengan status ini. Pilih status lain di atas.");
-    if (!list.length) return empty("Belum ada pesanan", WHO === "mitra"
-      ? "Pesanan dari pembeli toko Anda akan muncul di sini. Coba buat pesanan dari beranda sebagai pembeli untuk melihat alurnya."
-      : "Pesanan dari semua penjual akan muncul di sini.");
+    if (!list.length) return empty("Belum ada pesanan", "Pesanan produk pusatku.com akan muncul di sini. Coba buat pesanan dari beranda sebagai pembeli untuk melihat alurnya.");
     return `<ul class="orders">${list.map((o) => {
-      const canShip = o.status === "process" && (WHO === "mitra" || o.store === "own");
+      const canShip = o.status === "process";
       return `<li class="box order">
         <div class="order__head"><span class="order__seller">${esc(o.id)}${o.demo ? ` <span class="chat__tag">Contoh</span>` : ""}</span>${statusTag(o)}</div>
-        <p class="line__meta">${esc(PK.dateID(o.created, true))} · Pembeli: ${esc(o.buyer || "-")}${opts.seller ? ` · Penjual: ${esc(o.storeName)}` : ""}</p>
+        <p class="line__meta">${esc(PK.dateID(o.created, true))} · Pembeli: ${esc(o.buyer || "-")}</p>
         <ul class="order__items">${o.items.map((i) => `<li>${esc(i.title)} <span class="line__meta">× ${i.qty}</span></li>`).join("")}</ul>
         <div class="order__foot"><span>Total <strong>${rupiah(PK.orderTotal(o))}</strong> · Dana: ${o.status === "unpaid" ? "belum dibayar" : PK.isEscrowHeld(o) ? "ditahan pusatku.com" : o.status === "done" ? "diteruskan" : "-"}</span></div>
         ${canShip ? `<div class="buy-row"><button class="btn btn--primary" type="button" data-deliver="${esc(o.id)}">Kirim file / akses ke pembeli</button>
@@ -231,7 +208,6 @@
 
   /* ---------- Bagian-bagian panel ---------- */
   let orderTab = "process";
-  let mitraTab = "pending";
   let adTab = "review";
   let rbTab = "active";
   const RB_ACTIVE = ["invite", "unpaid", "held", "delivered"];
@@ -240,26 +216,39 @@
   const SECTIONS = {
     ringkasan() {
       const os = myOrders();
-      const isAdmin = WHO === "admin";
-      const todo = os.filter((o) => o.status === "process" && (!isAdmin || o.store === "own"));
-      $("panel-main").innerHTML = head(isAdmin ? "Ringkasan" : data.store.name, isAdmin ? "Semua aktivitas pusatku.com dan toko mitra." : `Toko mitra pusatku.com${data.store.city ? ` · ${esc(data.store.city)}` : ""}`) + `
+      const todo = os.filter((o) => o.status === "process");
+      $("panel-main").innerHTML = head("Ringkasan", "Aktivitas pusatku.com.") + `
         <div class="stats">
-          ${stat(isAdmin ? "Pesanan pusatku.com perlu diproses" : "Pesanan perlu diproses", todo.length)}
-          ${stat("Dana ditahan", rupiah(held(os) + (isAdmin ? rbHeld() : 0)), isAdmin ? "Pesanan dan rekening bersama yang belum selesai" : "Menunggu pembeli menerima pesanan")}
-          ${isAdmin ? stat("Iklan menunggu tinjauan", PK.ads.get().filter((a) => a.status === "review").length) + stat("Rekber dalam komplain", PK.rekber.get().filter((x) => x.status === "dispute").length) : ""}
-          ${isAdmin ? stat("Pendaftar mitra menunggu", data.applicants.filter((a) => a.status === "pending").length)
-                    : stat("Dana bisa dicairkan", rupiah(released(os)), "Sebelum komisi pusatku.com [ISI]")}
-          ${stat("Produk aktif", data.products.filter((p) => p.status === "active").length)}
+          ${stat("Produk affiliate Lynk.id", `<span id="lynk-count">…</span>`, `<span id="lynk-when"></span>`)}
+          ${stat("Pesanan perlu diproses", todo.length)}
+          ${stat("Dana rekber ditahan", rupiah(rbHeld()), "Rekening bersama yang belum selesai")}
+          ${stat("Iklan menunggu tinjauan", PK.ads.get().filter((a) => a.status === "review").length)}
+          ${stat("Rekber dalam komplain", PK.rekber.get().filter((x) => x.status === "dispute").length)}
         </div>
         <section class="panel__block" aria-labelledby="todo-title">
           <h2 class="panel__h2" id="todo-title">Perlu tindakan</h2>
-          ${todo.length ? orderList(todo, { seller: isAdmin }) : empty("Tidak ada yang perlu diproses", "Pesanan yang sudah dibayar pembeli muncul di sini, lalu Anda kirim file atau aksesnya.")}
+          ${todo.length ? orderList(todo) : empty("Tidak ada yang perlu diproses", "Pesanan yang sudah dibayar pembeli muncul di sini, lalu Anda kirim file atau aksesnya.")}
         </section>
         <p class="panel__reset"><button class="link-btn" type="button" id="reset-demo">Hapus semua data pratinjau di perangkat ini</button></p>`;
+      lynkSummary();
     },
-    produk() { productSection(WHO === "admin" ? ["own", "service", "app", "portfolio"] : ["partner", "portfolio"], "Produk",
-      WHO === "admin" ? "Produk yang dijual atau dikerjakan langsung oleh pusatku.com." : "Produk dan portofolio toko Anda."); },
-    affiliate() { productSection(["affiliate"], "Affiliate", "Rekomendasi dari kreator dan penyedia yang bekerja sama dengan pusatku.com, misalnya di Lynk.id. Hanya owner yang bisa menambah affiliate.", { affiliate: true }); },
+    produk() { productSection(["own", "service", "app"], "Produk pusatku.com", "Produk yang dijual atau dikerjakan langsung oleh pusatku.com."); },
+    affiliate() {
+      // Produk Lynk.id masuk otomatis lewat sinkron (server). Di bawahnya: tautan affiliate lain yang ditambah manual.
+      productSection(["affiliate"], "Affiliate (Lynk.id)", "Produk dari toko Lynk.id Anda tampil otomatis di katalog. Subkategorinya dibuat dari jenis produk di Lynk.id. Tautan affiliate dari situs lain bisa ditambah manual di bawah.", { affiliate: true });
+      $("panel-main").querySelector(".panel__head").insertAdjacentHTML("afterend", `
+        <section class="box lynk" aria-labelledby="lynk-title">
+          <h2 class="box__title" id="lynk-title">${icon("link")}<span>Sinkron Lynk.id</span></h2>
+          <dl class="attrs attrs--plain" id="lynk-info"><div><dt>Status</dt><dd>Memeriksa…</dd></div></dl>
+          <div class="buy-row"><button class="btn btn--primary" type="button" id="lynk-sync">Sinkronkan sekarang</button></div>
+          <p class="detail__added" id="lynk-msg" role="status"></p>
+          <p class="field__hint">Kunci API Lynk.id hanya disimpan di server (file .env), tidak pernah di halaman ini. Nanti sinkron berjalan otomatis terjadwal.</p>
+        </section>
+        <h2 class="panel__h2 panel__block">Produk dari Lynk.id</h2>
+        <div id="lynk-list"></div>
+        <h2 class="panel__h2 panel__block">Tautan affiliate manual</h2>`);
+      renderLynk();
+    },
     convert() {
       productSection(["convert"], "Convert mata uang", "Layanan penukaran mata uang. Hanya dilayani langsung oleh pusatku.com.");
       $("panel-main").insertAdjacentHTML("beforeend", `<section class="panel__block" aria-labelledby="kurs-title">
@@ -270,60 +259,8 @@
       const os = myOrders();
       const tabs = [["all", "Semua", os.length], ...Object.entries(PK.STATUS).map(([k, s]) => [k, s.label, os.filter((o) => o.status === k).length])];
       const list = os.filter((o) => orderTab === "all" || o.status === orderTab);
-      $("panel-main").innerHTML = head(WHO === "admin" ? "Pesanan & dana" : "Pesanan",
-        WHO === "admin" ? "Semua pesanan. Dana pesanan toko mitra ditahan pusatku.com sampai pembeli menerima pesanan." : "Kirim file atau akses untuk pesanan yang sudah dibayar. Dana diteruskan ke toko Anda setelah pembeli menekan Pesanan diterima.")
-        + tabsHTML(tabs, orderTab, "data-otab") + orderList(list, { seller: WHO === "admin", filtered: orderTab !== "all" });
-    },
-    saldo() {
-      const os = myOrders();
-      const done = os.filter((o) => o.status === "done");
-      $("panel-main").innerHTML = head("Saldo", "Dana dari pesanan yang sudah diterima pembeli.") + `
-        <div class="stats">
-          ${stat("Dana ditahan", rupiah(held(os)), "Pesanan dibayar, belum diterima pembeli")}
-          ${stat("Bisa dicairkan", rupiah(released(os)), "Sebelum komisi pusatku.com [ISI]")}
-        </div>
-        <div class="box panel__block">
-          <p class="box__title">Rekening pencairan</p>
-          <p class="muted">Belum diatur. Dana dicairkan ke rekening atas nama pemilik toko. [ISI: jadwal dan biaya pencairan]</p>
-          <div class="buy-row">
-            <button class="btn btn--primary" type="button" aria-disabled="true">Cairkan dana <span class="soon soon--on-navy">Segera hadir</span></button>
-            <button class="btn btn--ghost" type="button" aria-disabled="true">Atur rekening <span class="soon">Segera hadir</span></button>
-          </div>
-        </div>
-        <section class="panel__block" aria-labelledby="riwayat-title">
-          <h2 class="panel__h2" id="riwayat-title">Riwayat dana masuk</h2>
-          ${done.length ? `<ul class="box ledger">${done.map((o) => `<li><span>${esc(o.id)}<br><span class="line__meta">${esc(PK.dateID(o.history.at(-1).at))}</span></span><strong>+${rupiah(PK.orderTotal(o))}</strong></li>`).join("")}</ul>`
-            : empty("Belum ada dana masuk", "Dana muncul di sini setelah pembeli menekan Pesanan diterima.")}
-        </section>`;
-    },
-    chat() {
-      $("panel-main").innerHTML = head("Chat pembeli", "Pertanyaan pembeli tentang produk toko Anda.") + `
-        <div class="box"><p>Chat pembeli memakai kotak masuk yang sama dengan akun Anda di beranda, pada saringan Penjualan.</p>
-        <a class="btn btn--primary" href="./?chat=penjualan">Buka kotak masuk penjualan</a></div>`;
-    },
-    toko() {
-      const s = data.store;
-      $("panel-main").innerHTML = head("Pengaturan toko", "Nama dan keterangan ini tampil di halaman toko Anda.") + `
-        <form class="box form-grid" id="store-form" novalidate>
-          <div class="field field--full"><label for="s-name">Nama toko</label><input id="s-name" name="name" value="${esc(s.name)}" aria-describedby="s-name-err"><p class="field__err" id="s-name-err"></p></div>
-          <div class="field"><label for="s-city">Kota</label><input id="s-city" name="city" value="${esc(s.city)}" autocomplete="address-level2"></div>
-          <div class="field field--full"><label for="s-desc">Keterangan singkat</label><textarea id="s-desc" name="desc" rows="3">${esc(s.desc)}</textarea><p class="field__hint">Satu atau dua kalimat tentang toko dan produknya.</p></div>
-          <div class="field--full form-actions"><button class="btn btn--primary" type="submit">Simpan</button><p class="detail__added" id="store-msg" role="status"></p></div>
-        </form>`;
-    },
-    mitra() {
-      const pending = data.applicants.filter((a) => a.status === "pending");
-      const active = [...(D.STORES || []).map((s) => ({ ...s, status: "active" })), ...data.applicants.filter((a) => a.status === "approved")];
-      const rejected = data.applicants.filter((a) => a.status === "rejected");
-      const tabs = [["pending", "Menunggu", pending.length], ["active", "Aktif", active.length], ["rejected", "Ditolak", rejected.length]];
-      const list = { pending, active, rejected }[mitraTab];
-      $("panel-main").innerHTML = head("Mitra", "Tinjau pendaftaran toko mitra dan lihat toko yang sudah aktif.") + tabsHTML(tabs, mitraTab, "data-mtab") +
-        (list.length ? `<ul class="orders">${list.map((a) => `<li class="box order">
-          <div class="order__head"><span class="order__seller">${icon("store")}${esc(a.name)}</span>${a.at ? `<span class="line__meta">Daftar ${esc(PK.dateID(a.at))}</span>` : ""}</div>
-          <p class="muted">${esc(a.desc || "")}${a.city ? ` · ${esc(a.city)}` : ""}</p>
-          ${mitraTab === "pending" ? `<div class="buy-row"><button class="btn btn--primary" type="button" data-approve="${esc(a.id)}">Setujui<span class="sr-only"> ${esc(a.name)}</span></button><button class="btn btn--ghost" type="button" data-reject="${esc(a.id)}">Tolak<span class="sr-only"> ${esc(a.name)}</span></button></div>`
-            : mitraTab === "active" && D.STORES.some((s) => s.id === a.id) ? `<a class="btn btn--outline" href="./?toko=${esc(a.id)}">Lihat halaman toko</a>` : ""}
-        </li>`).join("")}</ul>` : empty("Kosong", mitraTab === "pending" ? "Tidak ada pendaftaran yang menunggu." : "Belum ada toko di sini."));
+      $("panel-main").innerHTML = head("Pesanan", "Pesanan produk pusatku.com. Kirim file atau akses untuk pesanan yang sudah dibayar.")
+        + tabsHTML(tabs, orderTab, "data-otab") + orderList(list, { filtered: orderTab !== "all" });
     },
     iklan() {
       const user = PK.ads.get().slice().reverse();
@@ -408,7 +345,7 @@
         <div class="modal__body form-grid">
           <div class="field field--full"><label for="p-title">Nama ${p.type === "affiliate" ? "rekomendasi" : "produk"}</label>
             <input id="p-title" name="title" value="${esc(p.title)}" aria-describedby="p-title-err"><p class="field__err" id="p-title-err"></p></div>
-          ${sectionTypes.length > 1 ? `<div class="field"><label for="p-type">Jenis</label><select id="p-type" name="type">${sectionTypes.map((t) => opt(t, WHO === "mitra" && t === "partner" ? "Produk" : D.TYPES[t]?.label || t, p.type)).join("")}</select></div>` : `<input type="hidden" name="type" value="${esc(p.type)}">`}
+          ${sectionTypes.length > 1 ? `<div class="field"><label for="p-type">Jenis</label><select id="p-type" name="type">${sectionTypes.map((t) => opt(t, D.TYPES[t]?.label || t, p.type)).join("")}</select></div>` : `<input type="hidden" name="type" value="${esc(p.type)}">`}
           ${D.TYPES[p.type]?.subs?.length ? `<div class="field"><label for="p-sub">Subkategori</label><select id="p-sub" name="sub">
             <option value="">Tanpa subkategori</option>${D.TYPES[p.type].subs.map((x) => opt(x.id, x.label, p.sub)).join("")}</select>
             <p class="field__hint">Tampil di menu ≡ kategori ${esc(D.TYPES[p.type].label)}.</p></div>` : ""}
@@ -510,33 +447,64 @@
       PK.rekber.setStatus(rbAct.dataset.rbRelease || rbAct.dataset.rbRefund, release ? "done" : "refund");
       route(); return $("panel-main").querySelector(".tab[aria-pressed='true']")?.focus();
     }
-    if (t("[data-mtab]")) { mitraTab = t("[data-mtab]").dataset.mtab; route(); return $("panel-main").querySelector(`[data-mtab="${mitraTab}"]`).focus(); }
     if (t("[data-deliver]")) { PK.orders.setStatus(t("[data-deliver]").dataset.deliver, "ship"); route(); return $("panel-main").querySelector(".tab[aria-pressed='true'], .panel__title")?.focus(); }
-    const ap = t("[data-approve]") || t("[data-reject]");
-    if (ap) {
-      const a = data.applicants.find((x) => x.id === (ap.dataset.approve || ap.dataset.reject));
-      if (a) { a.status = ap.dataset.approve ? "approved" : "rejected"; save(); route(); $("panel-main").querySelector(".tab[aria-pressed='true']")?.focus(); }
-      return;
-    }
+    if (t("#lynk-sync")) return syncLynk();
     if (t("#reset-demo") && confirm("Hapus keranjang, pesanan, dan data panel contoh di perangkat ini?")) {
       PK.resetDemo(); data = loadData(); route();
     }
   });
-  $("panel-main").addEventListener("submit", (e) => {
-    const f = e.target;
-    if (f.id === "store-form") {
-      e.preventDefault();
-      const name = f.elements.name.value.trim();
-      $("s-name-err").textContent = name ? "" : "Nama toko wajib diisi.";
-      f.elements.name.setAttribute("aria-invalid", String(!name));
-      if (!name) return f.elements.name.focus();
-      data.store = { name, city: f.elements.city.value.trim(), desc: f.elements.desc.value.trim() };
-      save();
-      $("store-msg").textContent = "Tersimpan di perangkat ini (pratinjau).";
-    }
-  });
 
-  // Pratinjau 3 peran: data dari peran lain berubah (mis. pesanan baru). Jangan ganggu saat mengetik atau formulir terbuka.
+  /* ---------- Sinkron Lynk.id ----------
+     Halaman ini tidak pernah memegang kunci API. Data dibaca dari file hasil sinkron (site.lynk.dataUrl),
+     dan tombol Sinkronkan meminta server pratinjau (dev/preview.py) menjalankan dev/lynk_sync.py. */
+  async function loadLynk() {
+    try {
+      const r = await fetch(D.site.lynk?.dataUrl || "data/lynk-products.json", { cache: "no-store" });
+      return r.ok ? await r.json() : null;
+    } catch { return null; }
+  }
+  async function renderLynk() {
+    const d = await loadLynk();
+    if (!$("lynk-info")) return; // pindah bagian sebelum data tiba
+    const items = d?.items || [];
+    $("lynk-info").innerHTML = d
+      ? `<div><dt>Terakhir sinkron</dt><dd>${esc(PK.dateID(d.synced_at, true))}</dd></div>
+         <div><dt>Produk</dt><dd>${items.length}${items.length ? "" : " (belum ada produk yang tampil dan terbit di toko Lynk.id Anda)"}</dd></div>
+         <div><dt>Subkategori otomatis</dt><dd>${(d.subs || []).map((x) => esc(x.label)).join(", ") || "-"}</dd></div>`
+      : `<div><dt>Status</dt><dd>Belum pernah sinkron. Katalog sementara memakai contoh Affiliate.</dd></div>`;
+    $("lynk-list").innerHTML = items.length ? `<div class="table-wrap"><table class="table">
+        <thead><tr><th scope="col">Produk</th><th scope="col">Subkategori</th><th scope="col">Harga</th><th scope="col"><span class="sr-only">Tautan</span></th></tr></thead>
+        <tbody>${items.map((p) => `<tr>
+          <td><div class="table__prod">${p.image ? `<img src="${esc(p.image)}" alt="" width="56" height="42">` : `<span class="table__noimg" aria-hidden="true"></span>`}<p class="table__name">${esc(p.title)}</p></div></td>
+          <td>${esc((d.subs || []).find((x) => x.id === p.sub)?.label || p.sub)}</td>
+          <td>${p.price != null ? rupiah(p.price) : p.priceFrom != null ? `mulai ${rupiah(p.priceFrom)}` : "Bayar sesukanya"}</td>
+          <td class="table__act"><a class="btn btn--ghost btn--sm" href="${esc(p.url)}" target="_blank" rel="noopener">Buka di Lynk.id<span class="sr-only"> (tab baru)</span></a></td>
+        </tr>`).join("")}</tbody></table></div>`
+      : empty("Belum ada produk dari Lynk.id", "Tambahkan atau terbitkan produk di toko Lynk.id Anda, lalu tekan Sinkronkan sekarang.");
+  }
+  async function syncLynk() {
+    const btn = $("lynk-sync");
+    btn.disabled = true;
+    $("lynk-msg").textContent = "Menyinkronkan dari Lynk.id…";
+    try {
+      const r = await fetch("/__lynk/sync", { method: "POST" });
+      const j = await r.json().catch(() => ({}));
+      $("lynk-msg").textContent = r.ok ? (j.message || "Selesai.") : (j.error || "Sinkron hanya tersedia di server pratinjau owner (python3 dev/preview.py, port 5175).");
+    } catch {
+      $("lynk-msg").textContent = "Server pratinjau tidak terjangkau. Jalankan python3 dev/preview.py, lalu buka panel di port 5175.";
+    }
+    btn.disabled = false;
+    renderLynk();
+  }
+  async function lynkSummary() {
+    if (!$("lynk-count")) return;
+    const d = await loadLynk();
+    if (!$("lynk-count")) return;
+    $("lynk-count").textContent = d ? d.items.length : "-";
+    $("lynk-when").textContent = d ? `Sinkron ${PK.dateID(d.synced_at, true)}` : "Belum pernah sinkron";
+  }
+
+  // Pratinjau: data dari peran lain berubah (mis. pesanan atau iklan baru). Jangan ganggu saat mengetik atau formulir terbuka.
   window.addEventListener("pk:sync", () => {
     if (!data || session?.role !== ROLE || $("form-dialog").open || document.activeElement?.matches("input, textarea, select")) return;
     data = loadData();
