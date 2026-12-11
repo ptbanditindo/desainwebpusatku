@@ -21,12 +21,12 @@ window.PUSATKU = {
     // {owner} diganti otomatis dengan site.owner.
     rebrand: {
       title: "Kenalkan, pusatku.com",
-      lead: "Satu tempat untuk semua yang saya tawarkan, dan satu orang yang bertanggung jawab atasnya.",
-      text: "Produk digital, aplikasi, produk mitra, barang fisik, jasa, convert mata uang, dan alat yang saya pakai sendiri kini berkumpul di sini. Anda tidak perlu mencari ke banyak tempat, dan setiap pertanyaan dijawab langsung oleh saya.",
+      lead: "Belanja produk pusatku.com dan toko-toko mitranya, dari satu tempat.",
+      text: "Produk digital, aplikasi, barang fisik, jasa, dan convert mata uang dari pusatku.com, ditambah produk dari toko-toko mitra, bisa Anda cari dari satu halaman ini.",
       points: [
         { icon: "eye", text: "Harga dan keterangan lengkap terlihat sebelum Anda membayar" },
-        { icon: "link", text: "Setiap tautan affiliate diberi label dan keterangan komisi" },
-        { icon: "user", text: "Dikelola langsung oleh {owner}" },
+        { icon: "store", text: "Setiap produk menunjukkan penjualnya: pusatku.com atau toko mitra" },
+        { icon: "link", text: "Tautan affiliate selalu diberi label dan keterangan komisi" },
       ],
     },
     // Pendaftaran mitra (mode kedua di jendela Masuk). Isi points hanya dengan hal yang benar-benar berlaku.
