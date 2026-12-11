@@ -332,10 +332,20 @@
     // (tombol ← di halaman Lynk.id dikendalikan Lynk.id dan selalu ke beranda toko Lynk.id).
     const newTab = a.external && !a.sponsored;
     const ext = a.external ? `${newTab ? ' target="_blank"' : ""} rel="${a.sponsored ? "sponsored " : ""}noopener"` : "";
+    const where = it.platform ? `halaman penjual di ${it.platform}` : `situs ${it.owner || "penjual"}`;
     const note = isAffiliate(it)
-      ? `Ini tautan affiliate ke ${it.platform ? `halaman produk di ${it.platform}` : `situs ${it.owner || "penyedia"}`} . Pembelian, pembayaran, dan bantuan pembeli diurus di sana. Tekan tombol Kembali di browser atau HP untuk kembali ke pusatku.com. pusatku.com mendapat komisi kecil tanpa biaya tambahan untuk Anda.`
+      ? `Tautan affiliate: pusatku.com mendapat komisi kecil tanpa biaya tambahan untuk Anda. Tekan tombol Kembali di browser atau HP untuk kembali ke pusatku.com.`
       : "";
-    return `${note ? `<p class="detail__note">${esc(note)}</p>` : ""}
+    // Affiliate: pusatku.com hanya menampilkan informasi dari penjual, jadi pembeli diminta membaca deskripsi lengkapnya dulu
+    const notice = isAffiliate(it) ? `<div class="tips" role="note">
+        <p class="tips__title">Bijak sebelum membeli</p>
+        <ul>
+          <li>pusatku.com hanya menampilkan informasi produk dari penjual. Isi produk, harga, dan ketentuannya sepenuhnya tanggung jawab penjual.</li>
+          <li>Baca dulu deskripsi lengkapnya di ${esc(where)}: apa yang Anda dapat, cara pengirimannya, dan ketentuan refund.</li>
+          <li>Pembelian, pembayaran, dan bantuan pembeli diurus penjual di sana, bukan oleh pusatku.com.</li>
+        </ul>
+      </div>` : "";
+    return `${notice}${note ? `<p class="detail__note">${esc(note)}</p>` : ""}
       <a class="btn btn--wide ${a.external ? "btn--outline" : "btn--primary"}" href="${esc(a.href)}"${ext}>${esc(a.label)}${newTab ? '<span class="sr-only"> (tab baru)</span>' : ""}</a>`;
   }
 
