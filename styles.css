@@ -285,16 +285,15 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed; }
 .drawer__sub-head { display: flex; align-items: center; gap: 4px; padding: 16px 12px 12px; border-bottom: 1px solid var(--line); }
 .drawer__sub-title { margin: 0; font-size: 18px; font-weight: 700; }
 .drawer__sub-body { display: flex; flex-direction: column; gap: 4px; padding: 12px 10px; overflow-y: auto; }
-.sub__all, .sub__heading, .sub__link {
+.sub__all, .sub__heading {
   display: flex; align-items: center; gap: 10px; width: 100%; min-height: var(--tap); padding: 0 12px;
   border: 0; border-radius: var(--radius); background: transparent; color: var(--ink); text-align: left; font: 400 15px var(--font);
 }
 .sub__all { color: var(--navy); font-weight: 600; }
 .sub__heading { font-weight: 700; font-size: 16px; }
-.sub__link { padding-left: 24px; color: var(--muted); }
-.sub__all:hover, .sub__heading:hover, .sub__link:hover { background: var(--canvas); color: var(--navy); }
-.sub__all:active, .sub__heading:active, .sub__link:active { background: var(--line); }
-.sub__all .n, .sub__heading .n, .sub__link .n { margin-left: auto; font-size: 13px; font-weight: 400; color: var(--muted); }
+.sub__all:hover, .sub__heading:hover { background: var(--canvas); color: var(--navy); }
+.sub__all:active, .sub__heading:active { background: var(--line); }
+.sub__all .n, .sub__heading .n { margin-left: auto; font-size: 13px; font-weight: 400; color: var(--muted); }
 .sub__group { padding-top: 8px; border-top: 1px solid var(--line); margin-top: 4px; }
 .sub__label { margin: 4px 12px 4px; font-size: 13px; font-weight: 500; color: var(--muted); }
 /* Desktop: panel sub jadi kolom kedua di samping menu (seperti menu kategori marketplace) */

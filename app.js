@@ -15,7 +15,7 @@
   // Label kategori aktif, mis. "Produk Digital", "Portofolio mitra", "Jasa · Website"
   const subLabel = () => D.TYPES[state.type]?.subs?.find((x) => x.id === state.sub)?.label;
   const typeLabel = () => D.TYPES[state.type].label + (state.seller ? ` ${SELLER_LABEL[state.seller]}` : "") + (subLabel() ? ` · ${subLabel()}` : "");
-  const hasSubPanel = (t) => !!(t.splitBySeller || t.subs?.length || t.subByStore);
+  const hasSubPanel = (t) => !!(t.splitBySeller || t.subs?.length);
   const isMitraItem = (it) => !!it.store; // item dari toko mitra (produk mitra, portofolio mitra, dst.)
   let D, countByType, haystack, moduleByType, storeById = {};
 
@@ -407,7 +407,7 @@
   function renderChips() {
     // "Beranda" (di atas menu) menggantikan "Semua": aktif bila tidak ada filter apa pun
     const all = Object.entries(D.TYPES).filter(([k]) => countByType[k]).map(([k, t]) => [k, t, countByType[k]]);
-    // Kategori dengan subkategori (subs, subByStore, splitBySeller) membuka panel sub, ditandai panah ›
+    // Kategori dengan subkategori (subs, splitBySeller) membuka panel sub, ditandai panah ›
     $("chips").innerHTML = all.map(([k, t, n]) => {
       const hasSub = hasSubPanel(t);
       return `<li><button type="button" class="chip" data-type="${k}" aria-current="${state.type === k}"${hasSub ? ` data-has-sub aria-expanded="${subOpenType === k}" aria-controls="drawer-sub"` : ""}>
@@ -435,14 +435,11 @@
     const items = D.ITEMS.filter((it) => it.type === type && !isSoldOut(it));
     const own = items.filter((it) => !isMitraItem(it));
     const mitra = items.filter(isMitraItem);
-    const stores = [...new Set(mitra.map((it) => it.store))].map((id) => [id, mitra.filter((it) => it.store === id).length]);
-    const row = (attrs, label, n, cls = "sub__link") =>
+    const row = (attrs, label, n, cls = "sub__heading") =>
       `<button type="button" class="${cls}" ${attrs}><span>${esc(label)}</span><span class="n">${n}<span class="sr-only"> item</span></span></button>`;
     $("drawer-sub-title").textContent = t.label;
     // Jenis (subs): hanya yang punya item, supaya tidak ada pilihan yang berujung kosong
     const subs = (t.subs || []).map((x) => [x, items.filter((it) => it.sub === x.id).length]).filter(([, n]) => n);
-    const storeList = stores.length ? `<ul class="sub__list">${stores.map(([id, n]) =>
-      `<li>${row(`data-sub-type="${type}" data-sub-store="${esc(id)}"`, storeById[id]?.name || id, n)}</li>`).join("")}</ul>` : "";
     $("drawer-sub-body").innerHTML = `
       ${row(`data-sub-type="${type}"`, `Lihat semua ${t.label.toLowerCase()}`, items.length, "sub__all")}
       ${subs.length ? `<div class="sub__group">
@@ -454,9 +451,7 @@
       </div>
       <div class="sub__group">
         ${row(`data-sub-type="${type}" data-sub-seller="partner"`, `${t.label} mitra`, mitra.length, "sub__heading")}
-        ${storeList}
-      </div>` : ""}
-      ${t.subByStore && stores.length ? `<div class="sub__group"><p class="sub__label">Toko</p>${storeList.replace(/sub__link/g, "sub__heading")}</div>` : ""}`;
+      </div>` : ""}`;
     subOpenType = type;
     $("drawer-sub").hidden = false;
     $("drawer").classList.add("has-sub");
@@ -656,14 +651,13 @@
     render();
     closeDrawer($("jelajahi")); // fokus & gulir ke daftar hasil
   });
-  // Pilihan di panel subkategori: semua / jenis (sub) / pusatku.com / mitra / satu toko mitra
+  // Pilihan di panel subkategori: semua / jenis (sub) / pusatku.com / mitra. Toko tertentu dicari lewat katalog
   $("drawer-sub-body").addEventListener("click", (e) => {
     const b = e.target.closest("[data-sub-type]");
     if (!b) return;
     clearAll();
     state.type = b.dataset.subType;
     if (b.dataset.subSeller) state.seller = b.dataset.subSeller;
-    if (b.dataset.subStore) state.store = b.dataset.subStore;
     if (b.dataset.subKey) state.sub = b.dataset.subKey;
     render();
     closeDrawer($("jelajahi"));

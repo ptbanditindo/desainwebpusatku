@@ -78,8 +78,7 @@ window.PUSATKU = {
                  subs: [{ id: "template", label: "Template & spreadsheet" }, { id: "ebook", label: "E-book & panduan" }, { id: "aset", label: "Preset, font & aset desain" }] },
     // Produk Mitra (multi-toko): produk dari toko mitra di pusatku.com. Pembeli membayar lewat pusatku.com.
     // Per item isi store (id toko di STORES). Toko mitra tidak bisa memasang tautan affiliate.
-    // subByStore: panel subkategori juga menampilkan daftar toko mitra.
-    partner:   { label: "Produk Mitra",   icon: "store",     actionLabel: "Beli di toko mitra", external: false, subByStore: true,
+    partner:   { label: "Produk Mitra",   icon: "store",     actionLabel: "Beli di toko mitra", external: false,
                  subs: [{ id: "template", label: "Template & aset desain" }, { id: "ebook", label: "E-book & kelas online" }] },
     // Affiliate: rekomendasi pusatku.com yang dibeli di situs lain (tab baru). Khusus owner (ownerOnly).
     // Per item isi owner (nama penyedia/toko tujuan) dan url (tautan affiliate Anda).
@@ -93,7 +92,7 @@ window.PUSATKU = {
     // ownerNote: catatan yang tampil di detail untuk kategori khusus owner.
     convert:   { label: "Convert Mata Uang", icon: "swap",   actionLabel: "Ajukan penukaran",   external: false, ownerOnly: true,
                  ownerNote: "Layanan ini hanya dilayani langsung oleh pusatku.com, tidak oleh toko mitra." },
-    // splitBySeller: di menu ≡, kategori ini punya subkategori "… pusatku.com" dan "… mitra" (dirinci per toko).
+    // splitBySeller: di menu ≡, kategori ini punya subkategori "… pusatku.com" dan "… mitra".
     // Item mitra cukup diberi store: "id-toko".
     portfolio: { label: "Portofolio",     icon: "briefcase", actionLabel: "Baca studi kasus",   external: false, splitBySeller: true },
   },
