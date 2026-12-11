@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img" aria-label="Contoh foto iklan tanah">
+<rect width="800" height="600" fill="#E6ECF3"/>
+<!-- Kavling tanah dengan patok dan papan "dijual" -->
+<path d="M80 470 L250 300 H700 L560 470 Z" fill="#C9D3DF"/>
+<path d="M120 455 L270 315 H650 L530 455 Z" fill="none" stroke="#153E75" stroke-width="6" stroke-dasharray="18 14"/>
+<rect x="380" y="200" width="12" height="190" fill="#7F8A9A"/>
+<rect x="300" y="150" width="172" height="90" rx="8" fill="#FFFFFF" stroke="#153E75" stroke-width="6"/>
+<rect x="328" y="182" width="116" height="12" rx="6" fill="#153E75"/>
+<rect x="348" y="204" width="76" height="10" rx="5" fill="#8CB4EC"/>
+<g font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif">
+<rect x="24" y="24" width="96" height="32" rx="6" fill="#FFFFFF" stroke="#C9D3DF"/>
+<text x="72" y="45" text-anchor="middle" font-size="15" fill="#4A5563">Contoh</text>
+</g>
+</svg>

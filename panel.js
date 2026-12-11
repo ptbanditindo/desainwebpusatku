@@ -25,6 +25,7 @@
     shield: '<path d="M12 3.5l7 2.8v5.2c0 4.3-2.9 7.6-7 9-4.1-1.4-7-4.7-7-9V6.3z"/><path d="M8.8 12l2.2 2.2 4.2-4.4"/>',
     wallet: '<path d="M4 7.5h15a1 1 0 011 1V18a1 1 0 01-1 1H5a1 1 0 01-1-1V6.5A1.5 1.5 0 015.5 5H17"/><path d="M15.5 13.2h.01"/>',
     home: '<path d="M4 11l8-6.5 8 6.5M6 9.5V20h12V9.5M10 20v-5h4v5"/>',
+    megaphone: '<path d="M4 10v4h3l6 4V6L7 10z"/><path d="M16.5 9a4 4 0 010 6M19 6.5a7.5 7.5 0 010 11"/>',
     flag: '<path d="M5 20V4.5M5 5h11l-2 3.5 2 3.5H5"/>',
   };
   const icon = (n) => `<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${PATHS[n] || ""}</svg>`;
@@ -37,6 +38,7 @@
     admin: [
       ["ringkasan", "Ringkasan", "grid"], ["produk", "Produk pusatku.com", "download"], ["affiliate", "Affiliate", "link"],
       ["convert", "Convert mata uang", "swap"], ["mitra", "Mitra", "store"], ["pesanan", "Pesanan & dana", "list"],
+      ["iklan", "Iklan marketplace", "megaphone"], ["rekber", "Rekening bersama", "shield"],
       ["komplain", "Komplain", "flag"], ["keamanan", "Keamanan", "shield"],
     ],
   }[WHO];
@@ -230,6 +232,11 @@
   /* ---------- Bagian-bagian panel ---------- */
   let orderTab = "process";
   let mitraTab = "pending";
+  let adTab = "review";
+  let rbTab = "active";
+  const RB_ACTIVE = ["invite", "unpaid", "held", "delivered"];
+  const rbHeld = () => PK.rekber.get().filter((x) => ["held", "delivered", "dispute"].includes(x.status)).reduce((s, x) => s + x.amount, 0);
+  const rbParties = (x) => x.myRole === "buyer" ? [x.creator, x.counter] : [x.counter, x.creator];
   const SECTIONS = {
     ringkasan() {
       const os = myOrders();
@@ -238,7 +245,8 @@
       $("panel-main").innerHTML = head(isAdmin ? "Ringkasan" : data.store.name, isAdmin ? "Semua aktivitas pusatku.com dan toko mitra." : `Toko mitra pusatku.com${data.store.city ? ` · ${esc(data.store.city)}` : ""}`) + `
         <div class="stats">
           ${stat(isAdmin ? "Pesanan pusatku.com perlu diproses" : "Pesanan perlu diproses", todo.length)}
-          ${stat("Dana ditahan", rupiah(held(os)), "Menunggu pembeli menerima pesanan")}
+          ${stat("Dana ditahan", rupiah(held(os) + (isAdmin ? rbHeld() : 0)), isAdmin ? "Pesanan dan rekening bersama yang belum selesai" : "Menunggu pembeli menerima pesanan")}
+          ${isAdmin ? stat("Iklan menunggu tinjauan", PK.ads.get().filter((a) => a.status === "review").length) + stat("Rekber dalam komplain", PK.rekber.get().filter((x) => x.status === "dispute").length) : ""}
           ${isAdmin ? stat("Pendaftar mitra menunggu", data.applicants.filter((a) => a.status === "pending").length)
                     : stat("Dana bisa dicairkan", rupiah(released(os)), "Sebelum komisi pusatku.com [ISI]")}
           ${stat("Produk aktif", data.products.filter((p) => p.status === "active").length)}
@@ -316,6 +324,41 @@
           ${mitraTab === "pending" ? `<div class="buy-row"><button class="btn btn--primary" type="button" data-approve="${esc(a.id)}">Setujui<span class="sr-only"> ${esc(a.name)}</span></button><button class="btn btn--ghost" type="button" data-reject="${esc(a.id)}">Tolak<span class="sr-only"> ${esc(a.name)}</span></button></div>`
             : mitraTab === "active" && D.STORES.some((s) => s.id === a.id) ? `<a class="btn btn--outline" href="./?toko=${esc(a.id)}">Lihat halaman toko</a>` : ""}
         </li>`).join("")}</ul>` : empty("Kosong", mitraTab === "pending" ? "Tidak ada pendaftaran yang menunggu." : "Belum ada toko di sini."));
+    },
+    iklan() {
+      const user = PK.ads.get().slice().reverse();
+      const samples = D.ITEMS.filter((it) => D.TYPES[it.type]?.classified).map((it) => ({ ...it, status: "live", sample: true }));
+      const by = (st) => [...user.filter((a) => a.status === st), ...(st === "live" ? samples : [])];
+      const subName = (a) => D.TYPES.classified?.subs?.find((x) => x.id === a.sub)?.label || "";
+      const tabs = Object.entries(PK.ADS_STATUS).map(([k, t]) => [k, t, by(k).length]);
+      const list = by(adTab);
+      $("panel-main").innerHTML = head("Iklan marketplace", "Iklan dari pengguna tayang setelah Anda setujui. Tolak iklan yang melanggar aturan atau terlihat seperti penipuan.") + tabsHTML(tabs, adTab, "data-adtab") +
+        (list.length ? `<ul class="orders">${list.map((a) => `<li class="box order">
+          <div class="order__head"><span class="order__seller">${icon("megaphone")}${esc(a.title)}</span>${a.sample ? `<span class="chat__tag">Contoh data.js</span>` : ""}</div>
+          <p class="line__meta">${esc(subName(a))} · ${esc(a.location || "")} · ${rupiah(a.price)}${esc(a.priceUnit || "")}${a.negotiable ? " · nego" : ""} · Pengiklan: ${esc(a.owner || "-")}</p>
+          ${a.description ? `<p class="muted">${esc(a.description)}</p>` : ""}
+          ${adTab === "review" ? `<div class="buy-row"><button class="btn btn--primary" type="button" data-ad-ok="${esc(a.id)}">Setujui dan tayangkan<span class="sr-only"> ${esc(a.title)}</span></button><button class="btn btn--ghost" type="button" data-ad-no="${esc(a.id)}">Tolak<span class="sr-only"> ${esc(a.title)}</span></button></div>`
+            : adTab === "live" ? `<a class="btn btn--outline" href="./?item=${esc(a.id)}">Lihat di katalog</a>` : ""}
+        </li>`).join("")}</ul>` : empty("Kosong", adTab === "review" ? "Tidak ada iklan yang menunggu tinjauan." : "Belum ada iklan di sini."));
+    },
+    rekber() {
+      const all = PK.rekber.get().slice().reverse();
+      const groups = { active: ["Berjalan", (x) => RB_ACTIVE.includes(x.status)], dispute: ["Komplain", (x) => x.status === "dispute"],
+                       closed: ["Selesai", (x) => ["done", "refund", "cancel"].includes(x.status)] };
+      const tabs = Object.entries(groups).map(([k, [t, f]]) => [k, t, all.filter(f).length]);
+      const list = all.filter(groups[rbTab][1]);
+      $("panel-main").innerHTML = head("Rekening bersama", `Transaksi antarpengguna yang dananya ditahan pusatku.com. Dana ditahan sekarang: <strong>${rupiah(rbHeld())}</strong>.`) + tabsHTML(tabs, rbTab, "data-rbtab") +
+        (list.length ? `<ul class="orders">${list.map((x) => {
+          const [buyer, seller] = rbParties(x);
+          return `<li class="box order">
+            <div class="order__head"><span class="order__seller">${icon("shield")}${esc(x.id)}${x.demo ? ` <span class="chat__tag">Contoh</span>` : ""}</span><span class="status">${esc(PK.REKBER_STATUS[x.status].label)}</span></div>
+            <p class="order__title">${esc(x.title)} <span class="line__meta">· ${esc(x.kind)}</span></p>
+            <p class="line__meta">Pembeli: ${esc(buyer)} · Penjual: ${esc(seller)} · Nilai ${rupiah(x.amount)}</p>
+            ${x.note ? `<p class="muted">Kesepakatan: ${esc(x.note)}</p>` : ""}
+            ${x.status === "dispute" ? `<div class="buy-row"><button class="btn btn--primary" type="button" data-rb-release="${esc(x.id)}">Teruskan dana ke penjual</button><button class="btn btn--ghost" type="button" data-rb-refund="${esc(x.id)}">Kembalikan ke pembeli</button></div>
+              <p class="line__meta">Periksa kesepakatan dan riwayat chat kedua pihak sebelum memutuskan.</p>` : ""}
+          </li>`;
+        }).join("")}</ul>` : empty("Kosong", rbTab === "dispute" ? "Tidak ada transaksi dalam komplain." : "Belum ada transaksi di sini."));
     },
     komplain() {
       $("panel-main").innerHTML = head("Komplain", "Masalah pesanan yang diajukan pembeli sebelum menekan Pesanan diterima.") + `
@@ -447,6 +490,21 @@
     if (t("#add-product")) return openForm();
     if (t("[data-edit]")) return openForm(t("[data-edit]").dataset.edit);
     if (t("[data-otab]")) { orderTab = t("[data-otab]").dataset.otab; route(); return $("panel-main").querySelector(`[data-otab="${orderTab}"]`).focus(); }
+    if (t("[data-adtab]")) { adTab = t("[data-adtab]").dataset.adtab; route(); return $("panel-main").querySelector(`[data-adtab="${adTab}"]`).focus(); }
+    if (t("[data-rbtab]")) { rbTab = t("[data-rbtab]").dataset.rbtab; route(); return $("panel-main").querySelector(`[data-rbtab="${rbTab}"]`).focus(); }
+    const adAct = t("[data-ad-ok]") || t("[data-ad-no]");
+    if (adAct) {
+      const id = adAct.dataset.adOk || adAct.dataset.adNo;
+      PK.ads.update(id, (a) => { a.status = adAct.dataset.adOk ? "live" : "rejected"; });
+      route(); return $("panel-main").querySelector(".tab[aria-pressed='true']")?.focus();
+    }
+    const rbAct = t("[data-rb-release]") || t("[data-rb-refund]");
+    if (rbAct) {
+      const release = !!rbAct.dataset.rbRelease;
+      if (!confirm(release ? "Teruskan dana ke penjual? Keputusan ini tidak bisa dibatalkan." : "Kembalikan dana ke pembeli? Keputusan ini tidak bisa dibatalkan.")) return;
+      PK.rekber.setStatus(rbAct.dataset.rbRelease || rbAct.dataset.rbRefund, release ? "done" : "refund");
+      route(); return $("panel-main").querySelector(".tab[aria-pressed='true']")?.focus();
+    }
     if (t("[data-mtab]")) { mitraTab = t("[data-mtab]").dataset.mtab; route(); return $("panel-main").querySelector(`[data-mtab="${mitraTab}"]`).focus(); }
     if (t("[data-deliver]")) { PK.orders.setStatus(t("[data-deliver]").dataset.deliver, "ship"); route(); return $("panel-main").querySelector(".tab[aria-pressed='true'], .panel__title")?.focus(); }
     const ap = t("[data-approve]") || t("[data-reject]");

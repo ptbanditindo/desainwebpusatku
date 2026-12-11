@@ -866,3 +866,28 @@ a.drawer__title { display: inline-flex; align-items: center; text-decoration: no
 .drawer__who { margin: 0 10px 4px; font-size: 15px; font-weight: 500; overflow-wrap: anywhere; }
 .checkout__note { display: flex; align-items: flex-start; gap: 10px; margin: 0; padding: 12px 14px; border-radius: var(--radius); background: var(--tint); font-size: 15px; }
 .checkout__note svg { flex: none; margin-top: 2px; color: var(--navy); }
+
+/* ================= Marketplace (iklan) & Rekening Bersama ================= */
+a.chip { text-decoration: none; }
+.price__unit { font-size: 13px; font-weight: 500; color: var(--muted); margin-left: 2px; }
+.attrs { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 0; }
+.attrs div { padding: 10px 12px; background: var(--canvas); border: 1px solid var(--line); border-radius: var(--radius); }
+.attrs dt { font-size: 13px; color: var(--muted); }
+.attrs dd { margin: 2px 0 0; font-weight: 500; overflow-wrap: anywhere; }
+.attrs--plain { grid-template-columns: 1fr; margin-top: 12px; }
+.attrs--plain div { background: transparent; }
+.tips { padding: 12px 14px; border: 1px dashed var(--edge); border-radius: var(--radius); font-size: 14px; }
+.tips__title { margin: 0 0 6px; font-weight: 600; }
+.tips ul { list-style: disc; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+.page__lead { margin: -6px 0 18px; max-width: 70ch; color: var(--muted); font-size: 16px; }
+form.summary { position: static; }
+.form-stack { display: flex; flex-direction: column; gap: 12px; }
+.form-stack:empty { display: none; }
+.field__legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
+fieldset.field { border: 0; margin: 0; padding: 0; min-width: 0; }
+.radios--row { flex-direction: row; margin: 0; }
+.radios--row .radio { flex: 1; }
+.copy-row { display: flex; gap: 8px; margin-bottom: 8px; }
+.copy-row input { flex: 1; min-width: 0; height: var(--ctl); padding: 0 12px; border: 1px solid var(--edge); border-radius: var(--radius); background: var(--surface); color: var(--ink); font: 14px var(--font); }
+.rb-note { margin: 0; font-size: 15px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.steps { grid-template-columns: repeat(var(--n, 4), 1fr); }

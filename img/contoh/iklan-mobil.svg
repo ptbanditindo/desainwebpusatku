@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img" aria-label="Contoh foto iklan mobil">
+<rect width="800" height="600" fill="#E6ECF3"/>
+<!-- Mobil dari samping -->
+<rect x="0" y="420" width="800" height="180" fill="#D5DDE8"/>
+<path d="M170 380 L230 290 Q240 275 260 275 H520 Q540 275 552 290 L610 360 H650 Q680 360 680 390 V420 H140 V400 Q140 380 170 380 Z" fill="#153E75"/>
+<path d="M262 300 H390 V360 H220 Z" fill="#8CB4EC"/>
+<path d="M410 300 H520 L570 360 H410 Z" fill="#8CB4EC"/>
+<circle cx="250" cy="425" r="48" fill="#1B2633"/><circle cx="250" cy="425" r="20" fill="#C9D3DF"/>
+<circle cx="560" cy="425" r="48" fill="#1B2633"/><circle cx="560" cy="425" r="20" fill="#C9D3DF"/>
+<g font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif">
+<rect x="24" y="24" width="96" height="32" rx="6" fill="#FFFFFF" stroke="#C9D3DF"/>
+<text x="72" y="45" text-anchor="middle" font-size="15" fill="#4A5563">Contoh</text>
+</g>
+</svg>

@@ -26,6 +26,8 @@
   const isBest = (it) => it.bestseller === true;
   // Affiliate = kategori sendiri, khusus owner: rekomendasi pusatku.com yang dibeli di situs lain
   const isAffiliate = (it) => it.type === "affiliate";
+  // Marketplace: iklan baris dari pengguna (mobil, motor, tanah, kos, dll.), tanpa keranjang
+  const isClassified = (it) => !!D?.TYPES[it.type]?.classified;
   // Item habis: tidak tampil saat menjelajah, hanya muncul (abu) di hasil pencarian
   const isSoldOut = (it) => !!(it.status && D?.STATUS?.[it.status]?.disabled);
   // Bisa dibeli lewat keranjang pusatku.com (versi desain, hanya selama draf): harga pasti, bukan affiliate/aplikasi/convert
@@ -72,6 +74,7 @@
     if (isDiscount(it)) return `<span class="price">
       <s class="price__was"><span class="sr-only">Harga sebelum diskon </span>${rupiah(it.priceWas)}</s>
       <span class="sr-only">Harga sekarang </span>${rupiah(it.price)}</span>`;
+    if (isClassified(it) && it.price != null) return `<span class="price">${rupiah(it.price)}${it.priceUnit ? `<small class="price__unit">${esc(it.priceUnit)}</small>` : ""}${it.negotiable ? ` <small class="price__unit">· bisa nego</small>` : ""}</span>`;
     if (it.price != null) return `<span class="price">${rupiah(it.price)}</span>`;
     if (it.priceFrom != null) return `<span class="price"><small>mulai dari</small>${rupiah(it.priceFrom)}</span>`;
     if (isAffiliate(it)) return `<span class="price--none">Harga di ${esc(it.platform || "situs penyedia")}</span>`;
@@ -119,11 +122,12 @@
      Affiliate tidak diberi chat: transaksinya terjadi di situs lain.
      Belum ada backend: jendela chat meminta pengunjung masuk lebih dulu. */
   function chatPartner(it) {
+    if (isClassified(it)) return it.owner || "pengiklan";
     const store = isMitraItem(it) ? storeById[it.store] : null;
     return store ? store.name : "pusatku.com";
   }
   function chatButtonHTML(it) {
-    if (isAffiliate(it)) return "";
+    if (isAffiliate(it) || isClassified(it)) return ""; // iklan: tombol chat sudah jadi aksi utama
     return `<button class="btn btn--wide btn--chat" type="button" data-chat="${esc(it.id)}">${icon("chat")}<span>Chat ${esc(chatPartner(it))}</span></button>`;
   }
 
@@ -212,6 +216,19 @@
   // Tombol aksi hanya muncul di jendela detail, bukan di kartu
   function actionButtonHTML(it) {
     if (it.platforms?.length) return platformsHTML(it);
+    if (isClassified(it)) return `
+      <div class="buy-row">
+        <button class="btn btn--primary" type="button" data-chat="${esc(it.id)}">${icon("chat")}<span>Chat ${esc(chatPartner(it))}</span></button>
+        <a class="btn btn--outline" href="?hal=rekber&amp;item=${esc(it.id)}">${icon("shield")}<span>Bayar lewat rekening bersama</span></a>
+      </div>
+      <div class="tips">
+        <p class="tips__title">Aman bertransaksi</p>
+        <ul>
+          <li>Lihat barang atau lokasinya langsung sebelum membayar.</li>
+          <li>Jangan transfer uang muka ke rekening pribadi pengiklan. Pakai Rekening Bersama pusatku.com: dana ditahan sampai Anda menerima barangnya.</li>
+          <li>pusatku.com hanya menayangkan iklan ini. Laporkan iklan yang mencurigakan lewat Chat admin.</li>
+        </ul>
+      </div>`;
     if (canCart(it)) {
       const store = storeById[it.store];
       return `${it.store ? `<p class="detail__note">Produk dari ${esc(store ? store.name : "toko mitra")}, mitra pusatku.com. Pembayaran lewat pusatku.com, dan file atau aksesnya diserahkan oleh toko tersebut.</p>` : ""}
@@ -252,9 +269,12 @@
      Produk sendiri: lambang "p" navy + "Dijual oleh pusatku.com" (dan lambang di pojok foto).
      Produk mitra: ikon toko abu + "Dijual oleh [mitra] · Mitra". Tanpa warna baru. */
   const MARK = `<svg class="seller__mark" aria-hidden="true" viewBox="0 0 64 64" width="16" height="16"><rect x="14" y="14" width="8" height="40" rx="4" fill="currentColor"/><circle cx="33" cy="27" r="11" fill="none" stroke="currentColor" stroke-width="8"/><circle cx="33" cy="27" r="3.5" fill="currentColor"/></svg>`;
-  const isOwn = (it) => it.type !== "partner" && !isMitraItem(it);
+  const isOwn = (it) => it.type !== "partner" && !isMitraItem(it) && !isClassified(it);
   const OWN_VERB = { service: "Dikerjakan oleh", convert: "Dilayani oleh", portfolio: "Karya", app: "Dibuat oleh" };
   function sellerHTML(it, detail = false) {
+    if (isClassified(it)) {
+      return `<p class="seller">${icon("user")}<span>Iklan dari <strong>${esc(it.owner || "pengguna")}</strong>${it.location ? ` · ${esc(it.location)}` : ""}</span></p>`;
+    }
     // Affiliate: dipilih pusatku.com (lambang p), tapi dibeli di situs kreator/penyedia
     // (mis. karya kreator di Lynk.id). owner = nama kreator/penyedia, platform = situs tempat membeli.
     if (isAffiliate(it)) {
@@ -315,6 +335,7 @@
         <h2 class="detail__title" id="detail-title">${esc(it.title)}</h2>
         ${sellerHTML(it, true)}
         ${D.TYPES[it.type]?.ownerNote ? `<p class="detail__note">${esc(D.TYPES[it.type].ownerNote)}</p>` : ""}
+        ${it.attrs?.length ? `<dl class="attrs">${it.attrs.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>` : ""}
         <div class="detail__desc">${desc.split(/\n{2,}/).map((p) => `<p>${esc(p)}</p>`).join("")}</div>
         ${it.platforms?.length && it.price == null ? "" : `<div class="detail__buy">${priceHTML(it)}</div>`}
         ${it.type === "partner" && !isAffiliate(it) ? escrowHTML() : ""}
@@ -386,6 +407,7 @@
     swap: '<path d="M7 4L4 7l3 3M4 7h13M17 20l3-3-3-3M20 17H7"/>',
     link: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/>',
     briefcase: '<rect x="3.5" y="7.5" width="17" height="12" rx="1.5"/><path d="M9 7.5V5.5a1 1 0 011-1h4a1 1 0 011 1v2M3.5 13h17"/>',
+    megaphone: '<path d="M4 10v4h3l6 4V6L7 10z"/><path d="M16.5 9a4 4 0 010 6M19 6.5a7.5 7.5 0 010 11"/>',
     tag: '<path d="M4 4h7l9 9-7 7-9-9z"/><circle cx="8.5" cy="8.5" r="1.2"/>',
     percent: '<path d="M18 6L6 18"/><circle cx="7.5" cy="7.5" r="2.5"/><circle cx="16.5" cy="16.5" r="2.5"/>',
     eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
@@ -414,7 +436,9 @@
         ${icon(t.icon)}<span>${esc(t.label)}</span><span class="n">${n}<span class="sr-only"> item</span></span>
         ${hasSub ? `<svg class="chip__more" aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>` : ""}
       </button></li>`;
-    }).join("");
+    }).join("") +
+      // Rekening Bersama: layanan, bukan kategori item. Membuka halamannya sendiri (?hal=rekber)
+      `<li><a class="chip" href="?hal=rekber" ${state.page === "rekber" ? 'aria-current="true"' : ""}>${icon("shield")}<span>Rekening Bersama</span></a></li>`;
 
     const parts = [];
     if (state.store && storeById[state.store]) parts.push(storeById[state.store].name);
@@ -1109,7 +1133,216 @@
     $("page").querySelector(".box--tint .box__title")?.focus();
   }
 
-  const PAGES = { keranjang: renderCart, checkout: renderCheckout, pesanan: renderOrders };
+  /* ---------- Marketplace: Iklan saya + Pasang iklan (?hal=iklan) ----------
+     Iklan baru berstatus "Menunggu tinjauan" sampai owner menyetujuinya di panel owner. */
+  const AD_FIELDS = {
+    mobil: ["Tahun", "Kilometer", "Transmisi"], motor: ["Tahun", "Kilometer"],
+    tanah: ["Luas tanah (m²)", "Sertifikat"], rumah: ["Luas bangunan (m²)", "Kamar tidur", "Sertifikat"],
+    kos: ["Tipe kos", "Fasilitas"], kontrakan: ["Kamar tidur", "Minimal sewa"], lainnya: ["Kondisi"],
+  };
+  const adAttrsHTML = (sub) => (AD_FIELDS[sub] || []).map((label, i) => `
+    <div class="field"><label for="ad-attr-${i}">${esc(label)}</label><input id="ad-attr-${i}" name="attr-${i}" data-attr-label="${esc(label)}"></div>`).join("");
+  function renderAds() {
+    document.title = "Iklan saya · pusatku.com";
+    const head = pageHead("Iklan saya");
+    if (!session) { $("page").innerHTML = head + loginHTML("Masuk untuk memasang dan mengelola iklan Anda di Marketplace pusatku.com."); return; }
+    const subs = D.TYPES.classified?.subs || [];
+    const mine = PK.ads.get().filter((a) => a.ownerRole === session.role).reverse();
+    $("page").innerHTML = head + `
+      <div class="page__grid">
+        <div class="page__main">
+          ${mine.length ? `<ul class="orders">${mine.map((a) => `<li class="box order">
+              <div class="order__head"><span class="order__seller">${icon("megaphone")}${esc(a.title)}</span><span class="status ${a.status === "live" ? "status--done" : a.status === "review" ? "status--unpaid" : ""}">${esc(PK.ADS_STATUS[a.status])}</span></div>
+              <p class="line__meta">${esc(subs.find((x) => x.id === a.sub)?.label || "")} · ${esc(a.location)} · ${rupiah(a.price)}${esc(a.priceUnit || "")}</p>
+              <p class="line__meta">${a.status === "review" ? "Iklan tayang setelah ditinjau owner pusatku.com." : a.status === "rejected" ? "Iklan tidak tayang. Hubungi Chat admin untuk alasannya." : "Iklan tampil di katalog Marketplace."}</p>
+              <div class="buy-row">${a.status === "live" ? `<a class="btn btn--outline" href="./?item=${esc(a.id)}">Lihat iklan</a>` : ""}
+                <button class="btn btn--ghost" type="button" data-ad-delete="${esc(a.id)}">Hapus iklan<span class="sr-only"> ${esc(a.title)}</span></button></div>
+            </li>`).join("")}</ul>`
+            : `<div class="box page__empty"><p class="page__empty-title">Belum ada iklan</p><p class="muted">Pasang iklan mobil, motor, tanah, rumah, kos, atau kontrakan lewat formulir ini.</p></div>`}
+        </div>
+        <form class="box summary" id="ad-form" novalidate aria-labelledby="ad-form-title">
+          <p class="box__title" id="ad-form-title">${icon("megaphone")}<span>Pasang iklan</span></p>
+          <div class="field"><label for="ad-sub">Kategori</label><select id="ad-sub" name="sub">${subs.map((x) => `<option value="${x.id}">${esc(x.label)}</option>`).join("")}</select></div>
+          <div class="field"><label for="ad-title">Judul iklan</label><input id="ad-title" name="title" aria-describedby="ad-title-hint ad-title-err">
+            <p class="field__hint" id="ad-title-hint">Mis. merek, tipe, dan tahun, atau luas dan lokasi.</p><p class="field__err" id="ad-title-err"></p></div>
+          <div class="field"><label for="ad-price">Harga (Rp)</label><input id="ad-price" name="price" inputmode="numeric" aria-describedby="ad-price-err"><p class="field__err" id="ad-price-err"></p></div>
+          <div class="field"><label for="ad-unit">Satuan harga</label><select id="ad-unit" name="priceUnit"><option value="">Harga total</option><option value="/bulan">Per bulan</option><option value="/tahun">Per tahun</option></select></div>
+          <label class="check field"><input type="checkbox" name="negotiable"><span>Harga bisa nego</span></label>
+          <div class="field"><label for="ad-loc">Lokasi</label><input id="ad-loc" name="location" autocomplete="address-level2" aria-describedby="ad-loc-hint ad-loc-err">
+            <p class="field__hint" id="ad-loc-hint">Kota dan kecamatan saja, bukan alamat lengkap.</p><p class="field__err" id="ad-loc-err"></p></div>
+          <div id="ad-attrs" class="form-stack">${adAttrsHTML(subs[0]?.id)}</div>
+          <div class="field"><label for="ad-desc">Deskripsi</label><textarea id="ad-desc" name="description" rows="4"></textarea></div>
+          <div class="field"><label for="ad-img">Foto</label><input id="ad-img" name="image" type="file" accept="image/*" multiple><p class="field__hint">Di versi desain foto tidak diunggah ke server.</p></div>
+          <button class="btn btn--primary btn--wide" type="submit">Kirim untuk ditinjau</button>
+          <p class="summary__note">Dengan memasang iklan, Anda menyetujui aturan iklan di <a href="syarat.html#iklan">Syarat &amp; Ketentuan</a>.</p>
+        </form>
+      </div>`;
+  }
+  function submitAd(f) {
+    const v = (n) => (f.elements[n]?.value || "").trim();
+    const price = Number(v("price").replace(/\D/g, ""));
+    const errs = { "ad-title": !v("title") && "Judul iklan wajib diisi.", "ad-price": !price && "Harga wajib diisi dengan angka.", "ad-loc": !v("location") && "Lokasi wajib diisi." };
+    for (const [id, msg] of Object.entries(errs)) { $(`${id}-err`).textContent = msg || ""; $(id).setAttribute("aria-invalid", String(!!msg)); }
+    const bad = Object.entries(errs).find(([, m]) => m);
+    if (bad) return $(bad[0]).focus();
+    const attrs = [...f.querySelectorAll("[data-attr-label]")].filter((i) => i.value.trim()).map((i) => [i.dataset.attrLabel, i.value.trim()]);
+    const all = PK.ads.get();
+    all.push({ id: PK.newId("AD"), created: Date.now(), status: "review", ownerRole: session.role, owner: session.name,
+      sub: v("sub"), title: v("title"), summary: v("description").split("\n")[0].slice(0, 120), description: v("description") || v("title"),
+      price, priceUnit: v("priceUnit"), negotiable: !!f.elements.negotiable.checked, location: v("location"), attrs, image: "", demo: true });
+    PK.ads.set(all);
+    renderAds();
+    $("page").querySelector(".order .order__seller")?.setAttribute("tabindex", "-1");
+    $("page").querySelector(".order .order__seller")?.focus();
+  }
+
+  /* ---------- Rekening Bersama: layanan pihak ketiga (?hal=rekber) ----------
+     Dua pengguna yang bertransaksi di luar katalog (akun game, barang, kendaraan, dll.) memakai pusatku.com
+     sebagai penahan dana. Versi desain: tombol "(pratinjau)" menggantikan tindakan pihak lain. */
+  const RB_STEPS = ["Dibuat", "Disetujui", "Dibayar", "Diserahkan", "Selesai"];
+  const RB_FEE_PAYER = { pembeli: "Pembeli", penjual: "Penjual", bagi: "Dibagi dua" };
+  function renderRekber() {
+    const p = new URLSearchParams(location.search);
+    if (p.get("id")) return renderRekberDetail(p.get("id"));
+    document.title = "Rekening Bersama · pusatku.com";
+    const rb = D.site.rekber || {};
+    const ad = D.ITEMS.find((i) => i.id === p.get("item") && isClassified(i));
+    const kindFromAd = ad && ({ mobil: "Kendaraan", motor: "Kendaraan", tanah: "Properti", rumah: "Properti", kos: "Properti", kontrakan: "Properti" }[ad.sub] || "Barang");
+    // Versi desain: "milik saya" = dibuat dari peran ini. Nanti server mencocokkan akun pembuat dan akun yang diundang.
+    const mine = session ? PK.rekber.get().filter((x) => x.creatorRole === session.role).reverse() : [];
+    $("page").innerHTML = pageHead("Rekening Bersama") + `
+      <p class="page__lead">pusatku.com menjadi pihak ketiga yang menahan dana saat Anda bertransaksi dengan orang lain: akun game, barang, kendaraan, properti, dan lainnya. Penjual baru menerima uang setelah pembeli menerima barangnya.</p>
+      <div class="page__grid">
+        <div class="page__main">
+          <section class="box" aria-labelledby="rb-how">
+            <h2 class="box__title" id="rb-how">${icon("shield")}<span>Cara kerja</span></h2>
+            <ol class="escrow__steps">
+              <li>Salah satu pihak membuat transaksi dan mengundang pihak lain. Keduanya menyetujui barang, harga, dan batas waktu.</li>
+              <li>Pembeli membayar ke pusatku.com. Dana ditahan, belum diteruskan ke penjual.</li>
+              <li>Penjual menyerahkan barang atau akun kepada pembeli.</li>
+              <li>Pembeli memeriksa, lalu menekan Diterima. Dana diteruskan ke penjual. Ada masalah? Ajukan komplain, dan dana tetap ditahan sampai admin memutuskan.</li>
+            </ol>
+            <dl class="attrs attrs--plain">
+              <div><dt>Biaya layanan</dt><dd>${esc(rb.fee || "[ISI]")}</dd></div>
+              <div><dt>Tidak dilayani</dt><dd>${esc(rb.forbidden || "[ISI]")}</dd></div>
+              <div><dt>Izin layanan</dt><dd>${esc(rb.license || "[ISI]")}</dd></div>
+            </dl>
+          </section>
+          ${session ? `<section aria-labelledby="rb-mine"><h2 class="panel__h2" id="rb-mine">Transaksi saya</h2>
+            ${mine.length ? `<ul class="orders">${mine.map((x) => `<li class="box order">
+                <div class="order__head"><span class="order__seller">${icon("shield")}${esc(x.title)}</span><span class="status status--${rbTone(x.status)}">${esc(PK.REKBER_STATUS[x.status].label)}</span></div>
+                <p class="line__meta">${esc(x.id)} · ${esc(x.kind)} · Anda ${x.myRole === "buyer" ? "pembeli" : "penjual"}</p>
+                <div class="order__foot"><span>Nilai <strong>${rupiah(x.amount)}</strong></span><a class="btn btn--outline" href="?hal=rekber&amp;id=${esc(x.id)}">Lihat transaksi<span class="sr-only"> ${esc(x.id)}</span></a></div>
+              </li>`).join("")}</ul>` : `<div class="box page__empty"><p class="muted">Belum ada transaksi rekening bersama.</p></div>`}
+          </section>` : ""}
+        </div>
+        ${session ? `<form class="box summary" id="rb-form" novalidate aria-labelledby="rb-form-title">
+          <p class="box__title" id="rb-form-title">Buat transaksi</p>
+          <fieldset class="field"><legend class="field__legend">Saya sebagai</legend>
+            <div class="radios radios--row">
+              <label class="radio"><input type="radio" name="myRole" value="buyer" checked><span>Pembeli</span></label>
+              <label class="radio"><input type="radio" name="myRole" value="seller"><span>Penjual</span></label>
+            </div></fieldset>
+          <div class="field"><label for="rb-kind">Jenis transaksi</label><select id="rb-kind" name="kind">${(rb.kinds || ["Lainnya"]).map((k) => `<option ${k === kindFromAd ? "selected" : ""}>${esc(k)}</option>`).join("")}</select></div>
+          <div class="field"><label for="rb-title">Barang atau akun</label><input id="rb-title" name="title" value="${esc(ad?.title || "")}" aria-describedby="rb-title-err"><p class="field__err" id="rb-title-err"></p></div>
+          <div class="field"><label for="rb-amount">Nilai transaksi (Rp)</label><input id="rb-amount" name="amount" inputmode="numeric" value="${ad?.price || ""}" aria-describedby="rb-amount-err"><p class="field__err" id="rb-amount-err"></p></div>
+          <div class="field"><label for="rb-counter">Lawan transaksi</label><input id="rb-counter" name="counter" value="${esc(ad?.owner || "")}" aria-describedby="rb-counter-hint rb-counter-err">
+            <p class="field__hint" id="rb-counter-hint">Nama pengguna atau email akun pusatku.com. Mereka menerima undangan untuk menyetujui.</p><p class="field__err" id="rb-counter-err"></p></div>
+          <div class="field"><label for="rb-deadline">Batas waktu penyerahan</label><select id="rb-deadline" name="deadline"><option value="1">1 hari setelah dibayar</option><option value="3" selected>3 hari setelah dibayar</option><option value="7">7 hari setelah dibayar</option><option value="14">14 hari setelah dibayar</option></select></div>
+          <div class="field"><label for="rb-fee">Biaya layanan ditanggung</label><select id="rb-fee" name="feePayer">${Object.entries(RB_FEE_PAYER).map(([k, t]) => `<option value="${k}">${t}</option>`).join("")}</select></div>
+          <div class="field"><label for="rb-note">Kesepakatan</label><textarea id="rb-note" name="note" rows="3" aria-describedby="rb-note-hint"></textarea>
+            <p class="field__hint" id="rb-note-hint">Tulis yang disepakati: kondisi, kelengkapan, dan cara serah terima. Catatan ini dipakai saat ada komplain.</p></div>
+          <button class="btn btn--primary btn--wide" type="submit">Buat dan kirim undangan</button>
+          <p class="summary__note">Biaya layanan: ${esc(rb.fee || "[ISI]")}. Versi desain: transaksi hanya disimpan di perangkat ini.</p>
+        </form>` : `<div class="summary">${loginHTML("Masuk dengan akun Google untuk membuat transaksi rekening bersama.")}</div>`}
+      </div>`;
+  }
+  const rbTone = (st) => ({ invite: "unpaid", unpaid: "unpaid", held: "process", delivered: "ship", done: "done", dispute: "unpaid" }[st] || "");
+  function submitRekber(f) {
+    const v = (n) => (f.elements[n]?.value || "").trim();
+    const amount = Number(v("amount").replace(/\D/g, ""));
+    const errs = { "rb-title": !v("title") && "Isi nama barang atau akun.", "rb-amount": !amount && "Nilai transaksi wajib diisi dengan angka.", "rb-counter": !v("counter") && "Isi nama pengguna atau email lawan transaksi." };
+    for (const [id, msg] of Object.entries(errs)) { $(`${id}-err`).textContent = msg || ""; $(id).setAttribute("aria-invalid", String(!!msg)); }
+    const bad = Object.entries(errs).find(([, m]) => m);
+    if (bad) return $(bad[0]).focus();
+    const now = Date.now();
+    const x = { id: PK.newId("RB"), created: now, creator: session.name, creatorRole: session.role, myRole: v("myRole"),
+      counter: v("counter"), kind: v("kind"), title: v("title"), amount, deadline: Number(v("deadline")), feePayer: v("feePayer"), note: v("note"),
+      status: "invite", history: [{ status: "invite", at: now }], demo: true };
+    const all = PK.rekber.get(); all.push(x); PK.rekber.set(all);
+    location.href = `?hal=rekber&id=${x.id}`;
+  }
+  function renderRekberDetail(id) {
+    document.title = "Transaksi rekening bersama · pusatku.com";
+    const head = pageHead("Transaksi rekening bersama", [["Rekening Bersama", "?hal=rekber"]]);
+    if (!session) { $("page").innerHTML = head + loginHTML("Masuk untuk melihat transaksi ini. Undangan transaksi hanya bisa dibuka oleh pihak yang diundang."); return; }
+    const x = PK.rekber.get().find((y) => y.id === id);
+    if (!x) { $("page").innerHTML = head + emptyHTML("Transaksi tidak ditemukan", "Transaksi ini tidak ada atau sudah dihapus.", "?hal=rekber", "Kembali ke Rekening Bersama"); return; }
+    const buyer = x.myRole === "buyer" ? x.creator : x.counter;
+    const seller = x.myRole === "buyer" ? x.counter : x.creator;
+    const st = PK.REKBER_STATUS[x.status];
+    const link = `${location.origin}${location.pathname}?hal=rekber&id=${x.id}`;
+    const action = {
+      invite: `<p class="box__title">Menunggu persetujuan ${esc(x.counter)}</p>
+        <p>Kirim tautan ini ke lawan transaksi. Setelah mereka masuk dan menyetujui, pembeli bisa membayar.</p>
+        <div class="copy-row"><input id="rb-link" value="${esc(link)}" readonly aria-label="Tautan undangan"><button class="btn btn--outline" type="button" data-rb="copy">Salin tautan</button></div>
+        <p class="detail__added" id="rb-copy-msg" role="status"></p>
+        <div class="buy-row"><button class="btn btn--primary" type="button" data-rb="accept">Tandai disetujui (pratinjau ${esc(x.counter)})</button><button class="btn btn--ghost" type="button" data-rb="cancel">Batalkan</button></div>`,
+      unpaid: `<p class="box__title">Menunggu pembayaran dari ${esc(buyer)}</p>
+        <dl class="sum"><div><dt>Nilai transaksi</dt><dd>${rupiah(x.amount)}</dd></div><div><dt>Biaya layanan (${esc(RB_FEE_PAYER[x.feePayer])})</dt><dd>[ISI]</dd></div>
+          <div><dt>Nomor pembayaran</dt><dd>[Dari penyedia pembayaran]</dd></div></dl>
+        <div class="buy-row"><button class="btn btn--primary" type="button" data-rb="pay">Tandai sudah dibayar (pratinjau)</button><button class="btn btn--ghost" type="button" data-rb="cancel">Batalkan</button></div>`,
+      held: `<p class="box__title">${icon("shield")}<span>Dana ditahan pusatku.com</span></p>
+        <p>${esc(seller)} sekarang menyerahkan ${esc(x.title)} kepada ${esc(buyer)}, paling lambat ${x.deadline} hari. Dana belum diteruskan ke penjual.</p>
+        <div class="buy-row"><button class="btn btn--outline" type="button" data-rb="deliver">Tandai sudah diserahkan (pratinjau ${esc(seller)})</button></div>`,
+      delivered: `<p class="box__title">Periksa barang atau akun</p>
+        <p>${esc(buyer)}: pastikan yang diterima sesuai kesepakatan. Untuk akun, segera ganti email dan kata sandinya. Setelah menekan Diterima, dana diteruskan ke ${esc(seller)} dan tidak bisa ditarik kembali.</p>
+        <div class="buy-row"><button class="btn btn--primary" type="button" data-rb="done">Diterima dan sesuai</button><button class="btn btn--ghost" type="button" data-rb="dispute">Ajukan komplain</button></div>`,
+      dispute: `<p class="box__title">Dalam komplain</p><p>Admin pusatku.com sedang meninjau kesepakatan, riwayat chat, dan bukti dari kedua pihak. Dana tetap ditahan sampai ada keputusan.</p>
+        <button class="btn btn--outline" type="button" data-rb="chat">Kirim bukti lewat Chat admin</button>`,
+      done: `<p class="box__title">Transaksi selesai</p><p>Dana sudah diteruskan ke ${esc(seller)}.</p>`,
+      refund: `<p class="box__title">Dana dikembalikan</p><p>Atas keputusan admin, dana dikembalikan ke ${esc(buyer)}.</p>`,
+      cancel: `<p class="box__title">Transaksi dibatalkan</p><p>Tidak ada dana yang ditahan.</p>`,
+    }[x.status];
+    $("page").innerHTML = head + `
+      <p class="order__id">No. transaksi <strong>${esc(x.id)}</strong> · ${esc(PK.dateID(x.created, true))}${x.demo ? ` <span class="chat__tag">Contoh</span>` : ""}</p>
+      ${st.step < 0 ? "" : `<ol class="steps" style="--n:${RB_STEPS.length}">${RB_STEPS.map((s, i) => `<li class="${i <= st.step ? "is-done" : ""}" ${i === st.step ? 'aria-current="step"' : ""}><span class="steps__dot" aria-hidden="true">${i <= st.step ? "✓" : i + 1}</span><span>${esc(s)}</span></li>`).join("")}</ol>`}
+      <div class="page__grid">
+        <div class="page__main"><div class="box box--tint">${action}</div></div>
+        <aside class="box summary" aria-label="Rincian transaksi">
+          <p class="box__title">Rincian</p>
+          <dl class="sum">
+            <div><dt>Status</dt><dd>${esc(st.label)}</dd></div>
+            <div><dt>Jenis</dt><dd>${esc(x.kind)}</dd></div>
+            <div><dt>Barang atau akun</dt><dd>${esc(x.title)}</dd></div>
+            <div><dt>Pembeli</dt><dd>${esc(buyer)}</dd></div>
+            <div><dt>Penjual</dt><dd>${esc(seller)}</dd></div>
+            <div><dt>Batas penyerahan</dt><dd>${x.deadline} hari</dd></div>
+            <div class="sum__total"><dt>Nilai</dt><dd>${rupiah(x.amount)}</dd></div>
+          </dl>
+          ${x.note ? `<p class="box__title">Kesepakatan</p><p class="rb-note">${esc(x.note)}</p>` : ""}
+        </aside>
+      </div>`;
+  }
+  function rekberAction(act) {
+    const id = new URLSearchParams(location.search).get("id");
+    if (act === "copy") {
+      const input = $("rb-link");
+      (navigator.clipboard?.writeText(input.value) || Promise.reject()).then(
+        () => { $("rb-copy-msg").textContent = "Tautan disalin."; },
+        () => { input.select(); $("rb-copy-msg").textContent = "Tekan Ctrl+C (atau tahan lalu Salin di HP) untuk menyalin."; });
+      return;
+    }
+    if (act === "chat") return openAdminChat();
+    if (act === "cancel" && !confirm("Batalkan transaksi ini?")) return;
+    const next = { accept: "unpaid", pay: "held", deliver: "delivered", done: "done", dispute: "dispute", cancel: "cancel" }[act];
+    PK.rekber.setStatus(id, next);
+    renderRekberDetail(id);
+    const t = $("page").querySelector(".box--tint .box__title");
+    t?.setAttribute("tabindex", "-1"); t?.focus();
+  }
+
+  const PAGES = { keranjang: renderCart, checkout: renderCheckout, pesanan: renderOrders, iklan: renderAds, rekber: renderRekber };
   function renderPage() { PAGES[state.page]?.(); }
   function showPage(name) {
     state.page = name;
@@ -1149,6 +1382,15 @@
       $("page").querySelector(`[data-order-tab="${orderTab}"]`)?.focus();
       return;
     }
+    const del = e.target.closest("[data-ad-delete]");
+    if (del) {
+      if (!confirm("Hapus iklan ini?")) return;
+      PK.ads.set(PK.ads.get().filter((x) => x.id !== del.dataset.adDelete));
+      renderAds(); $("page-title").focus?.();
+      return;
+    }
+    const rb = e.target.closest("[data-rb]");
+    if (rb) return rekberAction(rb.dataset.rb);
     const a = e.target.closest("[data-act]");
     if (a && a.getAttribute("aria-disabled") !== "true") return orderAction(a.dataset.act);
     if (e.target.closest("[data-page-login]")) openAuth(e.target.closest("[data-page-login]"), "user");
@@ -1159,7 +1401,13 @@
     renderSession();
     if (state.page && state.page !== "checkout") renderPage();
   });
+  // Ganti kategori iklan: kolom detail menyesuaikan (mis. Tahun & Kilometer untuk mobil, Luas untuk tanah)
+  $("page").addEventListener("change", (e) => {
+    if (e.target.id === "ad-sub") $("ad-attrs").innerHTML = adAttrsHTML(e.target.value);
+  });
   $("page").addEventListener("submit", (e) => {
+    if (e.target.id === "ad-form") { e.preventDefault(); return submitAd(e.target); }
+    if (e.target.id === "rb-form") { e.preventDefault(); return submitRekber(e.target); }
     if (e.target.id !== "checkout-form") return;
     e.preventDefault();
     submitCheckout(e.target);
@@ -1181,6 +1429,9 @@
       D = { ...D, ITEMS: D.ITEMS.filter((it) => !blocked.includes(it)) };
     }
     // Jumlah di menu kategori tidak menghitung item habis (karena tidak tampil saat menjelajah)
+    // Iklan Marketplace dari pengguna yang sudah disetujui owner ikut tampil di katalog
+    const userAds = PK.ads.get().filter((a) => a.status === "live").map((a) => ({ ...a, type: "classified" }));
+    if (userAds.length) D = { ...D, ITEMS: [...D.ITEMS, ...userAds] };
     countByType = D.ITEMS.filter((it) => !isSoldOut(it))
       .reduce((acc, it) => ((acc[it.type] = (acc[it.type] || 0) + 1), acc), {});
     moduleByType = Object.fromEntries(D.MODULES.map((m) => [m.type, m]));
@@ -1198,7 +1449,7 @@
     render();
     renderSession();
     if (state.page) showPage(hal);
-    if (item) openDetail(item);
+    if (item && !state.page) openDetail(item); // di ?hal=rekber, item hanya mengisi formulir
     // ?chat=pembelian|penjualan: dibuka dari panel mitra/owner
     const chat = params.get("chat");
     if (chat) { openChat(); chatRole = chat === "penjualan" ? "seller" : "all"; renderChatList(); }

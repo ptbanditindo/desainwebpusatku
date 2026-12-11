@@ -21,18 +21,26 @@ window.PUSATKU = {
     // {owner} diganti otomatis dengan site.owner.
     rebrand: {
       title: "Kenalkan, pusatku.com",
-      lead: "Belanja produk pusatku.com dan toko-toko mitranya, dari satu tempat.",
-      text: "Produk digital, aplikasi, jasa, convert mata uang, dan rekomendasi affiliate dari pusatku.com, ditambah produk dari toko-toko mitra, bisa Anda cari dari satu halaman ini.",
+      lead: "Belanja produk digital, pasang iklan, dan bertransaksi aman, dari satu tempat.",
+      text: "Produk digital, aplikasi, jasa, convert mata uang, dan rekomendasi affiliate dari pusatku.com, produk dari toko-toko mitra, serta iklan mobil, motor, tanah, kos, dan kontrakan dari pengguna. Untuk transaksi antarpengguna, ada Rekening Bersama.",
       points: [
         { icon: "eye", text: "Harga dan keterangan lengkap terlihat sebelum Anda membayar" },
         { icon: "store", text: "Setiap produk menunjukkan penjualnya: pusatku.com atau toko mitra" },
         { icon: "link", text: "Tautan affiliate selalu diberi label dan keterangan komisi" },
-        { icon: "shield", text: "Pembayaran ke toko mitra ditahan sampai pesanan Anda terima" },
+        { icon: "shield", text: "Rekening Bersama: dana ditahan pusatku.com sampai barang atau pesanan Anda terima" },
       ],
     },
     // Escrow (rekening bersama) untuk produk toko mitra, seperti di marketplace.
     // Tampil sebagai kotak "Pembayaran aman" di jendela detail produk mitra (bukan affiliate).
     // Pastikan alur ini benar-benar berjalan (lewat payment gateway berizin) sebelum situs dibuka.
+    // Rekening Bersama sebagai layanan pihak ketiga (menu ≡ → Rekening Bersama, ?hal=rekber):
+    // dua pengguna yang bertransaksi (akun game, barang, kendaraan, dll.) memakai pusatku.com sebagai penahan dana.
+    rekber: {
+      fee: "[ISI: biaya layanan, mis. persentase dengan batas minimal]",
+      kinds: ["Akun game", "Akun atau produk digital lain", "Barang", "Kendaraan", "Properti", "Jasa", "Lainnya"],
+      forbidden: "[ISI: daftar yang dilarang, mis. akun hasil curian, barang ilegal, dan akun yang melanggar aturan platformnya]",
+      license: "[ISI: dasar izin layanan penahanan dana / kerja sama dengan penyedia pembayaran berizin]",
+    },
     escrow: {
       title: "Pembayaran aman lewat pusatku.com",
       steps: [
@@ -95,6 +103,13 @@ window.PUSATKU = {
     // splitBySeller: di menu ≡, kategori ini punya subkategori "… pusatku.com" dan "… mitra".
     // Item mitra cukup diberi store: "id-toko".
     portfolio: { label: "Portofolio",     icon: "briefcase", actionLabel: "Baca studi kasus",   external: false, splitBySeller: true },
+    // Marketplace: iklan baris dari pengguna (mobil, motor, tanah, kos, dll.). Tidak dibeli lewat keranjang:
+    // pembeli chat dengan pengiklan, lalu bisa membayar lewat Rekening Bersama. Iklan tayang setelah ditinjau owner.
+    // Per item isi owner (nama pengiklan), location, attrs [[label, nilai]], priceUnit (mis. "/bulan"), negotiable.
+    classified: { label: "Marketplace",   icon: "megaphone", actionLabel: "Chat pengiklan",     external: false, classified: true,
+                 subs: [{ id: "mobil", label: "Mobil" }, { id: "motor", label: "Motor" }, { id: "tanah", label: "Tanah" },
+                        { id: "rumah", label: "Rumah" }, { id: "kos", label: "Kos" }, { id: "kontrakan", label: "Kontrakan" },
+                        { id: "lainnya", label: "Lainnya" }] },
   },
 
   // Label status tambahan. Diskon & Terlaris TIDAK di sini: keduanya otomatis dari
@@ -164,5 +179,26 @@ window.PUSATKU = {
     // Portofolio mitra: sama seperti portofolio biasa, ditambah store (toko pemilik karya)
     { id: "pf-mitra-a", image: "img/contoh/pf-kopi.svg", type: "portfolio", store: "toko-a", title: "[Contoh karya toko mitra A]", summary: "[Satu kalimat tentang karya ini]", tags: ["portofolio", "mitra"], url: "https://mitra.pusatku.com/toko-a/karya-1" },
     { id: "pf-mitra-b", image: "img/contoh/pf-toko.svg", type: "portfolio", store: "toko-b", title: "[Contoh karya toko mitra B]", summary: "[Satu kalimat tentang karya ini]", tags: ["portofolio", "mitra"], url: "https://mitra.pusatku.com/toko-b/karya-1" },
+    // Marketplace (iklan baris) CONTOH. Iklan asli dipasang pengguna lewat "Pasang iklan" dan ditinjau owner.
+    { id: "iklan-mobil", sub: "mobil", type: "classified", image: "img/contoh/iklan-mobil.svg", owner: "[Nama pengiklan]", location: "[Kota, kecamatan]",
+      title: "[Contoh: merek, tipe, dan tahun mobil]", summary: "[Kondisi singkat, mis. pajak hidup, servis rutin]", price: 150000000, negotiable: true,
+      attrs: [["Tahun", "[Tahun]"], ["Kilometer", "[Jarak tempuh]"], ["Transmisi", "[Manual / Otomatis]"], ["Bahan bakar", "[Bensin / Solar]"]],
+      description: "[Ceritakan kondisi mobil, kelengkapan surat, riwayat servis, dan alasan dijual.]", tags: ["mobil", "bekas"] },
+    { id: "iklan-motor", sub: "motor", type: "classified", image: "img/contoh/iklan-motor.svg", owner: "[Nama pengiklan]", location: "[Kota, kecamatan]",
+      title: "[Contoh: merek, tipe, dan tahun motor]", summary: "[Kondisi singkat, mis. surat lengkap]", price: 12000000, negotiable: true,
+      attrs: [["Tahun", "[Tahun]"], ["Kilometer", "[Jarak tempuh]"], ["Surat", "[BPKB & STNK]"]],
+      description: "[Ceritakan kondisi motor dan kelengkapan suratnya.]", tags: ["motor", "bekas"] },
+    { id: "iklan-tanah", sub: "tanah", type: "classified", image: "img/contoh/iklan-tanah.svg", owner: "[Nama pengiklan]", location: "[Kota, kecamatan]",
+      title: "[Contoh: tanah kavling, luas, dan lokasi]", summary: "[Akses jalan, lingkungan, dan sertifikat]", price: 350000000, negotiable: true,
+      attrs: [["Luas tanah", "[m²]"], ["Sertifikat", "[SHM / HGB / lainnya]"], ["Lebar jalan", "[meter]"]],
+      description: "[Ceritakan lokasi, akses, dan status kepemilikan tanah.]", tags: ["tanah", "kavling"] },
+    { id: "iklan-kos", sub: "kos", type: "classified", image: "img/contoh/iklan-kos.svg", owner: "[Nama pemilik kos]", location: "[Kota, dekat kampus/kantor]",
+      title: "[Contoh: kos putra/putri dekat lokasi]", summary: "[Fasilitas kamar dan aturan singkat]", price: 900000, priceUnit: "/bulan",
+      attrs: [["Tipe", "[Putra / Putri / Campur]"], ["Fasilitas", "[Kasur, lemari, kamar mandi dalam]"], ["Listrik", "[Termasuk / Tidak]"]],
+      description: "[Ceritakan fasilitas, aturan kos, dan cara survei lokasi.]", tags: ["kos", "sewa"] },
+    { id: "iklan-kontrakan", sub: "kontrakan", type: "classified", image: "img/contoh/iklan-kos.svg", owner: "[Nama pemilik]", location: "[Kota, kecamatan]",
+      title: "[Contoh: rumah kontrakan, jumlah kamar]", summary: "[Luas, jumlah kamar, dan lingkungan]", price: 15000000, priceUnit: "/tahun",
+      attrs: [["Kamar tidur", "[Jumlah]"], ["Kamar mandi", "[Jumlah]"], ["Minimal sewa", "[mis. 1 tahun]"]],
+      description: "[Ceritakan kondisi rumah, lingkungan, dan syarat sewa.]", tags: ["kontrakan", "sewa", "rumah"] },
   ],
 };

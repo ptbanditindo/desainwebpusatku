@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img" aria-label="Contoh foto iklan motor">
+<rect width="800" height="600" fill="#E6ECF3"/>
+<!-- Motor dari samping -->
+<rect x="0" y="440" width="800" height="160" fill="#D5DDE8"/>
+<circle cx="270" cy="410" r="70" fill="none" stroke="#1B2633" stroke-width="22"/>
+<circle cx="540" cy="410" r="70" fill="none" stroke="#1B2633" stroke-width="22"/>
+<path d="M270 410 L360 320 H470 L540 410" fill="none" stroke="#153E75" stroke-width="18" stroke-linejoin="round"/>
+<path d="M340 300 H470 Q490 300 480 330 L460 350 H360 Z" fill="#153E75"/>
+<path d="M470 300 L500 250 H540" fill="none" stroke="#7F8A9A" stroke-width="12" stroke-linecap="round"/>
+<rect x="330" y="280" width="90" height="22" rx="11" fill="#8CB4EC"/>
+<g font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif">
+<rect x="24" y="24" width="96" height="32" rx="6" fill="#FFFFFF" stroke="#C9D3DF"/>
+<text x="72" y="45" text-anchor="middle" font-size="15" fill="#4A5563">Contoh</text>
+</g>
+</svg>

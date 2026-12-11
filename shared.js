@@ -6,7 +6,7 @@
  * Nanti semua ini diganti data dari server (mis. Supabase) dan sesi login Google sungguhan.
  */
 window.PK = (() => {
-  const KEY = { cart: "pusatku-cart", orders: "pusatku-orders", session: "pusatku-session", panel: "pusatku-panel" };
+  const KEY = { cart: "pusatku-cart", orders: "pusatku-orders", session: "pusatku-session", panel: "pusatku-panel", ads: "pusatku-ads", rekber: "pusatku-rekber" };
   const read = (store, k, d) => { try { return JSON.parse(store.getItem(k)) ?? d; } catch { return d; } };
   const write = (store, k, v) => {
     try { store.setItem(k, JSON.stringify(v)); } catch { /* penyimpanan penuh/diblokir: data hanya hilang */ }
@@ -16,7 +16,7 @@ window.PK = (() => {
   /* ---------- Pratinjau lokal 3 peran (dev/preview.py) ----------
      Hanya di localhost dan hanya bila server pratinjau berjalan (python3 dev/preview.py).
      Tiap port = satu peran yang masuk otomatis. Pesanan & data panel dibagi lewat /__preview. */
-  const SHARED = ["pusatku-orders", "pusatku-panel-mitra", "pusatku-panel-admin"];
+  const SHARED = ["pusatku-orders", "pusatku-panel-mitra", "pusatku-panel-admin", "pusatku-ads", "pusatku-rekber"];
   const preview = (() => {
     if (!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return null;
     try {
@@ -113,8 +113,33 @@ window.PK = (() => {
     get: (who) => read(localStorage, KEY.panel + "-" + who, null),
     set: (who, v) => write(localStorage, KEY.panel + "-" + who, v),
   };
+  // Iklan Marketplace dari pengguna. status: review (menunggu tinjauan owner) | live (tayang) | rejected
+  const ADS_STATUS = { review: "Menunggu tinjauan", live: "Tayang", rejected: "Ditolak" };
+  // Rekening Bersama (layanan pihak ketiga). step = langkah terakhir yang selesai di garis waktu
+  const REKBER_STATUS = {
+    invite:    { label: "Menunggu persetujuan", step: 0 },
+    unpaid:    { label: "Menunggu pembayaran",  step: 1 },
+    held:      { label: "Dana ditahan",         step: 2 },
+    delivered: { label: "Sudah diserahkan",     step: 3 },
+    done:      { label: "Selesai",              step: 4 },
+    dispute:   { label: "Dalam komplain",       step: 3 },
+    refund:    { label: "Dana dikembalikan",    step: -1 },
+    cancel:    { label: "Dibatalkan",           step: -1 },
+  };
+  const listStore = (key) => {
+    const api = {
+      get: () => read(localStorage, key, []),
+      set: (v) => write(localStorage, key, v),
+      update(id, fn) { const all = api.get(); const x = all.find((y) => y.id === id); if (x) { fn(x); api.set(all); } return x; },
+    };
+    return api;
+  };
+  const ads = listStore(KEY.ads);
+  const rekber = listStore(KEY.rekber);
+  rekber.setStatus = (id, status) => rekber.update(id, (x) => { x.status = status; x.history.push({ status, at: Date.now() }); });
+  const newId = (prefix) => prefix + new Date().toISOString().slice(2, 10).replace(/-/g, "") + Math.random().toString(36).slice(2, 6).toUpperCase();
   const resetDemo = () => {
-    for (const k of [KEY.cart, KEY.orders, KEY.panel + "-mitra", KEY.panel + "-admin"]) { localStorage.removeItem(k); push(k, null); }
+    for (const k of [KEY.cart, KEY.orders, KEY.panel + "-mitra", KEY.panel + "-admin", KEY.ads, KEY.rekber]) { localStorage.removeItem(k); push(k, null); }
   };
   const initial = (name) => (String(name).replace(/[^A-Za-z0-9]/g, "")[0] || "?").toUpperCase();
 
@@ -136,5 +161,5 @@ window.PK = (() => {
     });
   }
 
-  return { preview, esc, rupiah, dateID, STATUS, PAY, sellerKey, orderTotal, isEscrowHeld, session, cart, orders, newOrderId, panel, resetDemo, initial };
+  return { preview, ADS_STATUS, REKBER_STATUS, ads, rekber, newId, esc, rupiah, dateID, STATUS, PAY, sellerKey, orderTotal, isEscrowHeld, session, cart, orders, newOrderId, panel, resetDemo, initial };
 })();
