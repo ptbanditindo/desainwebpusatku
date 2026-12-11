@@ -349,12 +349,13 @@
     if (isClassified(it)) {
       return `<p class="seller">${icon("user")}<span>Iklan dari <strong>${esc(it.owner || "pengguna")}</strong>${it.location ? ` · ${esc(it.location)}` : ""}</span></p>`;
     }
-    // Affiliate: dipilih pusatku.com (lambang p), tapi dibeli di situs kreator/penyedia
-    // (mis. karya kreator di Lynk.id). owner = nama kreator/penyedia, platform = situs tempat membeli.
+    // Affiliate: sebutkan saja website asalnya (mis. "Dari Lynk.id"), plus nama kreator bila diketahui.
+    // Tanpa platform, nama domain diambil dari tautan produk.
     if (isAffiliate(it)) {
-      const where = it.platform ? ` di ${esc(it.platform)}` : "";
-      const by = it.owner ? `${it.platform ? "karya" : "dari"} ${esc(it.owner)}${where}` : where.trim();
-      return `<p class="seller seller--own">${MARK}<span>Rekomendasi <strong>pusatku.com</strong>${by ? ` · ${by}` : ""}</span></p>`;
+      let site = it.platform;
+      if (!site && it.url) { try { site = new URL(it.url).hostname.replace(/^www\./, ""); } catch { /* tautan tidak valid */ } }
+      const parts = [site && `Dari <strong>${esc(site)}</strong>`, it.owner && esc(it.owner)].filter(Boolean);
+      return parts.length ? `<p class="seller">${icon("link")}<span>${parts.join(" · ")}</span></p>` : "";
     }
     const verb = OWN_VERB[it.type] || (detail ? "Dijual langsung oleh" : "Dijual oleh");
     return `<p class="seller seller--own">${MARK}<span>${verb} <strong>pusatku.com</strong></span></p>`;
