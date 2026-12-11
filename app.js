@@ -168,7 +168,7 @@
       : property ? "Cocokkan nama di sertifikat atau surat kepemilikan dengan KTP penjual atau pemilik."
       : "Periksa kondisi dan kelengkapan barang sebelum membayar.";
     return `
-      <div class="buy-row"><button class="btn btn--primary" type="button" data-chat="${esc(it.id)}">${icon("chat")}<span>Chat ${esc(chatPartner(it))}</span></button></div>
+      <div class="buy-row"><button class="btn btn--primary" type="button" data-chat="${esc(it.id)}">${icon("chat")}<span>Tanya admin tentang iklan ini</span></button></div>
       <div class="tips">
         <p class="tips__title">Transaksi langsung dengan penjual</p>
         <p>pusatku.com hanya menayangkan iklan ini. Pembayaran dilakukan langsung antara Anda dan penjual saat bertemu, bukan lewat pusatku.com.</p>
@@ -217,98 +217,24 @@
       </div>`).join("")}`;
   }
 
-  /* ---------- Chat di dalam pusatku.com (seperti marketplace) ----------
-     Produk pusatku.com → chat dengan pusatku.com. Iklan Marketplace → chat dengan pengiklan.
-     Affiliate tidak diberi chat: transaksinya terjadi di situs lain.
-     Belum ada backend: jendela chat meminta pengunjung masuk lebih dulu. */
-  function chatPartner(it) {
-    if (isClassified(it)) return it.owner || "pengiklan";
-    return "pusatku.com";
-  }
-  function chatButtonHTML(it) {
-    if (isAffiliate(it) || isClassified(it)) return ""; // iklan: tombol chat sudah jadi aksi utama
-    return `<button class="btn btn--wide btn--chat" type="button" data-chat="${esc(it.id)}">${icon("chat")}<span>Chat ${esc(chatPartner(it))}</span></button>`;
-  }
-
-  /* Chat dua arah: satu kotak masuk untuk semua akun. Tiap percakapan punya peran "saya":
-     buyer = saya pembeli (lawan bicara: penjual), seller = saya penjual, mis. pengiklan Marketplace (lawan bicara: pembeli).
-     Belum ada backend: percakapan contoh hanya ditampilkan selama site.draft = true. */
+  /* ---------- Chat: hanya dengan admin pusatku.com ----------
+     Satu percakapan, tanpa daftar atau saringan. Tombol chat di detail produk/iklan membuka chat yang sama,
+     dengan produknya ditampilkan sebagai konteks. Belum ada backend: kolom pesan nonaktif,
+     dan selama draf ada satu pesan contoh dari admin. */
+  const chatButtonHTML = (it) => (isAffiliate(it) || isClassified(it) ? "" // affiliate: transaksi di situs penjual; iklan: tombol chat ada di aksinya
+    : `<button class="btn btn--wide btn--chat" type="button" data-chat="${esc(it.id)}">${icon("chat")}<span>Chat admin pusatku.com</span></button>`);
   let chatOpener = null;
-  let chatThreads = [];
-  let chatRole = "all";
-  let chatActive = null;
-  function demoThreads() {
-    if (!D.site.draft) return [];
-    const own = D.ITEMS.find((i) => i.type === "own");
-    const ad = D.ITEMS.find((i) => isClassified(i));
-    const t = [];
-    if (own) t.push({ id: "demo-1", demo: true, role: "buyer", with: chatPartner(own), itemId: own.id, msgs: [
-      { me: true, text: `Halo, apakah "${own.title}" bisa dipakai di HP?` },
-      { me: false, text: "[Contoh balasan pusatku.com] Bisa. File bisa dibuka di HP maupun komputer." },
-    ] });
-    if (ad) t.push({ id: "demo-2", demo: true, role: "seller", with: "[Nama pembeli]", itemId: ad.id, msgs: [
-      { me: false, text: `[Contoh pertanyaan pembeli] Apakah "${ad.title}" masih ada? Kapan bisa dilihat?` },
-      { me: true, text: "[Contoh balasan Anda sebagai pengiklan]" },
-    ] });
-    return t;
-  }
   const initial = (name) => (String(name).replace(/[^A-Za-z0-9]/g, "")[0] || "?").toUpperCase();
-  function renderChatList() {
-    const list = chatThreads.filter((t) => chatRole === "all" || t.role === chatRole);
-    document.querySelectorAll("[data-role]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.role === chatRole)));
-    $("chat-list").innerHTML = list.length
-      ? list.map((t) => {
-          const it = D.ITEMS.find((i) => i.id === t.itemId);
-          const last = t.msgs[t.msgs.length - 1];
-          return `<li><button class="chat__conv" type="button" data-thread="${esc(t.id)}" aria-current="${t.id === chatActive}">
-            <span class="chat__avatar" aria-hidden="true">${esc(initial(t.with))}</span>
-            <span class="chat__conv-text">
-              <span class="chat__conv-name">${esc(t.with)}${t.demo ? ` <span class="chat__tag">Contoh</span>` : ""}</span>
-              <span class="chat__conv-meta">${t.role === "buyer" ? "Anda pembeli" : "Anda penjual"}${it ? ` · ${esc(it.title)}` : ""}</span>
-              <span class="chat__conv-last">${last ? esc(last.text) : "Belum ada pesan"}</span>
-            </span>
-          </button></li>`;
-        }).join("")
-      : `<li class="chat__none">${chatRole === "seller" ? "Belum ada chat dari pembeli. Chat dari pembeli produk Anda akan muncul di sini." : "Belum ada percakapan."}</li>`;
-  }
-  function renderChatPane() {
-    const t = chatThreads.find((x) => x.id === chatActive);
-    $("chat-layout").classList.toggle("is-thread", !!t);
-    if (!t) {
-      $("chat-pane-title").textContent = "Pilih percakapan";
-      $("chat-pane-sub").textContent = "";
-      $("chat-item").hidden = true;
-      $("chat-thread").innerHTML = `<p class="chat__empty">Pilih percakapan di daftar, atau mulai chat dari halaman produk.</p>`;
-      return;
-    }
-    const it = D.ITEMS.find((i) => i.id === t.itemId);
-    $("chat-pane-title").textContent = t.with;
-    $("chat-pane-sub").textContent = t.role === "buyer" ? "Anda sebagai pembeli" : "Anda sebagai penjual";
+  function openChat(itemId = null) {
+    chatOpener = document.activeElement;
+    const it = itemId && D.ITEMS.find((i) => i.id === itemId);
     $("chat-item").hidden = !it;
     if (it) $("chat-item").innerHTML = `${it.image ? `<img src="${esc(it.image)}" alt="" width="64" height="48">` : ""}
       <div><p class="chat__item-title">${esc(it.title)}</p>${priceHTML(it)}</div>`;
-    $("chat-thread").innerHTML = (t.demo ? `<p class="chat__demo">Contoh tampilan percakapan (versi draf)</p>` : "") +
-      (t.msgs.length
-        ? t.msgs.map((m) => `<p class="msg ${m.me ? "msg--me" : "msg--them"}"><span class="sr-only">${m.me ? "Anda" : esc(t.with)}: </span>${esc(m.text)}</p>`).join("")
-        : `<p class="chat__empty">Mulai percakapan dengan ${esc(t.with)} tentang produk ini. Tanyakan isi file, format, atau lisensi sebelum membeli.</p>`);
-  }
-  // Dibuka dari header (tanpa item) atau dari tombol "Chat …" di detail produk (dengan item)
-  function openChat(itemId = null) {
-    chatOpener = document.activeElement;
-    chatThreads = demoThreads();
-    chatRole = "all";
-    chatActive = null;
-    if (itemId) {
-      const it = D.ITEMS.find((i) => i.id === itemId);
-      if (it) {
-        const who = chatPartner(it);
-        let t = chatThreads.find((x) => x.role === "buyer" && x.itemId === it.id);
-        if (!t) { t = { id: "baru-" + it.id, role: "buyer", with: who, itemId: it.id, msgs: [] }; chatThreads.unshift(t); }
-        chatActive = t.id;
-      }
-    }
-    renderChatList();
-    renderChatPane();
+    $("chat-thread").innerHTML = D.site.draft
+      ? `<p class="chat__demo">Contoh tampilan percakapan (versi draf)</p>
+         <p class="msg msg--them"><span class="sr-only">Admin pusatku.com: </span>[Contoh] Halo, ada yang bisa kami bantu${it ? ` tentang "${esc(it.title)}"` : ""}?</p>`
+      : `<p class="chat__empty">Tulis pertanyaan Anda${it ? ` tentang "${esc(it.title)}"` : ""}. Admin pusatku.com membalas di sini.</p>`;
     $("chat").showModal();
   }
 
@@ -681,21 +607,6 @@
     if (back?.isConnected) back.focus({ preventScroll: true });
   });
   $("inbox-btn").addEventListener("click", () => { if (D) openChat(); });
-  $("chat-list").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-thread]");
-    if (!b) return;
-    chatActive = b.dataset.thread;
-    renderChatList(); renderChatPane();
-    $("chat-back").focus({ preventScroll: true });
-  });
-  document.querySelectorAll("[data-role]").forEach((b) => b.addEventListener("click", () => {
-    chatRole = b.dataset.role; renderChatList();
-  }));
-  // Di HP hanya satu panel tampil: tombol kembali menampilkan daftar percakapan lagi
-  $("chat-back").addEventListener("click", () => {
-    chatActive = null; renderChatList(); renderChatPane();
-    $("chat-list").querySelector(".chat__conv")?.focus();
-  });
   $("chat-login").addEventListener("click", () => { $("chat").close(); openAuth($("login-btn")); });
   $("chat-form").addEventListener("submit", (e) => e.preventDefault()); // belum ada backend chat
   $("detail").addEventListener("click", (e) => { if (e.target === $("detail")) closeDetail(); });
@@ -832,12 +743,17 @@
   function renderSession() {
     const on = !!session;
     $("login-btn").hidden = on;
-    ["notif-btn", "account-btn"].forEach((id) => { $(id).hidden = !on; });
-    const unread = on && D.site.draft ? demoThreads().length : 0;
+    $("account-btn").hidden = !on;
+    // Keranjang & Pesanan saya hanya bila ada produk yang dibeli di pusatku.com (saat ini diarsipkan: situs fokus affiliate)
+    const shopOn = D.ITEMS.some(canCart) || PK.orders.get().length > 0;
+    $("cart-btn").hidden = !shopOn;
+    $("acc-orders").hidden = !shopOn;
+    const unread = 0; // nanti: jumlah balasan admin yang belum dibaca
     $("inbox-count").hidden = !unread;
     $("inbox-count").textContent = unread;
     $("inbox-btn").setAttribute("aria-label", unread ? `Chat, ${unread} percakapan` : "Chat");
     $("chat-login-box").hidden = on;
+    $("chat-input").placeholder = on ? "Kirim pesan aktif setelah layanan chat tersambung" : "Masuk dulu untuk menulis pesan";
     renderCartCount();
     if (!on) { closePop(false); return; }
     const ini = initial(session.name);
@@ -881,7 +797,7 @@
     $(name + "-btn").setAttribute("aria-expanded", "false");
     if (returnFocus) $(name + "-btn").focus();
   }
-  ["account", "notif"].forEach((name) =>
+  ["account"].forEach((name) =>
     $(name + "-btn").addEventListener("click", () => (popOpen === name ? closePop() : openPop(name))));
   // Klik di luar panel atau Escape menutup panel
   document.addEventListener("pointerdown", (e) => {
@@ -901,12 +817,7 @@
     if (state.page) renderPage();
     $("login-btn").focus();
   });
-  function openAdminChat(itemId = null) {
-    openChat();
-    let t = chatThreads.find((x) => x.id === "admin");
-    if (!t) { t = { id: "admin", role: "buyer", with: "Admin pusatku.com", itemId, msgs: [] }; chatThreads.unshift(t); }
-    chatActive = t.id; renderChatList(); renderChatPane();
-  }
+  const openAdminChat = (itemId = null) => openChat(itemId);
   $("acc-chat-admin").addEventListener("click", () => { closePop(false); openAdminChat(); });
 
   /* ---------- Alur beli (versi desain): keranjang → checkout → pesanan ----------
@@ -1117,7 +1028,7 @@
             <p class="box__title">${sellerIcon(o.store)}<span>${seller}</span></p>
             <ul class="lines">${o.items.map((i) => `<li class="line">${thumb(i.image)}<div class="line__body"><a class="line__title" href="./?item=${esc(i.id)}">${esc(i.title)}</a>
               <div class="line__row"><span></span><strong class="line__price">${rupiah(i.price * i.qty)}</strong></div></div></li>`).join("")}</ul>
-            <button class="btn btn--chat" type="button" data-chat="${esc(o.items[0].id)}">${icon("chat")}<span>Chat ${seller}</span></button>
+            <button class="btn btn--chat" type="button" data-chat="${esc(o.items[0].id)}">${icon("chat")}<span>Chat admin pusatku.com</span></button>
           </section>
         </div>
         <aside class="box summary" aria-label="Info pesanan">
@@ -1220,7 +1131,7 @@
             <p class="field__hint">Biaya iklan ${esc(adFeeDay())} per hari, dibayar sebelum iklan ditinjau.</p></div>
           <dl class="sum"><div class="sum__total"><dt>Biaya iklan</dt><dd id="ad-fee">${esc(adFee(durations[1] ?? durations[0]))}</dd></div></dl>
           <div class="field"><label for="ad-img">Foto</label><input id="ad-img" name="image" type="file" accept="image/*" multiple><p class="field__hint">Di versi desain foto tidak diunggah ke server.</p></div>
-          <p class="field__hint">Pembeli menghubungi Anda lewat chat, lalu bertransaksi langsung saat bertemu. Pembayaran tidak lewat pusatku.com.</p>
+          <p class="field__hint">Pertanyaan pembeli disampaikan lewat admin pusatku.com, lalu transaksinya dilakukan langsung saat bertemu. Pembayaran tidak lewat pusatku.com.</p>
           <button class="btn btn--primary btn--wide" type="submit">Lanjut ke pembayaran</button>
           <p class="summary__note">Dengan memasang iklan, Anda menyetujui aturan iklan di <a href="syarat.html#iklan">Syarat &amp; Ketentuan</a>.</p>
         </form>
@@ -1634,7 +1545,7 @@
     if (item && !state.page) openDetail(item);
     // ?chat=pembelian|penjualan: dibuka dari panel owner
     const chat = params.get("chat");
-    if (chat) { openChat(); chatRole = chat === "penjualan" ? "seller" : "all"; renderChatList(); }
+    if (chat) openChat();
   }
 
   init();

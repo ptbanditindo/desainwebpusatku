@@ -134,7 +134,6 @@
   const PINTASAN = [
     ["./", "Beranda pusatku.com", "home"],
     ["./?hal=pesanan", "Pesanan saya (sebagai pembeli)", "list"],
-    ["./?chat=pembelian", "Kotak masuk chat", "chat"],
   ];
   $("panel-links").innerHTML = PINTASAN.map(([h, t, ic]) => `<li><a class="drawer__item" href="${h}">${icon(ic)}<span>${esc(t)}</span></a></li>`).join("");
   let focusAfterClose = null;
@@ -349,7 +348,7 @@
             <li>Owner memeriksa riwayat chat dan bukti dari kedua pihak.</li>
             <li>Owner memutuskan: dana diteruskan ke penjual, atau dikembalikan ke pembeli. [ISI: batas waktu penyelesaian]</li>
           </ol>
-          <a class="btn btn--outline" href="./?chat=pembelian">Buka kotak masuk chat</a>
+          <button class="btn btn--outline" type="button" aria-disabled="true">Kotak masuk chat admin <span class="soon">Segera hadir</span></button>
         </section>`;
     },
     keamanan() {
