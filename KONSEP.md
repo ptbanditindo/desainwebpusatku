@@ -32,7 +32,6 @@ pusatku.com                 → Hub: cari, diskon, terlaris, katalog
 ├── fisik.pusatku.com       → Produk fisik (dikirim ke alamat)
 ├── jasa.pusatku.com        → Layanan + form konsultasi
 ├── convert.pusatku.com     → Convert (tukar) mata uang
-├── rekomendasi.pusatku.com → Daftar affiliate
 ├── karya.pusatku.com       → Portofolio / studi kasus
 └── (modul baru)            → cukup tambah 1 entri di MODULES
 ```
@@ -64,9 +63,11 @@ Jenis dibedakan lewat **teks label dan ikon**, bukan warna (tema satu warna navy
 |---|---|---|---|---|---|
 | `own` | Produk Digital | unduh | **Beli & unduh** | Checkout di toko.pusatku.com | Tampilkan harga |
 | `physical` | Produk Fisik | kotak paket | **Pesan & kirim** | fisik.pusatku.com | Sebutkan varian dan wilayah kirim |
+| `partner` | Produk Mitra | toko | **Beli produk mitra** | mitra.pusatku.com (pembeli membayar ke pusatku.com) | Kartu: "oleh [nama mitra]". Detail: "Produk ini milik [mitra]. Pembayaran dan bantuan lewat pusatku.com." |
 | `service` | Jasa | kunci pas | **Tanya jasa ini** | Form / WhatsApp | Harga "mulai dari" |
+| `app` | Aplikasi | ponsel | **Satu tombol per platform**: Google Play, App Store, macOS, Windows, Linux, versi web | Toko aplikasi atau situs unduhan, tab baru | Diisi lewat `platforms: [{ os, url }]`. Platform tanpa url tampil "Segera hadir" |
 | `convert` | Convert Mata Uang | dua panah | **Ajukan penukaran** | convert.pusatku.com | Tampilkan kurs, biaya, dan jumlah diterima sebelum setuju |
-| `affiliate` | Affiliate | tautan keluar | **Kunjungi situsnya ↗** | Situs eksternal, tab baru, `rel="sponsored"` | Tombol bergaris + keterangan komisi |
+| `partner` + `affiliate: true` | Produk Mitra + label Affiliate | toko | **Kunjungi situs mitra ↗** | Situs mitra, tab baru, `rel="sponsored"` | Harga tertulis "Harga di situs mitra". Tombol bergaris + keterangan komisi |
 | `portfolio` | Portofolio | tas kerja | **Baca studi kasus** | karya.pusatku.com | Tanpa harga |
 
 Tombol berubah jadi "Segera hadir" (nonaktif) bila modul tujuannya masih `live: false` atau `url` item kosong.

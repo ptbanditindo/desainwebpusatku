@@ -45,10 +45,13 @@
     const t = D.TYPES[it.type] || { actionLabel: "Buka", external: false };
     const st = it.status && D.STATUS[it.status];
     if (st?.disabled) return { disabled: true, label: st.label };
+    // Produk mitra lewat tautan affiliate langsung menuju situs mitra (tidak lewat modul pusatku.com)
+    const external = t.external || it.affiliate === true;
     const mod = moduleByType[it.type];
-    const reachable = it.url && (t.external || !mod || mod.live);
+    const reachable = it.url && (external || !mod || mod.live);
     if (!reachable) return { disabled: true, label: "Segera hadir" };
-    return { disabled: false, label: t.actionLabel + (t.external ? " ↗" : ""), href: it.url, external: t.external };
+    const label = it.affiliate ? "Kunjungi situs mitra" : t.actionLabel;
+    return { disabled: false, label: label + (external ? " ↗" : ""), href: it.url, external, sponsored: it.affiliate === true };
   }
 
   function priceHTML(it) {
@@ -57,19 +60,48 @@
       <span class="sr-only">Harga sekarang </span>${rupiah(it.price)}</span>`;
     if (it.price != null) return `<span class="price">${rupiah(it.price)}</span>`;
     if (it.priceFrom != null) return `<span class="price"><small>mulai dari</small>${rupiah(it.priceFrom)}</span>`;
-    if (it.type === "affiliate") return `<span class="price--none">Tautan affiliate</span>`;
+    if (it.affiliate) return `<span class="price--none">Harga di situs mitra</span>`;
+    if (it.platforms?.length) return `<span class="price--none">${esc(it.platforms.map((p) => PLATFORMS[p.os]?.short || p.os).join(" · "))}</span>`;
     return `<span></span>`;
+  }
+
+  /* ---------- Aplikasi: satu tombol per platform ---------- */
+  const PLATFORMS = {
+    android: { label: "Google Play", short: "Android", sub: "Android", icon: "phone" },
+    ios: { label: "App Store", short: "iOS", sub: "iPhone dan iPad", icon: "phone" },
+    macos: { label: "macOS", short: "macOS", sub: "Mac", icon: "laptop" },
+    windows: { label: "Windows", short: "Windows", sub: "PC Windows", icon: "laptop" },
+    linux: { label: "Linux", short: "Linux", sub: "Linux", icon: "laptop" },
+    web: { label: "Versi web", short: "Web", sub: "Buka di browser", icon: "globe" },
+  };
+  function platformsHTML(it) {
+    const rows = it.platforms.map((p) => {
+      const pf = PLATFORMS[p.os] || { label: p.os, sub: "", icon: "link" };
+      const inner = `${icon(pf.icon)}<span class="pf__text"><span class="pf__label">${esc(pf.label)}</span><span class="pf__sub">${esc(p.url ? pf.sub : "Segera hadir")}</span></span>`;
+      return p.url
+        ? `<li><a class="pf" href="${esc(p.url)}" target="_blank" rel="noopener">${inner}<span class="sr-only"> (tab baru)</span>${icon("link")}</a></li>`
+        : `<li><span class="pf pf--soon" aria-disabled="true">${inner}</span></li>`;
+    }).join("");
+    const anyLive = it.platforms.some((p) => p.url);
+    return `<p class="detail__note">${anyLive ? "Pilih perangkat Anda. Tautan membuka toko aplikasi atau situs unduhan di tab baru." : "Aplikasi ini belum bisa diunduh. Tautannya sedang disiapkan."}</p>
+      <ul class="pf-list" aria-label="Unduh untuk">${rows}</ul>`;
   }
 
   // Tombol aksi hanya muncul di jendela detail, bukan di kartu
   function actionButtonHTML(it) {
+    if (it.platforms?.length) return platformsHTML(it);
     const a = actionFor(it);
     if (a.disabled) {
       const note = a.label === "Segera hadir" ? "Item ini belum bisa dibeli. Halaman tokonya sedang disiapkan." : "Stok item ini sedang habis.";
       return `<p class="detail__note">${esc(note)}</p><button class="btn btn--wide" type="button" disabled>${esc(a.label)}</button>`;
     }
-    const ext = a.external ? ` target="_blank" rel="sponsored noopener"` : "";
-    return `${a.external ? `<p class="detail__note">Tautan ini membuka situs lain di tab baru. Saya mendapat komisi kecil, tanpa biaya tambahan untuk Anda.</p>` : ""}
+    const ext = a.external ? ` target="_blank" rel="${a.sponsored ? "sponsored " : ""}noopener"` : "";
+    const note = it.affiliate
+      ? `Ini tautan affiliate ke situs ${it.owner || "mitra"} (tab baru). Pembelian dan pembayaran dilakukan di sana, dan pusatku.com mendapat komisi kecil tanpa biaya tambahan untuk Anda.`
+      : it.type === "partner"
+        ? `Produk ini milik ${it.owner || "mitra"}. Pembayaran dan bantuan pembelian lewat pusatku.com.`
+        : "";
+    return `${note ? `<p class="detail__note">${esc(note)}</p>` : ""}
       <a class="btn btn--wide ${a.external ? "btn--outline" : "btn--primary"}" href="${esc(a.href)}"${ext}>${esc(a.label)}${a.external ? '<span class="sr-only"> (tab baru)</span>' : ""}</a>`;
   }
 
@@ -78,6 +110,7 @@
     const st = it.status && D.STATUS[it.status];
     return `<div class="card__labels">
         <span class="badge">${esc(t.label)}</span>
+        ${it.affiliate ? `<span class="badge badge--status">Affiliate</span>` : ""}
         ${isDiscount(it) ? `<span class="badge badge--hemat">Hemat ${pctOff(it)}%</span>` : ""}
         ${isBest(it) ? `<span class="badge badge--best">Terlaris</span>` : ""}
         ${st ? `<span class="badge badge--status">${esc(st.label)}</span>` : ""}
@@ -111,7 +144,7 @@
         <h2 class="detail__title" id="detail-title">${esc(it.title)}</h2>
         ${it.owner ? `<p class="card__owner">oleh ${esc(it.owner)}</p>` : ""}
         <div class="detail__desc">${desc.split(/\n{2,}/).map((p) => `<p>${esc(p)}</p>`).join("")}</div>
-        <div class="detail__buy">${priceHTML(it)}</div>
+        ${it.platforms?.length && it.price == null ? "" : `<div class="detail__buy">${priceHTML(it)}</div>`}
         ${actionButtonHTML(it)}
       </div>`;
     if (!$("detail").open) $("detail").showModal();
@@ -128,7 +161,6 @@
     $("owner-foot").textContent = site.owner;
     $("legal").innerHTML = (site.legal || []).filter((r) => r.value)
       .map((r) => `<div><dt>${esc(r.label)}</dt><dd>${esc(r.value)}</dd></div>`).join("");
-    $("owner-drawer").textContent = site.owner;
     $("intro").textContent = site.intro;
     if (site.contactUrl) {
       $("contact-btn").href = site.contactUrl;
@@ -136,14 +168,18 @@
       $("contact-btn").hidden = false;
     }
 
-    // Blok rebranding: kata "pusatku" di judul diberi gaya logo
+    // Blok rebranding: kata "pusatku.com" di judul diberi gaya logo
     const rb = site.rebrand || {};
     $("rebrand-title").innerHTML = esc(rb.title || "")
-      .replace(/pusatku/, '<span class="rebrand__name">pusat<span>ku</span></span>');
+      .replace(/pusatku(\.com)?/, '<span class="rebrand__name">pusat<span>ku</span><span class="logo__tld">.com</span></span>');
+    $("rebrand-lead").textContent = rb.lead || "";
+    $("rebrand-lead").hidden = !rb.lead;
     $("rebrand-text").textContent = rb.text || "";
-    $("rebrand-note").textContent = rb.note || "";
     $("rebrand-text").hidden = !rb.text;
-    $("rebrand-note").hidden = !rb.note;
+    // Poin kepercayaan: hanya hal yang memang benar di situs ini (lihat data.js)
+    $("rebrand-points").innerHTML = (rb.points || []).map((p) =>
+      `<li>${icon(p.icon)}<span>${esc(p.text.replace("{owner}", site.owner))}</span></li>`).join("");
+    $("rebrand-points").hidden = !(rb.points || []).length;
     rebrandOn = !!rb.title;
 
     const live = MODULES.filter((m) => m.live);
@@ -178,6 +214,12 @@
     briefcase: '<rect x="3.5" y="7.5" width="17" height="12" rx="1.5"/><path d="M9 7.5V5.5a1 1 0 011-1h4a1 1 0 011 1v2M3.5 13h17"/>',
     tag: '<path d="M4 4h7l9 9-7 7-9-9z"/><circle cx="8.5" cy="8.5" r="1.2"/>',
     percent: '<path d="M18 6L6 18"/><circle cx="7.5" cy="7.5" r="2.5"/><circle cx="16.5" cy="16.5" r="2.5"/>',
+    eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+    phone: '<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/>',
+    laptop: '<rect x="5" y="5" width="14" height="10" rx="1.5"/><path d="M3 19h18"/>',
+    globe: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.6 2.5 14.4 0 17M12 3.5c-2.5 2.6-2.5 14.4 0 17"/>',
+    user: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20a7.5 7.5 0 0115 0"/>',
+    check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
     trend: '<path d="M4 17l5-5 4 4 7-7M14 9h6v6"/>',
     compass: '<circle cx="12" cy="12" r="8"/><path d="M15 9l-1.8 4.2L9 15l1.8-4.2z"/>',
     list: '<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',
@@ -189,7 +231,6 @@
   /* ---------- Menu samping: kategori (otomatis dari TYPES) + halaman ---------- */
   function renderChips() {
     // "Beranda" (di atas menu) menggantikan "Semua": aktif bila tidak ada filter apa pun
-    $("home-item").setAttribute("aria-current", String(!filtering()));
     const all = Object.entries(D.TYPES).filter(([k]) => countByType[k]).map(([k, t]) => [k, t, countByType[k]]);
     $("chips").innerHTML = all.map(([k, t, n]) =>
       `<li><button type="button" class="chip" data-type="${k}" aria-current="${state.type === k}">
@@ -335,10 +376,16 @@
     render();
     closeDrawer($("jelajahi")); // fokus & gulir ke daftar hasil
   });
-  // Beranda: hapus semua filter dan pencarian, lalu kembali ke atas halaman
-  $("home-item").addEventListener("click", () => {
-    clearAll(); render(); closeDrawer(); window.scrollTo({ top: 0 });
-  });
+  // Nama merek pusatku.com (header, menu ≡, footer) = Beranda:
+  // hapus semua filter dan pencarian, tutup jendela yang terbuka, lalu kembali ke atas tanpa memuat ulang halaman
+  document.querySelectorAll("[data-home]").forEach((el) => el.addEventListener("click", (e) => {
+    if (!D) return; // data belum siap: biarkan tautan memuat ulang halaman seperti biasa
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return; // buka di tab baru tetap bisa
+    e.preventDefault();
+    clearAll(); render();
+    for (const id of ["drawer", "detail", "auth"]) if ($(id).open) $(id).close();
+    window.scrollTo({ top: 0 });
+  }));
   $("menu-btn").addEventListener("click", () => { if (D) openDrawer(); });
   $("drawer-close").addEventListener("click", () => closeDrawer());
   // Escape ditangani <dialog> secara bawaan; semua cara menutup berakhir di sini
@@ -389,94 +436,52 @@
     }
   });
 
-  /* ---------- Masuk / Daftar: tampilan saja, belum tersambung ke backend ----------
-     Saat backend siap (rencana: Supabase Auth + Google OAuth), ganti isi authNotReady()
-     dengan pemanggilan layanan auth, lalu hapus #auth-notice. */
-  const AUTH_TEXT = {
-    masuk: { title: "Masuk ke pusatku", google: "Masuk dengan Google" },
-    daftar: { title: "Buat akun pusatku", google: "Daftar dengan Google" },
-  };
-  function setAuthTab(name, focus = false) {
-    ["masuk", "daftar"].forEach((n) => {
-      const on = n === name;
-      $("tab-" + n).setAttribute("aria-selected", String(on));
-      $("tab-" + n).tabIndex = on ? 0 : -1;
-      $("panel-" + n).hidden = !on;
-    });
-    $("auth-title").textContent = AUTH_TEXT[name].title;
-    $("google-label").textContent = AUTH_TEXT[name].google;
-    $("auth-status").textContent = "";
-    if (focus) $("tab-" + name).focus();
-  }
+  /* ---------- Masuk: tampilan saja, belum tersambung ke backend ----------
+     Hanya Google. Akun Google yang belum terdaftar otomatis menjadi akun baru
+     (rencana: Supabase Auth, signInWithOAuth({ provider: "google" })).
+     Saat backend siap, ganti isi authNotReady() dengan pemanggilan itu, lalu hapus #auth-notice. */
+  /* Dua jenis akun: "user" (pengguna biasa, bawaan) dan "partner" (mitra).
+     Nanti di backend: simpan peran ini di profil pengguna setelah masuk dengan Google. */
   let authOpener = null;
-  function openAuth(tab = "masuk", opener = null) {
+  let authMode = "user";
+  function setAuthMode(mode) {
+    authMode = mode;
+    const p = D?.site.partnerSignup || {};
+    const isPartner = mode === "partner";
+    $("auth-title").textContent = isPartner ? (p.title || "Daftar sebagai mitra") : "Masuk ke pusatku.com";
+    $("auth-sub").textContent = isPartner
+      ? (p.sub || "")
+      : "Belum punya akun? Akun dibuat otomatis saat Anda pertama kali masuk.";
+    $("auth-points").innerHTML = isPartner ? (p.points || []).map((t) => `<li>${icon("check")}<span>${esc(t)}</span></li>`).join("") : "";
+    $("auth-points").hidden = !isPartner || !(p.points || []).length;
+    $("auth-switch-text").textContent = isPartner ? "Hanya ingin berbelanja?" : "Punya produk dan ingin dijual di pusatku.com?";
+    $("auth-switch").textContent = isPartner ? "Masuk sebagai pengguna biasa" : "Daftar sebagai mitra";
+    $("auth-status").textContent = "";
+  }
+  function openAuth(opener = null, mode = "user") {
     authOpener = opener;
-    setAuthTab(tab);
+    setAuthMode(mode);
     $("auth").showModal();
-    $("tab-" + tab).focus();
   }
-  function authNotReady(what) {
-    $("auth-status").textContent = `${what} belum aktif karena layanan akun sedang disiapkan. Data yang Anda ketik tidak dikirim atau disimpan.`;
-  }
-  function fieldError(input, msg) {
-    const err = $(input.id + "-err");
-    input.setAttribute("aria-invalid", msg ? "true" : "false");
-    err.textContent = msg || "";
-    err.hidden = !msg;
-    return !msg;
-  }
-  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-  function validate(form) {
-    const checks = [];
-    form.querySelectorAll("input").forEach((el) => {
-      let msg = "";
-      if (el.type === "checkbox") msg = el.checked ? "" : "Centang dulu persetujuan ini untuk membuat akun.";
-      else if (!el.value.trim()) msg = el.name === "name" ? "Isi nama lengkap Anda." : el.type === "email" ? "Isi alamat email Anda." : "Isi kata sandi Anda.";
-      else if (el.type === "email" && !EMAIL_RE.test(el.value.trim())) msg = "Format email belum benar, contoh: nama@email.com.";
-      else if (el.name === "password" && el.value.length < 8) msg = "Kata sandi minimal 8 karakter.";
-      checks.push([el, fieldError(el, msg)]);
-    });
-    const firstBad = checks.find(([, ok]) => !ok);
-    if (firstBad) firstBad[0].focus();
-    return !firstBad;
+  function authNotReady() {
+    $("auth-status").textContent = authMode === "partner"
+      ? "Pendaftaran mitra belum aktif karena layanan akun sedang disiapkan."
+      : "Masuk dengan Google belum aktif karena layanan akun sedang disiapkan.";
   }
 
-  $("login-btn").addEventListener("click", (e) => openAuth("masuk", e.currentTarget));
-  $("drawer-login").addEventListener("click", () => { closeDrawer(); openAuth("masuk", $("menu-btn")); });
+  $("login-btn").addEventListener("click", (e) => openAuth(e.currentTarget, "user"));
+  $("partner-cta").addEventListener("click", (e) => openAuth(e.currentTarget, "partner"));
+  $("auth-switch").addEventListener("click", () => {
+    setAuthMode(authMode === "partner" ? "user" : "partner");
+    $("auth").scrollTop = 0; // fokus tetap di tombol pindah mode (teksnya ikut berganti)
+  });
   $("auth-close").addEventListener("click", () => $("auth").close());
   $("auth").addEventListener("click", (e) => { if (e.target === $("auth")) $("auth").close(); });
   $("auth").addEventListener("close", () => {
-    // Kosongkan kata sandi setiap kali jendela ditutup
-    $("auth").querySelectorAll('input[type="password"]').forEach((i) => { i.value = ""; });
     if (authOpener?.isConnected) authOpener.focus({ preventScroll: true });
     authOpener = null;
   });
-  ["masuk", "daftar"].forEach((n) => $("tab-" + n).addEventListener("click", () => setAuthTab(n)));
-  // Tab dengan panah kiri/kanan (pola tablist ARIA)
-  document.querySelector(".tabs").addEventListener("keydown", (e) => {
-    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight" && e.key !== "Home" && e.key !== "End") return;
-    e.preventDefault();
-    const cur = $("tab-masuk").getAttribute("aria-selected") === "true" ? "masuk" : "daftar";
-    setAuthTab(e.key === "Home" ? "masuk" : e.key === "End" ? "daftar" : cur === "masuk" ? "daftar" : "masuk", true);
-  });
-  $("google-btn").addEventListener("click", () => authNotReady($("google-label").textContent));
-  document.querySelectorAll("[data-auth-soon]").forEach((b) => b.addEventListener("click", () => authNotReady("Atur ulang kata sandi")));
-  document.querySelectorAll(".pw-toggle").forEach((b) => b.addEventListener("click", () => {
-    const input = $(b.getAttribute("aria-controls"));
-    const show = input.type === "password";
-    input.type = show ? "text" : "password";
-    b.setAttribute("aria-pressed", String(show));
-    b.textContent = show ? "Sembunyikan" : "Tampilkan";
-  }));
-  ["masuk", "daftar"].forEach((n) => {
-    const form = $("panel-" + n);
-    form.addEventListener("submit", (e) => {
-      e.preventDefault(); // tidak ada yang dikirim: backend belum ada
-      if (validate(form)) authNotReady(n === "masuk" ? "Masuk" : "Pendaftaran");
-    });
-    // Hapus pesan salah begitu kolom diperbaiki
-    form.addEventListener("input", (e) => { if (e.target.getAttribute("aria-invalid") === "true") fieldError(e.target, ""); });
-  });
+  $("google-btn").addEventListener("click", authNotReady);
 
   async function init() {
     showState("loading");
@@ -492,7 +497,8 @@
       .reduce((acc, it) => ((acc[it.type] = (acc[it.type] || 0) + 1), acc), {});
     moduleByType = Object.fromEntries(D.MODULES.map((m) => [m.type, m]));
     haystack = new Map(D.ITEMS.map((it) =>
-      [it.id, norm([it.title, it.summary, it.owner, D.TYPES[it.type]?.label, ...(it.tags || [])].join(" "))]));
+      [it.id, norm([it.title, it.summary, it.owner, D.TYPES[it.type]?.label, ...(it.tags || []),
+        ...(it.platforms || []).flatMap((p) => [p.os, PLATFORMS[p.os]?.label, PLATFORMS[p.os]?.sub])].filter(Boolean).join(" "))]));
     renderStatic();
     // Baca ?item= sebelum render(), karena render() menulis ulang URL
     const item = new URLSearchParams(location.search).get("item");

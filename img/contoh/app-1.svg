@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img" aria-label="Contoh gambar aplikasi ponsel">
+<rect width="800" height="600" fill="#E6ECF3"/>
+<!-- Ponsel dengan kisi ikon aplikasi -->
+<rect x="310" y="90" width="180" height="380" rx="30" fill="#153E75"/>
+<rect x="322" y="112" width="156" height="336" rx="16" fill="#FFFFFF"/>
+<g fill="#D3DDEA">
+<rect x="342" y="140" width="34" height="34" rx="9"/><rect x="383" y="140" width="34" height="34" rx="9"/><rect x="424" y="140" width="34" height="34" rx="9"/>
+<rect x="342" y="190" width="34" height="34" rx="9"/><rect x="424" y="190" width="34" height="34" rx="9"/>
+<rect x="342" y="240" width="34" height="34" rx="9"/><rect x="383" y="240" width="34" height="34" rx="9"/><rect x="424" y="240" width="34" height="34" rx="9"/>
+</g>
+<rect x="383" y="190" width="34" height="34" rx="9" fill="#153E75"/>
+<circle cx="400" cy="207" r="5" fill="#8CB4EC"/>
+<rect x="342" y="300" width="116" height="10" rx="5" fill="#C9D3DF"/>
+<rect x="342" y="320" width="80" height="10" rx="5" fill="#C9D3DF"/>
+<rect x="372" y="430" width="56" height="6" rx="3" fill="#C9D3DF"/>
+<rect x="300" y="492" width="200" height="12" rx="6" fill="#C9D3DF"/>
+<g font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif">
+<rect x="24" y="24" width="96" height="32" rx="6" fill="#FFFFFF" stroke="#C9D3DF"/>
+<text x="72" y="45" text-anchor="middle" font-size="15" fill="#4A5563">Contoh</text>
+</g>
+</svg>

@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>pusatku: katalog produk, jasa, dan rekomendasi</title>
-  <meta name="description" content="pusatku: produk digital, barang fisik, jasa, convert mata uang, rekomendasi, dan portofolio dalam satu katalog yang bisa dicari.">
+  <title>pusatku.com: katalog produk, jasa, dan rekomendasi</title>
+  <meta name="description" content="pusatku.com: produk digital, barang fisik, jasa, convert mata uang, rekomendasi, dan portofolio dalam satu katalog yang bisa dicari.">
   <link rel="stylesheet" href="styles.css">
   <!-- Pasang tema sebelum halaman tampil supaya tidak berkedip: pilihan tersimpan, kalau belum ada ikut perangkat -->
   <script>
@@ -28,7 +28,7 @@
       <button class="icon-btn" type="button" id="menu-btn" aria-controls="drawer" aria-expanded="false" aria-label="Buka menu kategori">
         <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
       </button>
-      <a class="logo" href="./">pusat<span>ku</span></a>
+      <a class="logo" href="./" data-home aria-label="pusatku.com, beranda">pusat<span>ku</span><span class="logo__tld">.com</span></a>
       <button class="btn btn--ghost" type="button" id="login-btn">Masuk</button>
       <a class="btn btn--accent" id="contact-btn" href="#" hidden></a>
     </div>
@@ -37,7 +37,7 @@
   <main>
     <section class="hero">
       <div class="wrap">
-        <h1 class="hero__title"><label for="q">Cari di katalog pusatku</label></h1>
+        <h1 class="hero__title"><label for="q">Cari di katalog pusatku.com</label></h1>
         <p class="hero__hint">Ketik apa yang Anda cari, hasilnya muncul langsung. Kategori ada di menu ≡.</p>
         <div class="finder">
           <form class="search" role="search" id="search-form">
@@ -59,9 +59,18 @@
     <!-- Blok rebranding: teksnya diatur di site.rebrand (data.js) -->
     <section class="wrap block" id="rebrand" aria-labelledby="rebrand-title" hidden>
       <div class="rebrand">
-        <h2 class="rebrand__title" id="rebrand-title"></h2>
-        <p class="rebrand__text" id="rebrand-text"></p>
-        <p class="rebrand__note" id="rebrand-note"></p>
+        <div class="rebrand__main">
+          <h2 class="rebrand__title" id="rebrand-title"></h2>
+          <p class="rebrand__lead" id="rebrand-lead"></p>
+          <p class="rebrand__text" id="rebrand-text"></p>
+        </div>
+        <!-- Lambang pusatku: huruf p dengan titik pusat (hiasan, sama dengan logo) -->
+        <svg class="rebrand__mark" aria-hidden="true" viewBox="0 0 64 64" width="220" height="220">
+          <rect x="14" y="14" width="8" height="40" rx="4" fill="currentColor"/>
+          <circle cx="33" cy="27" r="11" fill="none" stroke="currentColor" stroke-width="8"/>
+          <circle class="rebrand__dot" cx="33" cy="27" r="3.5"/>
+        </svg>
+        <ul class="rebrand__points" id="rebrand-points"></ul>
       </div>
     </section>
 
@@ -109,15 +118,21 @@
   <footer class="footer">
     <div class="wrap footer__inner">
       <div class="footer__about">
-        <a class="logo" href="./">pusat<span>ku</span></a>
+        <a class="logo" href="./" data-home aria-label="pusatku.com, beranda">pusat<span>ku</span><span class="logo__tld">.com</span></a>
         <p class="footer__owner">Dikelola oleh <strong id="owner-foot"></strong></p>
         <p class="muted small" id="intro"></p>
         <dl class="legal" id="legal"></dl>
       </div>
-      <nav class="footer__nav" id="footnav" aria-label="Tautan footer"></nav>
+      <div class="footer__side">
+        <nav class="footer__nav" id="footnav" aria-label="Tautan footer"></nav>
+        <div class="footer__partner">
+          <p class="footer__partner-title">Punya produk untuk dijual?</p>
+          <button class="btn btn--on-dark" type="button" id="partner-cta">Daftar sebagai mitra</button>
+        </div>
+      </div>
     </div>
     <div class="wrap footer__note">
-      <p class="muted small">Tautan berlabel Affiliate memberi saya komisi kecil, tanpa biaya tambahan untuk Anda.</p>
+      <p class="muted small">Sebagian produk mitra berlabel Affiliate: pembelian dilakukan di situs mitra, dan pusatku.com mendapat komisi kecil tanpa biaya tambahan untuk Anda.</p>
     </div>
   </footer>
 
@@ -136,70 +151,28 @@
       <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
     </button>
     <div class="auth__body">
-      <h2 class="auth__title" id="auth-title">Masuk ke pusatku</h2>
-      <p class="auth__notice" id="auth-notice" role="note"><strong>Segera hadir.</strong> Masuk dan daftar belum aktif. Ini pratinjau tampilan, dan data yang diketik tidak dikirim ke mana pun.</p>
-
-      <div class="tabs" role="tablist" aria-label="Pilih masuk atau daftar">
-        <button class="tab" type="button" role="tab" id="tab-masuk" aria-controls="panel-masuk" aria-selected="true">Masuk</button>
-        <button class="tab" type="button" role="tab" id="tab-daftar" aria-controls="panel-daftar" aria-selected="false" tabindex="-1">Daftar</button>
+      <!-- Dua jenis akun: pengguna biasa (bawaan) dan mitra. Teks mode mitra diatur di site.partnerSignup (data.js) -->
+      <div>
+        <h2 class="auth__title" id="auth-title">Masuk ke pusatku.com</h2>
+        <p class="auth__sub" id="auth-sub">Belum punya akun? Akun dibuat otomatis saat Anda pertama kali masuk.</p>
       </div>
+      <p class="auth__notice" id="auth-notice" role="note"><strong>Segera hadir.</strong> Fitur masuk belum aktif. Ini pratinjau tampilan.</p>
+      <ul class="auth__points" id="auth-points" hidden></ul>
 
       <button class="btn btn--google btn--wide" type="button" id="google-btn">
         <svg aria-hidden="true" viewBox="0 0 48 48" width="20" height="20"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.2l7.9 6.2C12.5 13.7 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 2.9-2.2 5.4-4.7 7.1l7.6 5.9c4.4-4.1 6.9-10.1 6.9-17.5z"/><path fill="#FBBC05" d="M10.6 28.6A14.5 14.5 0 019.5 24c0-1.6.3-3.2.8-4.6l-7.9-6.2A24 24 0 000 24c0 3.9.9 7.5 2.6 10.8l8-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.2 0-11.5-4.2-13.4-9.9l-8 6.2C6.5 42.6 14.6 48 24 48z"/></svg>
-        <span id="google-label">Masuk dengan Google</span>
+        <span>Lanjutkan dengan Google</span>
       </button>
-      <div class="auth__or"><span>atau dengan email</span></div>
 
-      <form class="auth__form" id="panel-masuk" role="tabpanel" aria-labelledby="tab-masuk" novalidate>
-        <div class="field">
-          <label for="m-email">Email</label>
-          <input id="m-email" name="email" type="email" autocomplete="email" inputmode="email" required aria-describedby="m-email-err">
-          <p class="field__err" id="m-email-err" hidden></p>
-        </div>
-        <div class="field">
-          <div class="field__row">
-            <label for="m-pass">Kata sandi</label>
-            <button class="link-btn link-btn--sm" type="button" data-auth-soon>Lupa kata sandi?</button>
-          </div>
-          <div class="field__pw">
-            <input id="m-pass" name="password" type="password" autocomplete="current-password" required minlength="8" aria-describedby="m-pass-err">
-            <button class="pw-toggle" type="button" aria-controls="m-pass" aria-pressed="false">Tampilkan</button>
-          </div>
-          <p class="field__err" id="m-pass-err" hidden></p>
-        </div>
-        <button class="btn btn--primary btn--wide" type="submit">Masuk</button>
-      </form>
-
-      <form class="auth__form" id="panel-daftar" role="tabpanel" aria-labelledby="tab-daftar" novalidate hidden>
-        <div class="field">
-          <label for="d-name">Nama lengkap</label>
-          <input id="d-name" name="name" type="text" autocomplete="name" required aria-describedby="d-name-err">
-          <p class="field__err" id="d-name-err" hidden></p>
-        </div>
-        <div class="field">
-          <label for="d-email">Email</label>
-          <input id="d-email" name="email" type="email" autocomplete="email" inputmode="email" required aria-describedby="d-email-err">
-          <p class="field__err" id="d-email-err" hidden></p>
-        </div>
-        <div class="field">
-          <label for="d-pass">Kata sandi</label>
-          <div class="field__pw">
-            <input id="d-pass" name="password" type="password" autocomplete="new-password" required minlength="8" aria-describedby="d-pass-hint d-pass-err">
-            <button class="pw-toggle" type="button" aria-controls="d-pass" aria-pressed="false">Tampilkan</button>
-          </div>
-          <p class="field__hint" id="d-pass-hint">Minimal 8 karakter.</p>
-          <p class="field__err" id="d-pass-err" hidden></p>
-        </div>
-        <div class="field field--check">
-          <input id="d-agree" name="agree" type="checkbox" required aria-describedby="d-agree-err">
-          <!-- TODO: tautkan ke halaman Syarat & Ketentuan dan Kebijakan Privasi setelah halamannya dibuat -->
-          <label for="d-agree">Saya menyetujui Syarat &amp; Ketentuan dan Kebijakan Privasi pusatku.</label>
-          <p class="field__err" id="d-agree-err" hidden></p>
-        </div>
-        <button class="btn btn--primary btn--wide" type="submit">Buat akun</button>
-      </form>
+      <!-- TODO: tautkan ke halaman Syarat & Ketentuan dan Kebijakan Privasi setelah halamannya dibuat -->
+      <p class="auth__terms">Dengan melanjutkan, Anda menyetujui Syarat &amp; Ketentuan dan Kebijakan Privasi pusatku.com.</p>
 
       <p class="auth__status" id="auth-status" role="status" aria-live="polite"></p>
+
+      <p class="auth__switch">
+        <span id="auth-switch-text">Punya produk dan ingin dijual di pusatku.com?</span>
+        <button class="link-btn" type="button" id="auth-switch">Daftar sebagai mitra</button>
+      </p>
     </div>
   </dialog>
 
@@ -207,23 +180,13 @@
   <dialog class="drawer" id="drawer" aria-labelledby="drawer-title">
     <div class="drawer__head">
       <div>
-        <p class="drawer__title" id="drawer-title">pusat<span>ku</span></p>
-        <p class="drawer__sub">Katalog <span id="owner-drawer"></span></p>
-      </div>
+        <!-- Mengeklik nama merek = kembali ke beranda (hapus filter, gulir ke atas) -->
+        <button class="drawer__title" type="button" id="drawer-title" data-home aria-label="pusatku.com, kembali ke beranda">pusat<span>ku</span><span class="logo__tld">.com</span></button>      </div>
       <button class="icon-btn" type="button" id="drawer-close" aria-label="Tutup menu">
         <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
       </button>
     </div>
-    <div class="drawer__group">
-      <button class="drawer__item" type="button" id="drawer-login">
-        <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20a7.5 7.5 0 0115 0"/></svg>
-        <span>Masuk atau daftar</span>
-      </button>
-      <button class="chip" type="button" id="home-item" aria-current="true">
-        <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h4.5v-5h3v5H18V9.5"/></svg>
-        <span>Beranda</span>
-      </button>
-    </div>
+    <!-- Nanti setelah login aktif: kartu akun (nama, Pesanan saya, Keluar) di sini. Tombol Masuk ada di header. -->
     <nav class="drawer__group" id="page-group" aria-labelledby="drawer-page">
       <p class="drawer__label" id="drawer-page">Pintasan</p>
       <ul class="drawer__list" id="page-links"></ul>

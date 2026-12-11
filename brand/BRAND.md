@@ -1,4 +1,4 @@
-# Panduan merek pusatku
+# Panduan merek pusatku.com
 
 > **Status: draf usulan.** Semua di sini usulan yang perlu disetujui pemilik, termasuk logo (R-23).
 > Bagian bertanda `[ISI]` menunggu keputusan atau data dari pemilik.
@@ -9,7 +9,8 @@
 
 | | |
 |---|---|
-| **Nama** | pusatku (selalu huruf kecil, satu kata) |
+| **Nama** | **pusatku.com**: selalu huruf kecil, satu kata, dan selalu dengan ".com". Nama merek sekaligus alamat situs, jadi pengunjung langsung tahu ke mana harus mengetik. |
+| **Pengelola** | Ditulis "Dikelola oleh pusatku.com". Nama pribadi pemilik tidak ditampilkan. |
 | **Arti** | *pusat* + *-ku*: "pusat milikku". Satu tempat yang dikelola satu orang, berisi semua yang ia jual, kerjakan, dan rekomendasikan. |
 | **Untuk siapa** | Pengunjung yang datang mencari satu hal tertentu (produk digital, barang, jasa, convert, rekomendasi) dan ingin yakin sebelum membayar. `[ISI: perjelas, misalnya pelaku UMKM, kreator, atau pelanggan lama Anda]` |
 | **Janji merek** | Jelas sebelum membayar. Setiap item punya harga, keterangan, dan tombol yang jujur tentang apa yang terjadi setelah diklik. |
@@ -32,12 +33,12 @@ Huruf **p** kecil yang lingkarannya berisi **satu titik di tengah**. Titik itu a
 |---|---|
 | `logo/pusatku-lambang.svg` | Lambang navy tanpa latar, di atas latar terang |
 | `logo/pusatku-ikon.svg` | Ikon aplikasi dan favicon: lambang putih di kotak navy |
-| `logo/pusatku-wordmark.svg` | Lambang + tulisan "pusatku", di atas latar terang |
+| `logo/pusatku-wordmark.svg` | Lambang + tulisan "pusatku.com", di atas latar terang |
 | `logo/pusatku-wordmark-gelap.svg` | Versi untuk latar gelap |
 
 ### Wordmark
-- Tulisan **pusatku** tebal (700), huruf kecil: **"pusat"** navy dan **"ku"** gelap. Dua warna ini menegaskan arti "pusat milikku".
-- Di latar gelap: "pusat" biru muda `#8CB4EC`, "ku" abu terang `#E3E8EF`.
+- Tulisan **pusatku.com** huruf kecil: **"pusat"** navy tebal, **"ku"** gelap tebal, dan **".com"** navy dengan ketebalan sedang (500). Dua warna pada "pusat" dan "ku" menegaskan arti "pusat milikku", sedangkan ".com" yang sedikit lebih ringan menjaga "pusatku" tetap jadi inti.
+- Di latar gelap: "pusat" dan ".com" biru muda `#8CB4EC`, "ku" abu terang `#E3E8EF`.
 - Teks di berkas SVG memakai font bawaan perangkat. **Sebelum dicetak atau dipakai resmi, minta desainer mengubah teks menjadi outline (kurva)** supaya bentuknya sama di semua perangkat.
 
 ### Aturan pakai
@@ -97,7 +98,7 @@ Semua pasangan teks sudah dicek: kontras minimal 4,5:1 (WCAG AA).
 
 ## 6. Contoh penerapan
 
-- **Situs:** header (wordmark), favicon (ikon), dan panel rebranding "Sekarang bernama pusatku".
+- **Situs:** header (wordmark pusatku.com), favicon (ikon), panel "Kenalkan, pusatku.com", dan footer "Dikelola oleh pusatku.com".
 - **Media sosial:** foto profil memakai `pusatku-ikon.svg`, dan nama akun `@pusatku` `[ISI: cek ketersediaan]`.
 - **Faktur atau struk:** wordmark di kiri atas. Di bawahnya nama pemilik, NIB, dan alamat (sama seperti footer situs).
 - **Kemasan produk fisik:** lambang navy di stiker putih. Hindari stiker berwarna-warni.

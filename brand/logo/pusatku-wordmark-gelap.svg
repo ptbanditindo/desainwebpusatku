@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 248 64" width="248" height="64" role="img" aria-label="pusatku">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 312 64" width="312" height="64" role="img" aria-label="pusatku.com">
   <rect x="10" y="14" width="8" height="40" rx="4" fill="#8CB4EC"/>
   <circle cx="29" cy="27" r="11" fill="none" stroke="#8CB4EC" stroke-width="8"/>
   <circle cx="29" cy="27" r="3.5" fill="#8CB4EC"/>
   <!-- Teks memakai font bawaan perangkat. Ubah ke outline sebelum dicetak. -->
-  <text x="58" y="44" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="38" font-weight="700"><tspan fill="#8CB4EC">pusat</tspan><tspan fill="#E3E8EF">ku</tspan></text>
+  <text x="58" y="44" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="38" font-weight="700"><tspan fill="#8CB4EC">pusat</tspan><tspan fill="#E3E8EF">ku</tspan><tspan fill="#8CB4EC" font-weight="500">.com</tspan></text>
 </svg>
