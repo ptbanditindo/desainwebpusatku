@@ -22,19 +22,19 @@ window.PUSATKU = {
     rebrand: {
       title: "Kenalkan, pusatku.com",
       lead: "Belanja produk digital, pasang iklan, dan bertransaksi aman, dari satu tempat.",
-      text: "Produk digital, aplikasi, jasa, convert mata uang, dan rekomendasi affiliate dari pusatku.com, produk dari toko-toko mitra, serta iklan mobil, motor, tanah, kos, dan kontrakan dari pengguna. Untuk transaksi antarpengguna, ada Rekening Bersama.",
+      text: "Produk digital, aplikasi, jasa, convert mata uang, dan rekomendasi affiliate dari pusatku.com, produk dari toko-toko mitra, serta iklan mobil, motor, tanah, kos, dan kontrakan dari pengguna. Sepakat jual beli dengan orang di luar pusatku.com? Pakai Rekening Bersama otomatis.",
       points: [
         { icon: "eye", text: "Harga dan keterangan lengkap terlihat sebelum Anda membayar" },
         { icon: "store", text: "Setiap produk menunjukkan penjualnya: pusatku.com atau toko mitra" },
         { icon: "link", text: "Tautan affiliate selalu diberi label dan keterangan komisi" },
-        { icon: "shield", text: "Rekening Bersama: dana ditahan pusatku.com sampai barang atau pesanan Anda terima" },
+        { icon: "shield", text: "Rekening Bersama otomatis untuk transaksi di luar pusatku.com: dana ditahan sampai barang Anda terima" },
       ],
     },
     // Escrow (rekening bersama) untuk produk toko mitra, seperti di marketplace.
     // Tampil sebagai kotak "Pembayaran aman" di jendela detail produk mitra (bukan affiliate).
     // Pastikan alur ini benar-benar berjalan (lewat payment gateway berizin) sebelum situs dibuka.
-    // Rekening Bersama sebagai layanan pihak ketiga (menu ≡ → Rekening Bersama, ?hal=rekber):
-    // dua pengguna yang bertransaksi (akun game, barang, kendaraan, dll.) memakai pusatku.com sebagai penahan dana.
+    // Rekening Bersama otomatis (menu ≡ → Rekening Bersama, ?hal=rekber): untuk dua orang yang sudah sepakat
+    // bertransaksi DI LUAR pusatku.com (media sosial, forum, grup jual beli). Tidak dipakai untuk iklan Marketplace.
     // Iklan Marketplace dikenakan biaya per hari selama tayang. feePerDay: angka rupiah, atau null selama belum ditentukan.
     marketplace: {
       feePerDay: null,
@@ -109,14 +109,13 @@ window.PUSATKU = {
     // splitBySeller: di menu ≡, kategori ini punya subkategori "… pusatku.com" dan "… mitra".
     // Item mitra cukup diberi store: "id-toko".
     portfolio: { label: "Portofolio",     icon: "briefcase", actionLabel: "Baca studi kasus",   external: false, splitBySeller: true },
-    // Marketplace: iklan baris dari pengguna. Tidak dibeli lewat keranjang: pembeli chat dengan pengiklan.
-    // meetOnly: kendaraan dan properti WAJIB bertemu langsung dengan penjual, tidak lewat Rekening Bersama.
-    // Subkategori lain (fashion, elektronik, dll.) boleh dibayar lewat Rekening Bersama.
+    // Marketplace: iklan baris dari pengguna. pusatku.com hanya mempertemukan: pembeli chat dengan pengiklan,
+    // lalu bertransaksi langsung saat bertemu. Uang tidak lewat pusatku.com (bukan lewat keranjang atau Rekening Bersama).
     // Per item isi owner (nama pengiklan), location, attrs [[label, nilai]], priceUnit (mis. "/bulan"), negotiable.
     classified: { label: "Marketplace",   icon: "megaphone", actionLabel: "Chat pengiklan",     external: false, classified: true,
-                 subs: [{ id: "mobil", label: "Mobil", meetOnly: true }, { id: "motor", label: "Motor", meetOnly: true },
-                        { id: "tanah", label: "Tanah", meetOnly: true }, { id: "rumah", label: "Rumah", meetOnly: true },
-                        { id: "kos", label: "Kos", meetOnly: true }, { id: "kontrakan", label: "Kontrakan", meetOnly: true },
+                 subs: [{ id: "mobil", label: "Mobil" }, { id: "motor", label: "Motor" },
+                        { id: "tanah", label: "Tanah" }, { id: "rumah", label: "Rumah" },
+                        { id: "kos", label: "Kos" }, { id: "kontrakan", label: "Kontrakan" },
                         { id: "fashion", label: "Fashion (baju, sepatu, tas)" }, { id: "elektronik", label: "Elektronik & gadget" },
                         { id: "lainnya", label: "Lainnya" }] },
   },
@@ -208,7 +207,7 @@ window.PUSATKU = {
     { id: "iklan-sepatu", sub: "fashion", type: "classified", image: "img/contoh/iklan-sepatu.svg", owner: "[Nama pengiklan]", location: "[Kota, kecamatan]",
       title: "[Contoh: merek dan ukuran sepatu]", summary: "[Kondisi, mis. baru atau bekas pakai 2 kali]", price: 350000, negotiable: true,
       attrs: [["Ukuran", "[mis. 42]"], ["Kondisi", "[Baru / Bekas]"], ["Kelengkapan", "[Dus, nota]"]],
-      description: "[Ceritakan kondisi, ukuran, dan kelengkapan. Bisa dibayar lewat Rekening Bersama dan dikirim, atau bertemu langsung.]", tags: ["sepatu", "fashion"] },
+      description: "[Ceritakan kondisi, ukuran, dan kelengkapan, serta tempat bertemu yang Anda usulkan.]", tags: ["sepatu", "fashion"] },
     { id: "iklan-kontrakan", sub: "kontrakan", type: "classified", image: "img/contoh/iklan-kos.svg", owner: "[Nama pemilik]", location: "[Kota, kecamatan]",
       title: "[Contoh: rumah kontrakan, jumlah kamar]", summary: "[Luas, jumlah kamar, dan lingkungan]", price: 15000000, priceUnit: "/tahun",
       attrs: [["Kamar tidur", "[Jumlah]"], ["Kamar mandi", "[Jumlah]"], ["Minimal sewa", "[mis. 1 tahun]"]],

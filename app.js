@@ -83,9 +83,9 @@
   }
 
   /* ---------- Marketplace: aksi di detail iklan ----------
-     Kendaraan & properti (sub meetOnly): wajib bertemu langsung, tanpa Rekening Bersama.
-     Barang lain (fashion, elektronik, dll.): boleh bertemu langsung atau lewat Rekening Bersama. */
-  const isMeetOnly = (it) => !!D.TYPES[it.type]?.subs?.find((x) => x.id === it.sub)?.meetOnly;
+     Marketplace hanya mempertemukan pembeli dan penjual: uang tidak lewat pusatku.com.
+     Transaksi dilakukan langsung saat bertemu. Rekening Bersama adalah layanan terpisah
+     untuk pengguna yang bertemu di luar pusatku.com. */
   const segitigaHTML = () => `<div class="warn" role="note">
       <p class="warn__title">${icon("shield")}<span>Waspada penipuan segitiga</span></p>
       <p>Penipu berpura-pura menjadi penjual kepada Anda, dan menjadi pembeli kepada pemilik asli barang. Anda diminta mentransfer ke rekening pemilik asli, lalu barangnya diambil penipu.</p>
@@ -96,30 +96,21 @@
       </ul>
     </div>`;
   function classifiedActionsHTML(it) {
-    const chat = `<button class="btn btn--primary" type="button" data-chat="${esc(it.id)}">${icon("chat")}<span>Chat ${esc(chatPartner(it))}</span></button>`;
-    if (isMeetOnly(it)) return `
-      <div class="buy-row">${chat}</div>
-      <div class="tips">
-        <p class="tips__title">Wajib bertemu langsung dengan penjual</p>
-        <p>Transaksi kendaraan dan properti di pusatku.com dilakukan dengan bertemu langsung. Rekening Bersama tidak melayani kategori ini.</p>
-        <ul>
-          <li>Lihat dan periksa ${it.sub === "mobil" || it.sub === "motor" ? "kendaraan" : "lokasinya"} langsung, bersama orang yang Anda percaya.</li>
-          <li>Cocokkan nama di ${it.sub === "mobil" || it.sub === "motor" ? "BPKB dan STNK" : "sertifikat atau surat kepemilikan"} dengan KTP penjual.</li>
-          <li>Bayar langsung ke pemilik saat bertemu, setelah dokumen diperiksa. Jangan transfer uang muka sebelum bertemu.</li>
-          <li>Bertemu di tempat ramai atau di lokasi barang, pada siang hari.</li>
-        </ul>
-      </div>
-      ${segitigaHTML()}`;
+    const vehicle = it.sub === "mobil" || it.sub === "motor";
+    const property = ["tanah", "rumah", "kos", "kontrakan"].includes(it.sub);
+    const check = vehicle ? "Cocokkan nama di BPKB dan STNK dengan KTP penjual, dan periksa nomor rangka serta mesinnya."
+      : property ? "Cocokkan nama di sertifikat atau surat kepemilikan dengan KTP penjual atau pemilik."
+      : "Periksa kondisi dan kelengkapan barang sebelum membayar.";
     return `
-      <div class="buy-row">${chat}
-        <a class="btn btn--outline" href="?hal=rekber&amp;item=${esc(it.id)}">${icon("shield")}<span>Bayar lewat rekening bersama</span></a>
-      </div>
+      <div class="buy-row"><button class="btn btn--primary" type="button" data-chat="${esc(it.id)}">${icon("chat")}<span>Chat ${esc(chatPartner(it))}</span></button></div>
       <div class="tips">
-        <p class="tips__title">Pastikan bertemu penjual atau pakai Rekening Bersama</p>
+        <p class="tips__title">Transaksi langsung dengan penjual</p>
+        <p>pusatku.com hanya menayangkan iklan ini. Pembayaran dilakukan langsung antara Anda dan penjual saat bertemu, bukan lewat pusatku.com.</p>
         <ul>
-          <li>Bertemu langsung: periksa barangnya dulu, baru bayar.</li>
-          <li>Tidak bisa bertemu: bayar lewat Rekening Bersama pusatku.com. Dana ditahan sampai Anda menerima barangnya.</li>
-          <li>Jangan transfer ke rekening pribadi penjual sebelum barang diterima.</li>
+          <li>Bertemu langsung dan lihat ${vehicle ? "kendaraannya" : property ? "lokasinya" : "barangnya"} sendiri, bersama orang yang Anda percaya.</li>
+          <li>${check}</li>
+          <li>Bayar setelah semuanya diperiksa. Jangan transfer uang muka sebelum bertemu.</li>
+          <li>Bertemu di tempat ramai atau di lokasi barang, pada siang hari.</li>
         </ul>
       </div>
       ${segitigaHTML()}`;
@@ -1229,19 +1220,11 @@
             <p class="field__hint">Biaya iklan ${esc(adFeeDay())} per hari, dibayar sebelum iklan ditinjau.</p></div>
           <dl class="sum"><div class="sum__total"><dt>Biaya iklan</dt><dd id="ad-fee">${esc(adFee(durations[1] ?? durations[0]))}</dd></div></dl>
           <div class="field"><label for="ad-img">Foto</label><input id="ad-img" name="image" type="file" accept="image/*" multiple><p class="field__hint">Di versi desain foto tidak diunggah ke server.</p></div>
-          <p class="field__hint" id="ad-meet-note"></p>
+          <p class="field__hint">Pembeli menghubungi Anda lewat chat, lalu bertransaksi langsung saat bertemu. Pembayaran tidak lewat pusatku.com.</p>
           <button class="btn btn--primary btn--wide" type="submit">Lanjut ke pembayaran</button>
           <p class="summary__note">Dengan memasang iklan, Anda menyetujui aturan iklan di <a href="syarat.html#iklan">Syarat &amp; Ketentuan</a>.</p>
         </form>
       </div>`;
-    adMeetNote();
-  }
-  // Kategori kendaraan & properti: beri tahu pengiklan bahwa pembeli wajib bertemu langsung
-  function adMeetNote() {
-    const sub = D.TYPES.classified?.subs?.find((x) => x.id === $("ad-sub")?.value);
-    if ($("ad-meet-note")) $("ad-meet-note").textContent = sub?.meetOnly
-      ? "Kategori ini wajib bertemu langsung dengan pembeli. Iklan tidak bisa dibayar lewat Rekening Bersama."
-      : "Pembeli bisa bertemu langsung atau membayar lewat Rekening Bersama.";
   }
   function submitAd(f) {
     const v = (n) => (f.elements[n]?.value || "").trim();
@@ -1271,25 +1254,20 @@
     if (p.get("id")) return renderRekberDetail(p.get("id"));
     document.title = "Rekening Bersama · pusatku.com";
     const rb = D.site.rekber || {};
-    const adAny = D.ITEMS.find((i) => i.id === p.get("item") && isClassified(i));
-    // Kendaraan & properti tidak dilayani Rekening Bersama: jangan isi formulir, beri penjelasan
-    const blocked = adAny && isMeetOnly(adAny);
-    const ad = blocked ? null : adAny;
-    const kindFromAd = ad && ({ fashion: "Fashion (baju, sepatu, tas)", elektronik: "Elektronik & gadget" }[ad.sub] || "Barang lain");
     // Versi desain: "milik saya" = dibuat dari peran ini. Nanti server mencocokkan akun pembuat dan akun yang diundang.
     const mine = session ? PK.rekber.get().filter((x) => x.creatorRole === session.role).reverse() : [];
     $("page").innerHTML = pageHead("Rekening Bersama") + `
-      <p class="page__lead">pusatku.com menjadi pihak ketiga yang menahan dana saat Anda bertransaksi dengan orang lain: akun game, baju, sepatu, gadget, dan barang lain. Penjual baru menerima uang setelah pembeli menerima barangnya. Kendaraan dan properti tidak dilayani: transaksinya wajib bertemu langsung dengan penjual.</p>
-      ${blocked ? `<div class="warn" role="alert"><p class="warn__title">${icon("shield")}<span>Iklan ini wajib bertemu langsung</span></p><p>"${esc(adAny.title)}" termasuk kendaraan atau properti, jadi tidak bisa dibayar lewat Rekening Bersama. Hubungi pengiklan, lalu periksa barang dan dokumennya saat bertemu. <a href="./?item=${esc(adAny.id)}">Kembali ke iklan</a></p></div>` : ""}
+      <p class="page__lead">Sudah sepakat jual beli dengan seseorang di luar pusatku.com, misalnya di media sosial, forum, atau grup jual beli? Pakai Rekening Bersama otomatis: pusatku.com menahan uang pembeli, dan penjual baru menerima uangnya setelah pembeli menerima barang atau akunnya. Tanpa admin perantara, tanpa menunggu jam kerja.</p>
       <div class="page__grid">
         <div class="page__main">
           <section class="box" aria-labelledby="rb-how">
             <h2 class="box__title" id="rb-how">${icon("shield")}<span>Cara kerja</span></h2>
             <ol class="escrow__steps">
-              <li>Salah satu pihak membuat transaksi dan mengundang pihak lain. Keduanya menyetujui barang, harga, dan batas waktu.</li>
-              <li>Pembeli membayar ke pusatku.com. Dana ditahan, belum diteruskan ke penjual.</li>
+              <li>Salah satu pihak membuat transaksi dan mengirim tautan undangan ke pihak lain. Keduanya menyetujui barang, harga, dan batas waktu.</li>
+              <li>Pembeli membayar ke pusatku.com. Pembayaran dicek otomatis, lalu dana ditahan dan belum diteruskan ke penjual.</li>
               <li>Penjual menyerahkan barang atau akun kepada pembeli.</li>
-              <li>Pembeli memeriksa, lalu menekan Diterima. Dana diteruskan ke penjual. Ada masalah? Ajukan komplain, dan dana tetap ditahan sampai admin memutuskan.</li>
+              <li>Pembeli memeriksa, lalu menekan Diterima. Dana otomatis diteruskan ke penjual. Tidak ada kabar dari pembeli sampai batas waktu? Dana diteruskan otomatis. [ISI: lama batas konfirmasi otomatis]</li>
+              <li>Ada masalah? Ajukan komplain sebelum menekan Diterima. Dana tetap ditahan sampai admin memutuskan.</li>
             </ol>
             <dl class="attrs attrs--plain">
               <div><dt>Biaya layanan</dt><dd>${esc(rb.fee || "[ISI]")}</dd></div>
@@ -1312,11 +1290,11 @@
               <label class="radio"><input type="radio" name="myRole" value="buyer" checked><span>Pembeli</span></label>
               <label class="radio"><input type="radio" name="myRole" value="seller"><span>Penjual</span></label>
             </div></fieldset>
-          <div class="field"><label for="rb-kind">Jenis transaksi</label><select id="rb-kind" name="kind">${(rb.kinds || ["Lainnya"]).map((k) => `<option ${k === kindFromAd ? "selected" : ""}>${esc(k)}</option>`).join("")}</select></div>
-          <div class="field"><label for="rb-title">Barang atau akun</label><input id="rb-title" name="title" value="${esc(ad?.title || "")}" aria-describedby="rb-title-err"><p class="field__err" id="rb-title-err"></p></div>
-          <div class="field"><label for="rb-amount">Nilai transaksi (Rp)</label><input id="rb-amount" name="amount" inputmode="numeric" value="${ad?.price || ""}" aria-describedby="rb-amount-err"><p class="field__err" id="rb-amount-err"></p></div>
-          <div class="field"><label for="rb-counter">Lawan transaksi</label><input id="rb-counter" name="counter" value="${esc(ad?.owner || "")}" aria-describedby="rb-counter-hint rb-counter-err">
-            <p class="field__hint" id="rb-counter-hint">Nama pengguna atau email akun pusatku.com. Mereka menerima undangan untuk menyetujui.</p><p class="field__err" id="rb-counter-err"></p></div>
+          <div class="field"><label for="rb-kind">Jenis transaksi</label><select id="rb-kind" name="kind">${(rb.kinds || ["Lainnya"]).map((k) => `<option>${esc(k)}</option>`).join("")}</select></div>
+          <div class="field"><label for="rb-title">Barang atau akun</label><input id="rb-title" name="title" aria-describedby="rb-title-err"><p class="field__err" id="rb-title-err"></p></div>
+          <div class="field"><label for="rb-amount">Nilai transaksi (Rp)</label><input id="rb-amount" name="amount" inputmode="numeric" aria-describedby="rb-amount-err"><p class="field__err" id="rb-amount-err"></p></div>
+          <div class="field"><label for="rb-counter">Lawan transaksi</label><input id="rb-counter" name="counter" aria-describedby="rb-counter-hint rb-counter-err">
+            <p class="field__hint" id="rb-counter-hint">Nama pengguna atau email orang yang Anda ajak bertransaksi. Belum punya akun pusatku.com? Mereka bisa masuk dengan Google dari tautan undangan.</p><p class="field__err" id="rb-counter-err"></p></div>
           <div class="field"><label for="rb-deadline">Batas waktu penyerahan</label><select id="rb-deadline" name="deadline"><option value="1">1 hari setelah dibayar</option><option value="3" selected>3 hari setelah dibayar</option><option value="7">7 hari setelah dibayar</option><option value="14">14 hari setelah dibayar</option></select></div>
           <div class="field"><label for="rb-fee">Biaya layanan ditanggung</label><select id="rb-fee" name="feePayer">${Object.entries(RB_FEE_PAYER).map(([k, t]) => `<option value="${k}">${t}</option>`).join("")}</select></div>
           <div class="field"><label for="rb-note">Kesepakatan</label><textarea id="rb-note" name="note" rows="3" aria-describedby="rb-note-hint"></textarea>
@@ -1478,7 +1456,7 @@
   });
   // Ganti kategori iklan: kolom detail menyesuaikan (mis. Tahun & Kilometer untuk mobil, Luas untuk tanah)
   $("page").addEventListener("change", (e) => {
-    if (e.target.id === "ad-sub") { $("ad-attrs").innerHTML = adAttrsHTML(e.target.value); adMeetNote(); }
+    if (e.target.id === "ad-sub") $("ad-attrs").innerHTML = adAttrsHTML(e.target.value);
     if (e.target.id === "ad-days") $("ad-fee").textContent = adFee(Number(e.target.value));
   });
   $("page").addEventListener("submit", (e) => {
@@ -1525,7 +1503,7 @@
     render();
     renderSession();
     if (state.page) showPage(hal);
-    if (item && !state.page) openDetail(item); // di ?hal=rekber, item hanya mengisi formulir
+    if (item && !state.page) openDetail(item);
     // ?chat=pembelian|penjualan: dibuka dari panel mitra/owner
     const chat = params.get("chat");
     if (chat) { openChat(); chatRole = chat === "penjualan" ? "seller" : "all"; renderChatList(); }
