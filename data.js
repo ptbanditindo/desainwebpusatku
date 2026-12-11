@@ -35,10 +35,16 @@ window.PUSATKU = {
     // Pastikan alur ini benar-benar berjalan (lewat payment gateway berizin) sebelum situs dibuka.
     // Rekening Bersama sebagai layanan pihak ketiga (menu ≡ → Rekening Bersama, ?hal=rekber):
     // dua pengguna yang bertransaksi (akun game, barang, kendaraan, dll.) memakai pusatku.com sebagai penahan dana.
+    // Iklan Marketplace dikenakan biaya per hari selama tayang. feePerDay: angka rupiah, atau null selama belum ditentukan.
+    marketplace: {
+      feePerDay: null,
+      durations: [3, 7, 14, 30],
+    },
     rekber: {
       fee: "[ISI: biaya layanan, mis. persentase dengan batas minimal]",
-      kinds: ["Akun game", "Akun atau produk digital lain", "Barang", "Kendaraan", "Properti", "Jasa", "Lainnya"],
-      forbidden: "[ISI: daftar yang dilarang, mis. akun hasil curian, barang ilegal, dan akun yang melanggar aturan platformnya]",
+      // Kendaraan dan properti tidak dilayani: transaksinya wajib bertemu langsung dengan penjual.
+      kinds: ["Akun game", "Akun atau produk digital lain", "Fashion (baju, sepatu, tas)", "Elektronik & gadget", "Barang lain", "Jasa", "Lainnya"],
+      forbidden: "Kendaraan dan properti (wajib bertemu langsung dengan penjual). [ISI: daftar lain, mis. akun hasil curian, barang ilegal, dan akun yang melanggar aturan platformnya]",
       license: "[ISI: dasar izin layanan penahanan dana / kerja sama dengan penyedia pembayaran berizin]",
     },
     escrow: {
@@ -103,12 +109,15 @@ window.PUSATKU = {
     // splitBySeller: di menu ≡, kategori ini punya subkategori "… pusatku.com" dan "… mitra".
     // Item mitra cukup diberi store: "id-toko".
     portfolio: { label: "Portofolio",     icon: "briefcase", actionLabel: "Baca studi kasus",   external: false, splitBySeller: true },
-    // Marketplace: iklan baris dari pengguna (mobil, motor, tanah, kos, dll.). Tidak dibeli lewat keranjang:
-    // pembeli chat dengan pengiklan, lalu bisa membayar lewat Rekening Bersama. Iklan tayang setelah ditinjau owner.
+    // Marketplace: iklan baris dari pengguna. Tidak dibeli lewat keranjang: pembeli chat dengan pengiklan.
+    // meetOnly: kendaraan dan properti WAJIB bertemu langsung dengan penjual, tidak lewat Rekening Bersama.
+    // Subkategori lain (fashion, elektronik, dll.) boleh dibayar lewat Rekening Bersama.
     // Per item isi owner (nama pengiklan), location, attrs [[label, nilai]], priceUnit (mis. "/bulan"), negotiable.
     classified: { label: "Marketplace",   icon: "megaphone", actionLabel: "Chat pengiklan",     external: false, classified: true,
-                 subs: [{ id: "mobil", label: "Mobil" }, { id: "motor", label: "Motor" }, { id: "tanah", label: "Tanah" },
-                        { id: "rumah", label: "Rumah" }, { id: "kos", label: "Kos" }, { id: "kontrakan", label: "Kontrakan" },
+                 subs: [{ id: "mobil", label: "Mobil", meetOnly: true }, { id: "motor", label: "Motor", meetOnly: true },
+                        { id: "tanah", label: "Tanah", meetOnly: true }, { id: "rumah", label: "Rumah", meetOnly: true },
+                        { id: "kos", label: "Kos", meetOnly: true }, { id: "kontrakan", label: "Kontrakan", meetOnly: true },
+                        { id: "fashion", label: "Fashion (baju, sepatu, tas)" }, { id: "elektronik", label: "Elektronik & gadget" },
                         { id: "lainnya", label: "Lainnya" }] },
   },
 
@@ -196,6 +205,10 @@ window.PUSATKU = {
       title: "[Contoh: kos putra/putri dekat lokasi]", summary: "[Fasilitas kamar dan aturan singkat]", price: 900000, priceUnit: "/bulan",
       attrs: [["Tipe", "[Putra / Putri / Campur]"], ["Fasilitas", "[Kasur, lemari, kamar mandi dalam]"], ["Listrik", "[Termasuk / Tidak]"]],
       description: "[Ceritakan fasilitas, aturan kos, dan cara survei lokasi.]", tags: ["kos", "sewa"] },
+    { id: "iklan-sepatu", sub: "fashion", type: "classified", image: "img/contoh/iklan-sepatu.svg", owner: "[Nama pengiklan]", location: "[Kota, kecamatan]",
+      title: "[Contoh: merek dan ukuran sepatu]", summary: "[Kondisi, mis. baru atau bekas pakai 2 kali]", price: 350000, negotiable: true,
+      attrs: [["Ukuran", "[mis. 42]"], ["Kondisi", "[Baru / Bekas]"], ["Kelengkapan", "[Dus, nota]"]],
+      description: "[Ceritakan kondisi, ukuran, dan kelengkapan. Bisa dibayar lewat Rekening Bersama dan dikirim, atau bertemu langsung.]", tags: ["sepatu", "fashion"] },
     { id: "iklan-kontrakan", sub: "kontrakan", type: "classified", image: "img/contoh/iklan-kos.svg", owner: "[Nama pemilik]", location: "[Kota, kecamatan]",
       title: "[Contoh: rumah kontrakan, jumlah kamar]", summary: "[Luas, jumlah kamar, dan lingkungan]", price: 15000000, priceUnit: "/tahun",
       attrs: [["Kamar tidur", "[Jumlah]"], ["Kamar mandi", "[Jumlah]"], ["Minimal sewa", "[mis. 1 tahun]"]],

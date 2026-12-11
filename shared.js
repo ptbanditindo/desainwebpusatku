@@ -113,8 +113,11 @@ window.PK = (() => {
     get: (who) => read(localStorage, KEY.panel + "-" + who, null),
     set: (who, v) => write(localStorage, KEY.panel + "-" + who, v),
   };
-  // Iklan Marketplace dari pengguna. status: review (menunggu tinjauan owner) | live (tayang) | rejected
-  const ADS_STATUS = { review: "Menunggu tinjauan", live: "Tayang", rejected: "Ditolak" };
+  // Iklan Marketplace dari pengguna (berbayar per hari):
+  // unpaid (menunggu pembayaran biaya iklan) → review (ditinjau owner) → live (tayang sampai expires) → expired. Atau rejected.
+  const ADS_STATUS = { unpaid: "Menunggu pembayaran", review: "Menunggu tinjauan", live: "Tayang", expired: "Masa tayang habis", rejected: "Ditolak" };
+  const DAY = 86400000;
+  const adStatus = (a) => (a.status === "live" && a.expires && a.expires < Date.now() ? "expired" : a.status);
   // Rekening Bersama (layanan pihak ketiga). step = langkah terakhir yang selesai di garis waktu
   const REKBER_STATUS = {
     invite:    { label: "Menunggu persetujuan", step: 0 },
@@ -161,5 +164,5 @@ window.PK = (() => {
     });
   }
 
-  return { preview, ADS_STATUS, REKBER_STATUS, ads, rekber, newId, esc, rupiah, dateID, STATUS, PAY, sellerKey, orderTotal, isEscrowHeld, session, cart, orders, newOrderId, panel, resetDemo, initial };
+  return { preview, ADS_STATUS, adStatus, DAY, REKBER_STATUS, ads, rekber, newId, esc, rupiah, dateID, STATUS, PAY, sellerKey, orderTotal, isEscrowHeld, session, cart, orders, newOrderId, panel, resetDemo, initial };
 })();

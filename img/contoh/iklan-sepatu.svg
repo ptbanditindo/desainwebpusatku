@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img" aria-label="Contoh foto iklan sepatu">
+<rect width="800" height="600" fill="#E6ECF3"/>
+<!-- Sepatu kets dari samping -->
+<rect x="0" y="430" width="800" height="170" fill="#D5DDE8"/>
+<path d="M200 300 Q210 250 260 250 L330 250 Q360 300 430 320 L560 345 Q620 356 620 400 V420 H200 Z" fill="#153E75"/>
+<rect x="190" y="412" width="440" height="34" rx="14" fill="#FFFFFF" stroke="#C9D3DF" stroke-width="3"/>
+<path d="M300 280 L340 300 M320 266 L360 290 M345 258 L380 282" stroke="#8CB4EC" stroke-width="8" stroke-linecap="round"/>
+<path d="M430 330 Q500 380 600 380" fill="none" stroke="#8CB4EC" stroke-width="8" stroke-linecap="round"/>
+<g font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif">
+<rect x="24" y="24" width="96" height="32" rx="6" fill="#FFFFFF" stroke="#C9D3DF"/>
+<text x="72" y="45" text-anchor="middle" font-size="15" fill="#4A5563">Contoh</text>
+</g>
+</svg>

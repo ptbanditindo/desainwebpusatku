@@ -82,6 +82,49 @@
     return `<span></span>`;
   }
 
+  /* ---------- Marketplace: aksi di detail iklan ----------
+     Kendaraan & properti (sub meetOnly): wajib bertemu langsung, tanpa Rekening Bersama.
+     Barang lain (fashion, elektronik, dll.): boleh bertemu langsung atau lewat Rekening Bersama. */
+  const isMeetOnly = (it) => !!D.TYPES[it.type]?.subs?.find((x) => x.id === it.sub)?.meetOnly;
+  const segitigaHTML = () => `<div class="warn" role="note">
+      <p class="warn__title">${icon("shield")}<span>Waspada penipuan segitiga</span></p>
+      <p>Penipu berpura-pura menjadi penjual kepada Anda, dan menjadi pembeli kepada pemilik asli barang. Anda diminta mentransfer ke rekening pemilik asli, lalu barangnya diambil penipu.</p>
+      <ul>
+        <li>Bicara, bertemu, dan bayar hanya dengan orang yang benar-benar memegang barangnya.</li>
+        <li>Jangan mau diarahkan pihak lain ("saudara saya yang serahkan", "transfer ke rekening ini").</li>
+        <li>Pastikan nama di rekening, dokumen barang, dan KTP penjual sama.</li>
+      </ul>
+    </div>`;
+  function classifiedActionsHTML(it) {
+    const chat = `<button class="btn btn--primary" type="button" data-chat="${esc(it.id)}">${icon("chat")}<span>Chat ${esc(chatPartner(it))}</span></button>`;
+    if (isMeetOnly(it)) return `
+      <div class="buy-row">${chat}</div>
+      <div class="tips">
+        <p class="tips__title">Wajib bertemu langsung dengan penjual</p>
+        <p>Transaksi kendaraan dan properti di pusatku.com dilakukan dengan bertemu langsung. Rekening Bersama tidak melayani kategori ini.</p>
+        <ul>
+          <li>Lihat dan periksa ${it.sub === "mobil" || it.sub === "motor" ? "kendaraan" : "lokasinya"} langsung, bersama orang yang Anda percaya.</li>
+          <li>Cocokkan nama di ${it.sub === "mobil" || it.sub === "motor" ? "BPKB dan STNK" : "sertifikat atau surat kepemilikan"} dengan KTP penjual.</li>
+          <li>Bayar langsung ke pemilik saat bertemu, setelah dokumen diperiksa. Jangan transfer uang muka sebelum bertemu.</li>
+          <li>Bertemu di tempat ramai atau di lokasi barang, pada siang hari.</li>
+        </ul>
+      </div>
+      ${segitigaHTML()}`;
+    return `
+      <div class="buy-row">${chat}
+        <a class="btn btn--outline" href="?hal=rekber&amp;item=${esc(it.id)}">${icon("shield")}<span>Bayar lewat rekening bersama</span></a>
+      </div>
+      <div class="tips">
+        <p class="tips__title">Pastikan bertemu penjual atau pakai Rekening Bersama</p>
+        <ul>
+          <li>Bertemu langsung: periksa barangnya dulu, baru bayar.</li>
+          <li>Tidak bisa bertemu: bayar lewat Rekening Bersama pusatku.com. Dana ditahan sampai Anda menerima barangnya.</li>
+          <li>Jangan transfer ke rekening pribadi penjual sebelum barang diterima.</li>
+        </ul>
+      </div>
+      ${segitigaHTML()}`;
+  }
+
   /* ---------- Aplikasi: satu tombol per platform ---------- */
   const PLATFORMS = {
     android: { label: "Google Play", short: "Android", sub: "Android", icon: "phone" },
@@ -216,19 +259,7 @@
   // Tombol aksi hanya muncul di jendela detail, bukan di kartu
   function actionButtonHTML(it) {
     if (it.platforms?.length) return platformsHTML(it);
-    if (isClassified(it)) return `
-      <div class="buy-row">
-        <button class="btn btn--primary" type="button" data-chat="${esc(it.id)}">${icon("chat")}<span>Chat ${esc(chatPartner(it))}</span></button>
-        <a class="btn btn--outline" href="?hal=rekber&amp;item=${esc(it.id)}">${icon("shield")}<span>Bayar lewat rekening bersama</span></a>
-      </div>
-      <div class="tips">
-        <p class="tips__title">Aman bertransaksi</p>
-        <ul>
-          <li>Lihat barang atau lokasinya langsung sebelum membayar.</li>
-          <li>Jangan transfer uang muka ke rekening pribadi pengiklan. Pakai Rekening Bersama pusatku.com: dana ditahan sampai Anda menerima barangnya.</li>
-          <li>pusatku.com hanya menayangkan iklan ini. Laporkan iklan yang mencurigakan lewat Chat admin.</li>
-        </ul>
-      </div>`;
+    if (isClassified(it)) return classifiedActionsHTML(it);
     if (canCart(it)) {
       const store = storeById[it.store];
       return `${it.store ? `<p class="detail__note">Produk dari ${esc(store ? store.name : "toko mitra")}, mitra pusatku.com. Pembayaran lewat pusatku.com, dan file atau aksesnya diserahkan oleh toko tersebut.</p>` : ""}
@@ -666,7 +697,7 @@
   $("search-form").addEventListener("submit", (e) => { e.preventDefault(); $("jelajahi").scrollIntoView(); });
   $("chips").addEventListener("click", (e) => {
     const b = e.target.closest(".chip");
-    if (!b) return;
+    if (!b || !b.dataset.type) return; // baris tautan (Rekening Bersama) dibiarkan berpindah halaman
     // Kategori bersubkategori: buka/tutup panel sub, bukan langsung memfilter
     if (b.hasAttribute("data-has-sub")) { subOpenType === b.dataset.type ? closeSub() : openSub(b.dataset.type); return; }
     state.type = b.dataset.type;
@@ -1137,9 +1168,16 @@
      Iklan baru berstatus "Menunggu tinjauan" sampai owner menyetujuinya di panel owner. */
   const AD_FIELDS = {
     mobil: ["Tahun", "Kilometer", "Transmisi"], motor: ["Tahun", "Kilometer"],
+    fashion: ["Ukuran", "Kondisi"], elektronik: ["Merek dan tipe", "Kondisi"],
     tanah: ["Luas tanah (m²)", "Sertifikat"], rumah: ["Luas bangunan (m²)", "Kamar tidur", "Sertifikat"],
     kos: ["Tipe kos", "Fasilitas"], kontrakan: ["Kamar tidur", "Minimal sewa"], lainnya: ["Kondisi"],
   };
+  // Biaya iklan per hari (site.marketplace.feePerDay). Selama belum ditentukan, tampil [ISI].
+  const adFee = (days) => {
+    const f = D.site.marketplace?.feePerDay;
+    return f ? rupiah(f * days) : `[ISI] × ${days} hari`;
+  };
+  const adFeeDay = () => (D.site.marketplace?.feePerDay ? rupiah(D.site.marketplace.feePerDay) : "[ISI]");
   const adAttrsHTML = (sub) => (AD_FIELDS[sub] || []).map((label, i) => `
     <div class="field"><label for="ad-attr-${i}">${esc(label)}</label><input id="ad-attr-${i}" name="attr-${i}" data-attr-label="${esc(label)}"></div>`).join("");
   function renderAds() {
@@ -1148,16 +1186,31 @@
     if (!session) { $("page").innerHTML = head + loginHTML("Masuk untuk memasang dan mengelola iklan Anda di Marketplace pusatku.com."); return; }
     const subs = D.TYPES.classified?.subs || [];
     const mine = PK.ads.get().filter((a) => a.ownerRole === session.role).reverse();
+    const durations = D.site.marketplace?.durations || [7];
     $("page").innerHTML = head + `
       <div class="page__grid">
         <div class="page__main">
-          ${mine.length ? `<ul class="orders">${mine.map((a) => `<li class="box order">
-              <div class="order__head"><span class="order__seller">${icon("megaphone")}${esc(a.title)}</span><span class="status ${a.status === "live" ? "status--done" : a.status === "review" ? "status--unpaid" : ""}">${esc(PK.ADS_STATUS[a.status])}</span></div>
+          ${mine.length ? `<ul class="orders">${mine.map((a) => {
+              const st = PK.adStatus(a);
+              // Hanya teks status yang berlaku yang dibuat (tanggal tayang belum ada sebelum disetujui)
+              const note = {
+                unpaid: () => `Bayar biaya tayang ${esc(D.site.marketplace?.feePerDay ? `${adFee(a.days)} untuk ${a.days} hari` : adFee(a.days))} supaya iklan bisa ditinjau.`,
+                review: () => `Sudah dibayar. Iklan tayang ${a.days} hari setelah ditinjau owner pusatku.com.`,
+                live: () => `Tayang sampai ${esc(PK.dateID(a.expires))}.`,
+                expired: () => `Masa tayang habis pada ${esc(PK.dateID(a.expires))}. Iklan tidak tampil lagi di katalog.`,
+                rejected: () => "Iklan tidak tayang. Hubungi Chat admin untuk alasannya. [ISI: aturan pengembalian biaya iklan yang ditolak]",
+              }[st]();
+              return `<li class="box order">
+              <div class="order__head"><span class="order__seller">${icon("megaphone")}${esc(a.title)}</span><span class="status ${st === "live" ? "status--done" : st === "review" || st === "unpaid" ? "status--unpaid" : ""}">${esc(PK.ADS_STATUS[st])}</span></div>
               <p class="line__meta">${esc(subs.find((x) => x.id === a.sub)?.label || "")} · ${esc(a.location)} · ${rupiah(a.price)}${esc(a.priceUnit || "")}</p>
-              <p class="line__meta">${a.status === "review" ? "Iklan tayang setelah ditinjau owner pusatku.com." : a.status === "rejected" ? "Iklan tidak tayang. Hubungi Chat admin untuk alasannya." : "Iklan tampil di katalog Marketplace."}</p>
-              <div class="buy-row">${a.status === "live" ? `<a class="btn btn--outline" href="./?item=${esc(a.id)}">Lihat iklan</a>` : ""}
+              <p class="line__meta">${note}</p>
+              <div class="buy-row">
+                ${st === "unpaid" ? `<button class="btn btn--primary" type="button" data-ad-pay="${esc(a.id)}">Tandai biaya iklan dibayar (pratinjau)</button>` : ""}
+                ${st === "live" ? `<a class="btn btn--outline" href="./?item=${esc(a.id)}">Lihat iklan</a>` : ""}
+                ${st === "live" || st === "expired" ? `<button class="btn btn--outline" type="button" aria-disabled="true">Perpanjang <span class="soon">Segera hadir</span></button>` : ""}
                 <button class="btn btn--ghost" type="button" data-ad-delete="${esc(a.id)}">Hapus iklan<span class="sr-only"> ${esc(a.title)}</span></button></div>
-            </li>`).join("")}</ul>`
+            </li>`;
+            }).join("")}</ul>`
             : `<div class="box page__empty"><p class="page__empty-title">Belum ada iklan</p><p class="muted">Pasang iklan mobil, motor, tanah, rumah, kos, atau kontrakan lewat formulir ini.</p></div>`}
         </div>
         <form class="box summary" id="ad-form" novalidate aria-labelledby="ad-form-title">
@@ -1172,11 +1225,23 @@
             <p class="field__hint" id="ad-loc-hint">Kota dan kecamatan saja, bukan alamat lengkap.</p><p class="field__err" id="ad-loc-err"></p></div>
           <div id="ad-attrs" class="form-stack">${adAttrsHTML(subs[0]?.id)}</div>
           <div class="field"><label for="ad-desc">Deskripsi</label><textarea id="ad-desc" name="description" rows="4"></textarea></div>
+          <div class="field"><label for="ad-days">Durasi tayang</label><select id="ad-days" name="days">${durations.map((d, i) => `<option value="${d}" ${i === 1 ? "selected" : ""}>${d} hari</option>`).join("")}</select>
+            <p class="field__hint">Biaya iklan ${esc(adFeeDay())} per hari, dibayar sebelum iklan ditinjau.</p></div>
+          <dl class="sum"><div class="sum__total"><dt>Biaya iklan</dt><dd id="ad-fee">${esc(adFee(durations[1] ?? durations[0]))}</dd></div></dl>
           <div class="field"><label for="ad-img">Foto</label><input id="ad-img" name="image" type="file" accept="image/*" multiple><p class="field__hint">Di versi desain foto tidak diunggah ke server.</p></div>
-          <button class="btn btn--primary btn--wide" type="submit">Kirim untuk ditinjau</button>
+          <p class="field__hint" id="ad-meet-note"></p>
+          <button class="btn btn--primary btn--wide" type="submit">Lanjut ke pembayaran</button>
           <p class="summary__note">Dengan memasang iklan, Anda menyetujui aturan iklan di <a href="syarat.html#iklan">Syarat &amp; Ketentuan</a>.</p>
         </form>
       </div>`;
+    adMeetNote();
+  }
+  // Kategori kendaraan & properti: beri tahu pengiklan bahwa pembeli wajib bertemu langsung
+  function adMeetNote() {
+    const sub = D.TYPES.classified?.subs?.find((x) => x.id === $("ad-sub")?.value);
+    if ($("ad-meet-note")) $("ad-meet-note").textContent = sub?.meetOnly
+      ? "Kategori ini wajib bertemu langsung dengan pembeli. Iklan tidak bisa dibayar lewat Rekening Bersama."
+      : "Pembeli bisa bertemu langsung atau membayar lewat Rekening Bersama.";
   }
   function submitAd(f) {
     const v = (n) => (f.elements[n]?.value || "").trim();
@@ -1187,7 +1252,7 @@
     if (bad) return $(bad[0]).focus();
     const attrs = [...f.querySelectorAll("[data-attr-label]")].filter((i) => i.value.trim()).map((i) => [i.dataset.attrLabel, i.value.trim()]);
     const all = PK.ads.get();
-    all.push({ id: PK.newId("AD"), created: Date.now(), status: "review", ownerRole: session.role, owner: session.name,
+    all.push({ id: PK.newId("AD"), created: Date.now(), status: "unpaid", days: Number(v("days")) || 7, ownerRole: session.role, owner: session.name,
       sub: v("sub"), title: v("title"), summary: v("description").split("\n")[0].slice(0, 120), description: v("description") || v("title"),
       price, priceUnit: v("priceUnit"), negotiable: !!f.elements.negotiable.checked, location: v("location"), attrs, image: "", demo: true });
     PK.ads.set(all);
@@ -1206,12 +1271,16 @@
     if (p.get("id")) return renderRekberDetail(p.get("id"));
     document.title = "Rekening Bersama · pusatku.com";
     const rb = D.site.rekber || {};
-    const ad = D.ITEMS.find((i) => i.id === p.get("item") && isClassified(i));
-    const kindFromAd = ad && ({ mobil: "Kendaraan", motor: "Kendaraan", tanah: "Properti", rumah: "Properti", kos: "Properti", kontrakan: "Properti" }[ad.sub] || "Barang");
+    const adAny = D.ITEMS.find((i) => i.id === p.get("item") && isClassified(i));
+    // Kendaraan & properti tidak dilayani Rekening Bersama: jangan isi formulir, beri penjelasan
+    const blocked = adAny && isMeetOnly(adAny);
+    const ad = blocked ? null : adAny;
+    const kindFromAd = ad && ({ fashion: "Fashion (baju, sepatu, tas)", elektronik: "Elektronik & gadget" }[ad.sub] || "Barang lain");
     // Versi desain: "milik saya" = dibuat dari peran ini. Nanti server mencocokkan akun pembuat dan akun yang diundang.
     const mine = session ? PK.rekber.get().filter((x) => x.creatorRole === session.role).reverse() : [];
     $("page").innerHTML = pageHead("Rekening Bersama") + `
-      <p class="page__lead">pusatku.com menjadi pihak ketiga yang menahan dana saat Anda bertransaksi dengan orang lain: akun game, barang, kendaraan, properti, dan lainnya. Penjual baru menerima uang setelah pembeli menerima barangnya.</p>
+      <p class="page__lead">pusatku.com menjadi pihak ketiga yang menahan dana saat Anda bertransaksi dengan orang lain: akun game, baju, sepatu, gadget, dan barang lain. Penjual baru menerima uang setelah pembeli menerima barangnya. Kendaraan dan properti tidak dilayani: transaksinya wajib bertemu langsung dengan penjual.</p>
+      ${blocked ? `<div class="warn" role="alert"><p class="warn__title">${icon("shield")}<span>Iklan ini wajib bertemu langsung</span></p><p>"${esc(adAny.title)}" termasuk kendaraan atau properti, jadi tidak bisa dibayar lewat Rekening Bersama. Hubungi pengiklan, lalu periksa barang dan dokumennya saat bertemu. <a href="./?item=${esc(adAny.id)}">Kembali ke iklan</a></p></div>` : ""}
       <div class="page__grid">
         <div class="page__main">
           <section class="box" aria-labelledby="rb-how">
@@ -1382,6 +1451,12 @@
       $("page").querySelector(`[data-order-tab="${orderTab}"]`)?.focus();
       return;
     }
+    const adPay = e.target.closest("[data-ad-pay]");
+    if (adPay) {
+      PK.ads.update(adPay.dataset.adPay, (a) => { a.status = "review"; a.paidAt = Date.now(); });
+      renderAds(); $("page").querySelector(".order .order__seller")?.setAttribute("tabindex", "-1"); $("page").querySelector(".order .order__seller")?.focus();
+      return;
+    }
     const del = e.target.closest("[data-ad-delete]");
     if (del) {
       if (!confirm("Hapus iklan ini?")) return;
@@ -1403,7 +1478,8 @@
   });
   // Ganti kategori iklan: kolom detail menyesuaikan (mis. Tahun & Kilometer untuk mobil, Luas untuk tanah)
   $("page").addEventListener("change", (e) => {
-    if (e.target.id === "ad-sub") $("ad-attrs").innerHTML = adAttrsHTML(e.target.value);
+    if (e.target.id === "ad-sub") { $("ad-attrs").innerHTML = adAttrsHTML(e.target.value); adMeetNote(); }
+    if (e.target.id === "ad-days") $("ad-fee").textContent = adFee(Number(e.target.value));
   });
   $("page").addEventListener("submit", (e) => {
     if (e.target.id === "ad-form") { e.preventDefault(); return submitAd(e.target); }
@@ -1430,7 +1506,7 @@
     }
     // Jumlah di menu kategori tidak menghitung item habis (karena tidak tampil saat menjelajah)
     // Iklan Marketplace dari pengguna yang sudah disetujui owner ikut tampil di katalog
-    const userAds = PK.ads.get().filter((a) => a.status === "live").map((a) => ({ ...a, type: "classified" }));
+    const userAds = PK.ads.get().filter((a) => PK.adStatus(a) === "live").map((a) => ({ ...a, type: "classified" }));
     if (userAds.length) D = { ...D, ITEMS: [...D.ITEMS, ...userAds] };
     countByType = D.ITEMS.filter((it) => !isSoldOut(it))
       .reduce((acc, it) => ((acc[it.type] = (acc[it.type] || 0) + 1), acc), {});

@@ -328,14 +328,15 @@
     iklan() {
       const user = PK.ads.get().slice().reverse();
       const samples = D.ITEMS.filter((it) => D.TYPES[it.type]?.classified).map((it) => ({ ...it, status: "live", sample: true }));
-      const by = (st) => [...user.filter((a) => a.status === st), ...(st === "live" ? samples : [])];
+      const by = (st) => [...user.filter((a) => PK.adStatus(a) === st), ...(st === "live" ? samples : [])];
       const subName = (a) => D.TYPES.classified?.subs?.find((x) => x.id === a.sub)?.label || "";
       const tabs = Object.entries(PK.ADS_STATUS).map(([k, t]) => [k, t, by(k).length]);
       const list = by(adTab);
-      $("panel-main").innerHTML = head("Iklan marketplace", "Iklan dari pengguna tayang setelah Anda setujui. Tolak iklan yang melanggar aturan atau terlihat seperti penipuan.") + tabsHTML(tabs, adTab, "data-adtab") +
+      $("panel-main").innerHTML = head("Iklan marketplace", "Iklan berbayar per hari. Setelah dibayar, iklan menunggu tinjauan Anda dan masa tayangnya dimulai saat disetujui. Tolak iklan yang melanggar aturan atau terlihat seperti penipuan (mis. harga jauh di bawah pasaran, pengiklan bukan pemilik barang).") + tabsHTML(tabs, adTab, "data-adtab") +
         (list.length ? `<ul class="orders">${list.map((a) => `<li class="box order">
           <div class="order__head"><span class="order__seller">${icon("megaphone")}${esc(a.title)}</span>${a.sample ? `<span class="chat__tag">Contoh data.js</span>` : ""}</div>
           <p class="line__meta">${esc(subName(a))} · ${esc(a.location || "")} · ${rupiah(a.price)}${esc(a.priceUnit || "")}${a.negotiable ? " · nego" : ""} · Pengiklan: ${esc(a.owner || "-")}</p>
+          ${a.days ? `<p class="line__meta">Durasi ${a.days} hari${a.expires ? ` · tayang sampai ${esc(PK.dateID(a.expires))}` : ""}${a.paidAt ? " · biaya iklan sudah dibayar" : " · biaya iklan belum dibayar"}</p>` : ""}
           ${a.description ? `<p class="muted">${esc(a.description)}</p>` : ""}
           ${adTab === "review" ? `<div class="buy-row"><button class="btn btn--primary" type="button" data-ad-ok="${esc(a.id)}">Setujui dan tayangkan<span class="sr-only"> ${esc(a.title)}</span></button><button class="btn btn--ghost" type="button" data-ad-no="${esc(a.id)}">Tolak<span class="sr-only"> ${esc(a.title)}</span></button></div>`
             : adTab === "live" ? `<a class="btn btn--outline" href="./?item=${esc(a.id)}">Lihat di katalog</a>` : ""}
@@ -495,7 +496,11 @@
     const adAct = t("[data-ad-ok]") || t("[data-ad-no]");
     if (adAct) {
       const id = adAct.dataset.adOk || adAct.dataset.adNo;
-      PK.ads.update(id, (a) => { a.status = adAct.dataset.adOk ? "live" : "rejected"; });
+      // Disetujui: masa tayang mulai sekarang selama jumlah hari yang dibayar
+      PK.ads.update(id, (a) => {
+        a.status = adAct.dataset.adOk ? "live" : "rejected";
+        if (adAct.dataset.adOk) { a.approvedAt = Date.now(); a.expires = a.approvedAt + (a.days || 7) * PK.DAY; }
+      });
       route(); return $("panel-main").querySelector(".tab[aria-pressed='true']")?.focus();
     }
     const rbAct = t("[data-rb-release]") || t("[data-rb-refund]");

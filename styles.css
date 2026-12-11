@@ -891,3 +891,12 @@ fieldset.field { border: 0; margin: 0; padding: 0; min-width: 0; }
 .copy-row input { flex: 1; min-width: 0; height: var(--ctl); padding: 0 12px; border: 1px solid var(--edge); border-radius: var(--radius); background: var(--surface); color: var(--ink); font: 14px var(--font); }
 .rb-note { margin: 0; font-size: 15px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .steps { grid-template-columns: repeat(var(--n, 4), 1fr); }
+/* Peringatan penipuan: garis tepi tebal + ikon + judul, bukan warna saja */
+.warn { padding: 12px 14px; border: 2px solid var(--edge); border-radius: var(--radius); background: var(--surface); font-size: 14px; }
+.warn__title { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-weight: 600; font-size: 15px; }
+.warn__title svg { flex: none; width: 20px; height: 20px; color: var(--navy); }
+.warn p { margin: 0 0 6px; }
+.warn ul { list-style: disc; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+.warn a { color: var(--navy); }
+.page > .warn { margin-bottom: 16px; }
+.tips > p:not(.tips__title) { margin: 0 0 6px; }
