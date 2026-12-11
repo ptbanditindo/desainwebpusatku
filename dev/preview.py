@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA_FILE = Path(__file__).with_name("preview-data.json")
 PORTS = {5173: "user", 5175: "owner"}
 # Data yang dibagi antar peran. Keranjang tidak dibagi: milik pembeli di port-nya sendiri.
-SHARED_KEYS = {"pusatku-orders", "pusatku-panel-admin", "pusatku-ads", "pusatku-rekber", "pusatku-partners"}
+SHARED_KEYS = {"pusatku-orders", "pusatku-panel-admin", "pusatku-ads", "pusatku-rekber", "pusatku-partners", "pusatku-reports"}
 MAX_BODY = 2_000_000
 
 lock = threading.Lock()

@@ -539,13 +539,13 @@ a.pf:active { background: var(--line); }
 /* Gaya kolom isian dasar (belum dipakai sejak masuk hanya lewat Google; disimpan untuk formulir lain nanti) */
 .field { display: flex; flex-direction: column; gap: 6px; }
 .field label { font-size: 14px; font-weight: 500; }
-.field input:not([type="checkbox"]) {
+.field input:not([type="checkbox"]):not([type="radio"]) {
   width: 100%; height: var(--ctl); padding: 0 14px;
   border: 1px solid var(--edge); border-radius: var(--radius);
   background: var(--surface); color: var(--ink); font: 16px var(--font);
 }
-.field input:not([type="checkbox"]):hover { border-color: var(--ink); }
-.field input:not([type="checkbox"]):focus { outline: 2px solid var(--navy); outline-offset: 0; border-color: var(--navy); }
+.field input:not([type="checkbox"]):not([type="radio"]):hover { border-color: var(--ink); }
+.field input:not([type="checkbox"]):not([type="radio"]):focus { outline: 2px solid var(--navy); outline-offset: 0; border-color: var(--navy); }
 .field input[aria-invalid="true"] { border-color: var(--danger); border-width: 2px; }
 .field__hint { margin: 0; font-size: 13px; color: var(--muted); }
 .field__err { margin: 0; font-size: 14px; color: var(--danger); }
@@ -851,3 +851,9 @@ fieldset.field { border: 0; margin: 0; padding: 0; min-width: 0; }
 .chat__who { flex: 1; min-width: 0; }
 .chat__avatar--admin { background: var(--navy); color: var(--on-navy); font-weight: 700; }
 .chat__login { margin: 0; }
+/* Laporkan produk affiliate */
+.report-btn { display: inline-flex; align-items: center; gap: 6px; align-self: center; min-height: var(--tap); font-size: 14px; color: var(--muted); }
+.report-btn svg { width: 16px; height: 16px; }
+.report-btn:hover { color: var(--navy); }
+.report { display: flex; flex-direction: column; gap: 14px; }
+.report__item { margin: 0; font-weight: 600; }

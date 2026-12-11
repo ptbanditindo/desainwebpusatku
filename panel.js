@@ -34,7 +34,7 @@
   const shopOn = () => ["own", "service"].some((t) => !D.TYPES[t]?.archived) || PK.orders.get().length > 0;
   const ALL_NAV = [
     ["ringkasan", "Ringkasan", "grid"], ["affiliate", "Affiliate (Lynk.id)", "link"], ["kerjasama", "Kerjasama", "store"],
-    ["iklan", "Iklan marketplace", "megaphone"], ["rekber", "Rekening bersama", "shield"],
+    ["laporan", "Laporan", "flag"], ["iklan", "Iklan marketplace", "megaphone"], ["rekber", "Rekening bersama", "shield"],
     ["produk", "Produk pusatku.com", "download"], ["convert", "Convert mata uang", "swap"], ["pesanan", "Pesanan", "list", shopOn],
     ["keamanan", "Keamanan", "shield"],
   ];
@@ -219,6 +219,7 @@
   let orderTab = "process";
   let adTab = "review";
   let partnerTab = "new";
+  let reportTab = "new";
   let prefill = null; // isian awal formulir affiliate dari pengajuan kerjasama yang diterima
   let rbTab = "active";
   const RB_ACTIVE = ["invite", "unpaid", "held", "delivered"];
@@ -230,6 +231,7 @@
       // Hal yang menunggu keputusan owner, masing-masing menuju bagiannya
       const tasks = [
         ["kerjasama", "Pengajuan kerjasama baru", PK.partners.get().filter((x) => x.status === "new").length],
+        ["laporan", "Laporan produk baru", PK.reports.get().filter((x) => x.status === "new").length],
         ["iklan", "Iklan menunggu tinjauan", PK.ads.get().filter((a) => a.status === "review").length],
         ["rekber", "Rekening bersama dalam komplain", PK.rekber.get().filter((x) => x.status === "dispute").length],
         ...(shopOn() ? [["pesanan", "Pesanan perlu diproses", myOrders().filter((o) => o.status === "process").length]] : []),
@@ -307,6 +309,27 @@
             : x.status === "accepted" ? `${x.privateLink ? "" : `<p class="gate__warn">Tautan private affiliate belum ada. Produk tetap bisa ditambahkan, tapi tombol beli memakai tautan produk biasa dan komisinya tidak tercatat.</p>`}
               <div class="buy-row">${x.links.map((u, i) => `<button class="btn btn--outline" type="button" data-pt-add="${esc(x.id)}" data-pt-link="${i}">Tambahkan sebagai affiliate${x.links.length > 1 ? ` (produk ${i + 1})` : ""}</button>`).join("")}</div>` : ""}
         </li>`).join("")}</ul>` : empty("Kosong", partnerTab === "new" ? "Tidak ada pengajuan baru." : "Belum ada pengajuan di sini."));
+    },
+    laporan() {
+      const all = PK.reports.get().slice().reverse();
+      const tabs = Object.entries(PK.REPORT_STATUS).map(([k, t]) => [k, t, all.filter((x) => x.status === k).length]);
+      const list = all.filter((x) => x.status === reportTab);
+      $("panel-main").innerHTML = head("Laporan", "Laporan pengunjung tentang produk affiliate. Periksa produknya, perbaiki atau sembunyikan, lalu tandai selesai.") + tabsHTML(tabs, reportTab, "data-rptab") +
+        `<p class="detail__added" id="report-msg" role="status"></p>` +
+        (list.length ? `<ul class="orders">${list.map((x) => {
+          const p = data.products.find((y) => y.id === x.itemId);
+          return `<li class="box order">
+          <div class="order__head"><span class="order__seller">${icon("flag")}${esc(PK.REPORT_REASON[x.reason] || x.reason)}${x.demo ? ` <span class="chat__tag">Contoh</span>` : ""}</span><span class="line__meta">${esc(PK.dateID(x.created, true))}</span></div>
+          <p class="order__title">${esc(x.itemTitle || "(produk tidak ditemukan)")}${p?.status === "hidden" ? ` <span class="status">Disembunyikan</span>` : ""}</p>
+          ${x.detail ? `<p class="muted">${esc(x.detail)}</p>` : ""}
+          <p class="line__meta">Pelapor: ${esc(x.reporter)}${x.url ? ` · <a href="${esc(x.url)}" target="_blank" rel="noopener nofollow">Buka tautan produk<span class="sr-only"> (tab baru)</span></a>` : ""}</p>
+          ${x.status === "new" ? `<div class="buy-row">
+            ${p ? `<button class="btn btn--outline" type="button" data-rp-edit="${esc(p.id)}">Ubah produk</button>` : ""}
+            ${p && p.status !== "hidden" ? `<button class="btn btn--outline" type="button" data-rp-hide="${esc(x.id)}">Sembunyikan produk</button>` : ""}
+            <button class="btn btn--primary" type="button" data-rp-done="${esc(x.id)}">Tandai selesai</button>
+          </div>` : ""}
+        </li>`;
+        }).join("")}</ul>` : empty("Kosong", reportTab === "new" ? "Tidak ada laporan baru." : "Belum ada laporan yang selesai."));
     },
     iklan() {
       const user = PK.ads.get().slice().reverse();
@@ -466,7 +489,7 @@
     save();
     $("form-dialog").close();
     route();
-    $("product-msg").textContent = `${p.title} tersimpan${D.TYPES[p.type]?.archived ? " (kategori diarsipkan, tidak tampil di situs)" : p.status === "hidden" ? " (disembunyikan dari katalog)" : " dan tampil di katalog"}.`;
+    ($("product-msg") || {}).textContent = `${p.title} tersimpan${D.TYPES[p.type]?.archived ? " (kategori diarsipkan, tidak tampil di situs)" : p.status === "hidden" ? " (disembunyikan dari katalog)" : " dan tampil di katalog"}.`;
     $("panel-main").querySelector(`[data-edit="${CSS.escape(p.id)}"]`)?.focus();
   }
   $("form-dialog").addEventListener("click", (e) => {
@@ -478,7 +501,7 @@
       formOpener = null;
       $("form-dialog").close();
       route();
-      $("product-msg").textContent = `${title} dihapus.`;
+      ($("product-msg") || {}).textContent = `${title} dihapus.`;
       $("add-product")?.focus();
     }
   });
@@ -508,7 +531,7 @@
     for (const p of data.products) if (p.type === type && p.sub === old) { p.subLabel = label; p.sub = slug(label); n++; }
     save();
     route();
-    $("product-msg").textContent = `Subkategori diganti menjadi "${label}" untuk ${n} produk.`;
+    ($("product-msg") || {}).textContent = `Subkategori diganti menjadi "${label}" untuk ${n} produk.`;
     $(`sub-${type}-${slug(label)}`)?.focus();
   });
   $("form-dialog").addEventListener("close", () => { if (formOpener?.isConnected) formOpener.focus(); });
@@ -541,6 +564,18 @@
     }
     if (t("[data-deliver]")) { PK.orders.setStatus(t("[data-deliver]").dataset.deliver, "ship"); route(); return $("panel-main").querySelector(".tab[aria-pressed='true'], .panel__title")?.focus(); }
     if (t("#lynk-sync")) return syncLynk();
+    if (t("[data-rptab]")) { reportTab = t("[data-rptab]").dataset.rptab; route(); return $("panel-main").querySelector(`[data-rptab="${reportTab}"]`).focus(); }
+    if (t("[data-rp-done]")) {
+      PK.reports.update(t("[data-rp-done]").dataset.rpDone, (x) => { x.status = "done"; x.doneAt = Date.now(); });
+      route(); $("report-msg").textContent = "Laporan ditandai selesai."; return $("panel-main").querySelector(".tab[aria-pressed='true']")?.focus();
+    }
+    if (t("[data-rp-hide]")) {
+      const r = PK.reports.get().find((x) => x.id === t("[data-rp-hide]").dataset.rpHide);
+      const p = r && data.products.find((y) => y.id === r.itemId);
+      if (p) { p.status = "hidden"; save(); }
+      route(); $("report-msg").textContent = p ? `${p.title} disembunyikan dari katalog.` : ""; return;
+    }
+    if (t("[data-rp-edit]")) { const id = t("[data-rp-edit]").dataset.rpEdit; sectionTypes = [data.products.find((y) => y.id === id)?.type || "affiliate"]; return openForm(id); }
     if (t("[data-pttab]")) { partnerTab = t("[data-pttab]").dataset.pttab; route(); return $("panel-main").querySelector(`[data-pttab="${partnerTab}"]`).focus(); }
     const ptAct = t("[data-pt-ok]") || t("[data-pt-no]");
     if (ptAct) {

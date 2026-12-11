@@ -7,7 +7,7 @@
   <meta name="description" content="pusatku.com: rekomendasi produk digital pilihan, ditambah produk pusatku.com, jasa, aplikasi, iklan Marketplace, dan Rekening Bersama.">
   <!-- ?v= adalah penanda versi: naikkan (mis. 2 → 3) setiap kali styles.css/data.js/app.js diubah,
        supaya browser pengunjung tidak memakai file lama dari cache -->
-  <link rel="stylesheet" href="styles.css?v=41">
+  <link rel="stylesheet" href="styles.css?v=44">
   <!-- Pasang tema sebelum halaman tampil supaya tidak berkedip: pilihan tersimpan, kalau belum ada ikut perangkat -->
   <script>
     (function () {
@@ -197,6 +197,9 @@
        Tampilan saja: belum ada backend. Percakapan contoh hanya muncul selama site.draft = true. -->
   <!-- Chat hanya dengan admin pusatku.com (satu percakapan). Dibuka dari ikon chat di header, menu akun,
        dan tombol "Chat admin" di detail produk/iklan (produknya ikut ditampilkan sebagai konteks). -->
+  <!-- Laporkan produk affiliate (isi dibuat app.js) -->
+  <dialog class="modal" id="report" aria-labelledby="report-title"></dialog>
+
   <dialog class="chat" id="chat" aria-labelledby="chat-title">
     <section class="chat__pane">
       <div class="chat__pane-head">
@@ -302,8 +305,8 @@
     </section>
   </dialog>
 
-  <script src="data.js?v=41"></script>
-  <script src="shared.js?v=41"></script>
-  <script src="app.js?v=41"></script>
+  <script src="data.js?v=44"></script>
+  <script src="shared.js?v=44"></script>
+  <script src="app.js?v=44"></script>
 </body>
 </html>

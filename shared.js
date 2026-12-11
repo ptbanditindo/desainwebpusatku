@@ -6,7 +6,7 @@
  * Nanti semua ini diganti data dari server (mis. Supabase) dan sesi login Google sungguhan.
  */
 window.PK = (() => {
-  const KEY = { cart: "pusatku-cart", orders: "pusatku-orders", session: "pusatku-session", panel: "pusatku-panel", ads: "pusatku-ads", rekber: "pusatku-rekber", partners: "pusatku-partners" };
+  const KEY = { cart: "pusatku-cart", orders: "pusatku-orders", session: "pusatku-session", panel: "pusatku-panel", ads: "pusatku-ads", rekber: "pusatku-rekber", partners: "pusatku-partners", reports: "pusatku-reports" };
   const read = (store, k, d) => { try { return JSON.parse(store.getItem(k)) ?? d; } catch { return d; } };
   const write = (store, k, v) => {
     try { store.setItem(k, JSON.stringify(v)); } catch { /* penyimpanan penuh/diblokir: data hanya hilang */ }
@@ -16,7 +16,7 @@ window.PK = (() => {
   /* ---------- Pratinjau lokal 2 peran (dev/preview.py) ----------
      Hanya di localhost dan hanya bila server pratinjau berjalan (python3 dev/preview.py).
      Tiap port = satu peran yang masuk otomatis. Pesanan & data panel dibagi lewat /__preview. */
-  const SHARED = ["pusatku-orders", "pusatku-panel-admin", "pusatku-ads", "pusatku-rekber", "pusatku-partners"];
+  const SHARED = ["pusatku-orders", "pusatku-panel-admin", "pusatku-ads", "pusatku-rekber", "pusatku-partners", "pusatku-reports"];
   const preview = (() => {
     if (!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return null;
     try {
@@ -141,11 +141,21 @@ window.PK = (() => {
   // Pengajuan kerjasama dari kreator yang ingin produknya tampil di pusatku.com (ditinjau owner)
   const PARTNER_STATUS = { new: "Menunggu tinjauan", accepted: "Diterima", rejected: "Ditolak" };
   const partners = listStore(KEY.partners);
+  // Laporan produk affiliate dari pengunjung (tautan mati, tidak sesuai, dugaan penipuan, dll.), ditinjau owner
+  const REPORT_REASON = {
+    link: "Tautan tidak bisa dibuka",
+    mismatch: "Harga atau isi berbeda dari halaman penjual",
+    scam: "Dugaan penipuan",
+    content: "Konten tidak pantas",
+    other: "Lainnya",
+  };
+  const REPORT_STATUS = { new: "Baru", done: "Selesai" };
+  const reports = listStore(KEY.reports);
   const rekber = listStore(KEY.rekber);
   rekber.setStatus = (id, status) => rekber.update(id, (x) => { x.status = status; x.history.push({ status, at: Date.now() }); });
   const newId = (prefix) => prefix + new Date().toISOString().slice(2, 10).replace(/-/g, "") + Math.random().toString(36).slice(2, 6).toUpperCase();
   const resetDemo = () => {
-    for (const k of [KEY.cart, KEY.orders, KEY.panel + "-admin", KEY.ads, KEY.rekber, KEY.partners]) { localStorage.removeItem(k); push(k, null); }
+    for (const k of [KEY.cart, KEY.orders, KEY.panel + "-admin", KEY.ads, KEY.rekber, KEY.partners, KEY.reports]) { localStorage.removeItem(k); push(k, null); }
   };
   const initial = (name) => (String(name).replace(/[^A-Za-z0-9]/g, "")[0] || "?").toUpperCase();
 
@@ -167,5 +177,5 @@ window.PK = (() => {
     });
   }
 
-  return { preview, PARTNER_STATUS, partners, ADS_STATUS, adStatus, DAY, REKBER_STATUS, ads, rekber, newId, esc, rupiah, dateID, STATUS, PAY, sellerKey, orderTotal, isEscrowHeld, session, cart, orders, newOrderId, panel, resetDemo, initial };
+  return { preview, REPORT_REASON, REPORT_STATUS, reports, PARTNER_STATUS, partners, ADS_STATUS, adStatus, DAY, REKBER_STATUS, ads, rekber, newId, esc, rupiah, dateID, STATUS, PAY, sellerKey, orderTotal, isEscrowHeld, session, cart, orders, newOrderId, panel, resetDemo, initial };
 })();

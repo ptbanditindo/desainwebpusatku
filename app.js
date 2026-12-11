@@ -272,8 +272,61 @@
         </ul>
       </div>` : "";
     return `${notice}${note ? `<p class="detail__note">${esc(note)}</p>` : ""}
-      <a class="btn btn--wide ${a.external ? "btn--outline" : "btn--primary"}" href="${esc(a.href)}"${ext}>${esc(a.label)}${newTab ? '<span class="sr-only"> (tab baru)</span>' : ""}</a>`;
+      <a class="btn btn--wide ${a.external ? "btn--outline" : "btn--primary"}" href="${esc(a.href)}"${ext}>${esc(a.label)}${newTab ? '<span class="sr-only"> (tab baru)</span>' : ""}</a>
+      ${isAffiliate(it) ? `<button class="link-btn report-btn" type="button" data-report="${esc(it.id)}">${icon("flag")}<span>Laporkan produk ini</span></button>` : ""}`;
   }
+
+  /* ---------- Laporkan produk affiliate ----------
+     Tanpa perlu masuk, supaya melapor mudah. Laporan ditinjau owner di panel owner → Laporan. */
+  let reportOpener = null;
+  function openReport(itemId) {
+    const it = D.ITEMS.find((i) => i.id === itemId);
+    if (!it) return;
+    reportOpener = document.activeElement;
+    $("report").innerHTML = `
+      <form class="modal__form" id="report-form" data-item="${esc(it.id)}" novalidate>
+        <div class="modal__head"><h2 id="report-title">Laporkan produk</h2>
+          <button class="icon-btn" type="button" data-report-close aria-label="Tutup"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+        <div class="modal__body report">
+          <p class="report__item">${esc(it.title)}</p>
+          <fieldset class="field"><legend class="field__legend">Apa masalahnya?</legend>
+            <div class="radios">${Object.entries(PK.REPORT_REASON).map(([k, t], i) => `
+              <label class="radio"><input type="radio" name="reason" value="${k}" ${i === 0 ? "checked" : ""}><span>${esc(t)}</span></label>`).join("")}
+            </div></fieldset>
+          <div class="field"><label for="report-detail">Keterangan</label><textarea id="report-detail" name="detail" rows="3" aria-describedby="report-detail-hint report-detail-err"></textarea>
+            <p class="field__hint" id="report-detail-hint">Opsional, kecuali memilih Lainnya. Mis. apa yang berbeda, atau tautan yang tidak bisa dibuka.</p><p class="field__err" id="report-detail-err"></p></div>
+          <p class="field__hint">${session ? `Dikirim atas nama ${esc(session.name)}.` : "Anda tidak perlu masuk untuk melapor."} Admin pusatku.com akan memeriksa setiap laporan.</p>
+        </div>
+        <div class="modal__foot"><button class="btn btn--ghost" type="button" data-report-close>Batal</button><button class="btn btn--primary" type="submit">Kirim laporan</button></div>
+      </form>`;
+    $("report").showModal();
+    $("report").querySelector('input[name="reason"]').focus();
+  }
+  function submitReport(f) {
+    const it = D.ITEMS.find((i) => i.id === f.dataset.item);
+    const reason = f.elements.reason.value;
+    const detail = f.elements.detail.value.trim();
+    const bad = reason === "other" && !detail;
+    $("report-detail-err").textContent = bad ? "Tuliskan masalahnya bila memilih Lainnya." : "";
+    f.elements.detail.setAttribute("aria-invalid", String(bad));
+    if (bad) return f.elements.detail.focus();
+    const all = PK.reports.get();
+    all.push({ id: PK.newId("LP"), created: Date.now(), status: "new", itemId: it?.id, itemTitle: it?.title || "", url: it?.url || "",
+      reason, detail, reporter: session?.name || "Tanpa nama", demo: true });
+    PK.reports.set(all);
+    $("report").innerHTML = `<div class="modal__form">
+      <div class="modal__head"><h2 id="report-title">Laporan terkirim</h2></div>
+      <div class="modal__body"><p>Terima kasih. Admin pusatku.com akan memeriksa produk ini dan menurunkannya bila memang bermasalah.</p></div>
+      <div class="modal__foot"><button class="btn btn--primary" type="button" data-report-close>Tutup</button></div></div>`;
+    $("report").querySelector("[data-report-close]").focus();
+  }
+  document.addEventListener("click", (e) => {
+    const r = e.target.closest("[data-report]");
+    if (r && D) return openReport(r.dataset.report);
+    if (e.target.closest("[data-report-close]") || e.target === $("report")) $("report").close();
+  });
+  $("report").addEventListener("submit", (e) => { e.preventDefault(); submitReport(e.target); });
+  $("report").addEventListener("close", () => { if (reportOpener?.isConnected) reportOpener.focus({ preventScroll: true }); reportOpener = null; });
 
   function labelsHTML(it) {
     const t = D.TYPES[it.type] || { label: it.type };
@@ -407,6 +460,7 @@
     swap: '<path d="M7 4L4 7l3 3M4 7h13M17 20l3-3-3-3M20 17H7"/>',
     link: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/>',
     briefcase: '<rect x="3.5" y="7.5" width="17" height="12" rx="1.5"/><path d="M9 7.5V5.5a1 1 0 011-1h4a1 1 0 011 1v2M3.5 13h17"/>',
+    flag: '<path d="M5 20V4.5M5 5h11l-2 3.5 2 3.5H5"/>',
     megaphone: '<path d="M4 10v4h3l6 4V6L7 10z"/><path d="M16.5 9a4 4 0 010 6M19 6.5a7.5 7.5 0 010 11"/>',
     tag: '<path d="M4 4h7l9 9-7 7-9-9z"/><circle cx="8.5" cy="8.5" r="1.2"/>',
     percent: '<path d="M18 6L6 18"/><circle cx="7.5" cy="7.5" r="2.5"/><circle cx="16.5" cy="16.5" r="2.5"/>',
