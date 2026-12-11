@@ -30,12 +30,15 @@
   };
   const icon = (n) => `<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${PATHS[n] || ""}</svg>`;
 
-  const NAV = [
-    ["ringkasan", "Ringkasan", "grid"], ["affiliate", "Affiliate (Lynk.id)", "link"], ["kerjasama", "Kerjasama", "store"], ["produk", "Produk pusatku.com", "download"],
-    ["convert", "Convert mata uang", "swap"], ["pesanan", "Pesanan", "list"],
+  // Fokus affiliate: Pesanan hanya muncul bila ada produk yang dibeli di pusatku.com (Produk Digital/Jasa tidak diarsipkan)
+  const shopOn = () => ["own", "service"].some((t) => !D.TYPES[t]?.archived) || PK.orders.get().length > 0;
+  const ALL_NAV = [
+    ["ringkasan", "Ringkasan", "grid"], ["affiliate", "Affiliate (Lynk.id)", "link"], ["kerjasama", "Kerjasama", "store"],
     ["iklan", "Iklan marketplace", "megaphone"], ["rekber", "Rekening bersama", "shield"],
-    ["komplain", "Komplain", "flag"], ["keamanan", "Keamanan", "shield"],
+    ["produk", "Produk pusatku.com", "download"], ["convert", "Convert mata uang", "swap"], ["pesanan", "Pesanan", "list", shopOn],
+    ["keamanan", "Keamanan", "shield"],
   ];
+  const navItems = () => ALL_NAV.filter(([, , , show]) => !show || show());
 
   /* ---------- Data panel (contoh, disalin dari data.js saat pertama dibuka) ---------- */
   const toProduct = (it) => ({
@@ -120,6 +123,7 @@
 
   /* ---------- Navigasi (#bagian) ---------- */
   function route(focus = false) {
+    const NAV = navItems();
     const key = location.hash.slice(1);
     const cur = NAV.find(([k]) => k === key) ? key : NAV[0][0];
     $("panel-nav").innerHTML = NAV.map(([k, t, ic]) =>
@@ -133,7 +137,6 @@
   /* ---------- Menu ≡ (sama dengan beranda) ---------- */
   const PINTASAN = [
     ["./", "Beranda pusatku.com", "home"],
-    ["./?hal=pesanan", "Pesanan saya (sebagai pembeli)", "list"],
   ];
   $("panel-links").innerHTML = PINTASAN.map(([h, t, ic]) => `<li><a class="drawer__item" href="${h}">${icon(ic)}<span>${esc(t)}</span></a></li>`).join("");
   let focusAfterClose = null;
@@ -223,23 +226,27 @@
   const rbParties = (x) => x.myRole === "buyer" ? [x.creator, x.counter] : [x.counter, x.creator];
   const SECTIONS = {
     ringkasan() {
-      const os = myOrders();
-      const todo = os.filter((o) => o.status === "process");
+      const affiliates = data.products.filter((p) => p.type === "affiliate" && p.local && p.status === "active").length;
+      // Hal yang menunggu keputusan owner, masing-masing menuju bagiannya
+      const tasks = [
+        ["kerjasama", "Pengajuan kerjasama baru", PK.partners.get().filter((x) => x.status === "new").length],
+        ["iklan", "Iklan menunggu tinjauan", PK.ads.get().filter((a) => a.status === "review").length],
+        ["rekber", "Rekening bersama dalam komplain", PK.rekber.get().filter((x) => x.status === "dispute").length],
+        ...(shopOn() ? [["pesanan", "Pesanan perlu diproses", myOrders().filter((o) => o.status === "process").length]] : []),
+      ];
+      const open = tasks.filter(([, , n]) => n);
       $("panel-main").innerHTML = head("Ringkasan", "Aktivitas pusatku.com.") + `
         <div class="stats">
-          ${stat("Produk affiliate Lynk.id", `<span id="lynk-count">…</span>`, `<span id="lynk-when"></span>`)}
-          ${stat("Pengajuan kerjasama baru", PK.partners.get().filter((x) => x.status === "new").length)}
-          ${stat("Pesanan perlu diproses", todo.length)}
+          ${stat("Produk affiliate aktif", affiliates, "Tampil di katalog")}
+          ${tasks.map(([, t, n]) => stat(t, n)).join("")}
           ${stat("Dana rekber ditahan", rupiah(rbHeld()), "Rekening bersama yang belum selesai")}
-          ${stat("Iklan menunggu tinjauan", PK.ads.get().filter((a) => a.status === "review").length)}
-          ${stat("Rekber dalam komplain", PK.rekber.get().filter((x) => x.status === "dispute").length)}
         </div>
         <section class="panel__block" aria-labelledby="todo-title">
           <h2 class="panel__h2" id="todo-title">Perlu tindakan</h2>
-          ${todo.length ? orderList(todo) : empty("Tidak ada yang perlu diproses", "Pesanan yang sudah dibayar pembeli muncul di sini, lalu Anda kirim file atau aksesnya.")}
+          ${open.length ? `<ul class="box settings">${open.map(([k, t, n]) => `<li><span>${esc(t)}: <strong>${n}</strong></span><a class="btn btn--outline btn--sm" href="#${k}">Buka<span class="sr-only"> ${esc(t)}</span></a></li>`).join("")}</ul>`
+            : empty("Semua beres", "Tidak ada pengajuan, iklan, atau komplain yang menunggu keputusan Anda.")}
         </section>
         <p class="panel__reset"><button class="link-btn" type="button" id="reset-demo">Hapus semua data pratinjau di perangkat ini</button></p>`;
-      lynkSummary();
     },
     produk() {
       productSection(["own", "service", "app"], "Produk pusatku.com", "Produk yang dijual atau dikerjakan langsung oleh pusatku.com.");
@@ -337,27 +344,11 @@
           </li>`;
         }).join("")}</ul>` : empty("Kosong", rbTab === "dispute" ? "Tidak ada transaksi dalam komplain." : "Belum ada transaksi di sini."));
     },
-    komplain() {
-      $("panel-main").innerHTML = head("Komplain", "Masalah pesanan yang diajukan pembeli sebelum menekan Pesanan diterima.") + `
-        ${empty("Belum ada komplain", "Komplain baru muncul di sini. Selama komplain terbuka, dana pesanan tetap ditahan.")}
-        <section class="box panel__block" aria-labelledby="alur-title">
-          <h2 class="box__title" id="alur-title">Alur penyelesaian</h2>
-          <ol class="escrow__steps">
-            <li>Pembeli mengajukan komplain dari halaman rincian pesanan.</li>
-            <li>Dana pesanan tetap ditahan pusatku.com.</li>
-            <li>Owner memeriksa riwayat chat dan bukti dari kedua pihak.</li>
-            <li>Owner memutuskan: dana diteruskan ke penjual, atau dikembalikan ke pembeli. [ISI: batas waktu penyelesaian]</li>
-          </ol>
-          <button class="btn btn--outline" type="button" aria-disabled="true">Kotak masuk chat admin <span class="soon">Segera hadir</span></button>
-        </section>`;
-    },
     keamanan() {
       $("panel-main").innerHTML = head("Keamanan", "Pengaturan akses panel owner.") + `
         <ul class="box settings">
           <li><div><p class="table__name">Masuk dengan Google</p><p class="line__meta">Akun owner: [email akun Google owner]</p></div><span class="status status--done">Aktif</span></li>
           <li><div><p class="table__name">Verifikasi 2 langkah</p><p class="line__meta">Wajib untuk owner. Kode dari aplikasi autentikator setiap masuk.</p></div><span class="status ${session.twoFactor ? "status--done" : ""}">${session.twoFactor ? "Dipakai di sesi ini" : "Belum"}</span></li>
-          <li><div><p class="table__name">Riwayat masuk</p><p class="line__meta">Waktu, perangkat, dan lokasi setiap kali panel owner dibuka.</p></div><span class="soon">Segera hadir</span></li>
-          <li><div><p class="table__name">Admin tambahan</p><p class="line__meta">Beri akses terbatas ke orang lain, misalnya hanya untuk pesanan dan chat.</p></div><span class="soon">Segera hadir</span></li>
         </ul>`;
     },
   };
@@ -614,13 +605,6 @@
     }
     btn.disabled = false;
     renderLynk();
-  }
-  async function lynkSummary() {
-    if (!$("lynk-count")) return;
-    const d = await loadLynk();
-    if (!$("lynk-count")) return;
-    $("lynk-count").textContent = d ? d.items.length : "-";
-    $("lynk-when").textContent = d ? `Sinkron ${PK.dateID(d.synced_at, true)}` : "Belum pernah sinkron";
   }
 
   // Pratinjau: data dari peran lain berubah (mis. pesanan atau iklan baru). Jangan ganggu saat mengetik atau formulir terbuka.
