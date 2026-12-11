@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img" aria-label="Contoh gambar server hosting">
-<rect width="800" height="600" fill="#E6ECF3"/>
-<rect x="270" y="150" width="260" height="80" rx="10" fill="#153E75" stroke="#C9D3DF" stroke-width="2"/><circle cx="300" cy="190" r="8" fill="#8FD3A5"/><rect x="330" y="184" width="120" height="12" rx="6" fill="#8CB4EC"/><rect x="270" y="250" width="260" height="80" rx="10" fill="#FFFFFF" stroke="#C9D3DF" stroke-width="2"/><circle cx="300" cy="290" r="8" fill="#3E9A5C"/><rect x="330" y="284" width="120" height="12" rx="6" fill="#C9D3DF"/><rect x="270" y="350" width="260" height="80" rx="10" fill="#FFFFFF" stroke="#C9D3DF" stroke-width="2"/><circle cx="300" cy="390" r="8" fill="#3E9A5C"/><rect x="330" y="384" width="120" height="12" rx="6" fill="#C9D3DF"/>
-<g font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif">
-<rect x="24" y="24" width="96" height="32" rx="6" fill="#FFFFFF" stroke="#C9D3DF"/>
-<text x="72" y="45" text-anchor="middle" font-size="15" fill="#4A5563">Contoh</text>
-</g>
-</svg>

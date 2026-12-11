@@ -76,9 +76,9 @@ window.PUSATKU = {
     // subs: subkategori di menu ≡ (panel kedua, seperti menu kategori marketplace). Item memilih salah satu lewat sub: "id".
     // Subkategori tanpa item tidak ditampilkan. CONTOH: sesuaikan dengan produk asli.
     // Affiliate (fokus utama): produk dari toko Lynk.id Anda (lihat site.lynk) plus tautan affiliate manual. Khusus owner.
-    // Subkategori di bawah ini hanya untuk contoh; setelah sinkron Lynk.id, diganti otomatis dari jenis produk Lynk.id.
+    // Produknya ditambah owner di panel owner → Affiliate. Subkategori dibuat otomatis dari produk yang ada.
     affiliate: { label: "Affiliate",      icon: "link",      actionLabel: "Kunjungi situsnya",  external: true, ownerOnly: true,
-                 subs: [{ id: "kreator", label: "Produk kreator" }, { id: "software", label: "Software & layanan online" }, { id: "alat", label: "Alat & perlengkapan" }] },
+                 subs: [] },
     // archived: true → kategori diarsipkan: tidak tampil di situs (menu, katalog, pencarian, seksi Diskon/Terlaris),
     // tapi data dan item-nya tetap disimpan. Hapus baris archived untuk menampilkannya lagi.
     own:       { label: "Produk Digital", icon: "download",  actionLabel: "Beli & unduh",       external: false, archived: true,
@@ -142,14 +142,6 @@ window.PUSATKU = {
     { id: "app-1", image: "img/contoh/app-1.svg", type: "app", title: "[Contoh aplikasi]", summary: "[Satu kalimat tentang fungsi aplikasi ini]", price: null, tags: ["aplikasi", "app", "android", "iphone", "desktop", "mac", "windows", "linux"],
       platforms: [{ os: "android", url: "" }, { os: "ios", url: "" }, { os: "macos", url: "" }, { os: "windows", url: "" }, { os: "linux", url: "" }, { os: "web", url: "" }],
       description: "[Isi: fungsi utama aplikasi, untuk siapa, fitur penting, dan apakah gratis atau berbayar.]\n\n[Isi: perangkat yang didukung dan versi minimum bila perlu.]" },
-    // Affiliate (khusus owner): pembeli dibawa ke situs lain (tab baru), detail menampilkan catatan komisi.
-    // owner = nama kreator/penyedia. platform (opsional) = tempat membeli, mis. "Lynk.id".
-    // Contoh kerja sama dengan kreator (misalnya kreator di Lynk.id):
-    { id: "aff-kreator", sub: "kreator", image: "img/contoh/aff-kreator.svg", type: "affiliate", owner: "[Nama kreator]", platform: "[Lynk.id / platform lain]", title: "[Contoh produk kreator]", summary: "[Satu kalimat tentang produk kreator ini dan kenapa pusatku.com merekomendasikannya]", price: null, tags: ["kreator", "lynk", "affiliate"], url: "" },
-    // TODO: isi url affiliate asli. Selama kosong, tombolnya tampil "Segera hadir".
-    { id: "aff-hosting", sub: "software", image: "img/contoh/aff-hosting.svg", type: "affiliate", owner: "[Nama penyedia]", title: "Hosting yang saya pakai", summary: "Hosting untuk situs-situs pusatku.com.", tags: ["hosting", "website", "affiliate"], url: "" },
-    { id: "aff-mic", sub: "alat", image: "img/contoh/aff-mic.svg", type: "affiliate", owner: "[Nama toko]", title: "Mic USB untuk rekam kelas", summary: "Mic yang saya pakai untuk merekam video kursus.", tags: ["gear", "audio", "affiliate"], url: "" },
-    { id: "aff-email", sub: "software", image: "img/contoh/aff-email.svg", type: "affiliate", owner: "[Nama penyedia]", title: "Layanan email marketing", summary: "Untuk mengirim newsletter dan email otomatis.", tags: ["email", "tools", "affiliate"], url: "" },
     // Marketplace (iklan baris) CONTOH. Iklan asli dipasang pengguna lewat "Pasang iklan" dan ditinjau owner.
     { id: "iklan-mobil", sub: "mobil", type: "classified", image: "img/contoh/iklan-mobil.svg", owner: "[Nama pengiklan]", location: "[Kota, kecamatan]",
       title: "[Contoh: merek, tipe, dan tahun mobil]", summary: "[Kondisi singkat, mis. pajak hidup, servis rutin]", price: 150000000, negotiable: true,
