@@ -881,3 +881,5 @@ fieldset.box { padding-top: 12px; }
 .doc section ol { padding-left: 22px; display: flex; flex-direction: column; gap: 6px; }
 .doc a { color: var(--navy); }
 .doc__foot { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); }
+.draft__role { display: inline-block; margin-left: 4px; }
+.draft__role a { color: var(--navy); font-weight: 500; }

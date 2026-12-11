@@ -4,7 +4,9 @@
     {
       "name": "pusatku",
       "runtimeExecutable": "python3",
-      "runtimeArgs": ["-m", "http.server", "5173"],
+      "runtimeArgs": [
+        "dev/preview.py"
+      ],
       "port": 5173
     }
   ]

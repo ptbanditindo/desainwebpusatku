@@ -7,7 +7,47 @@
 window.PK = (() => {
   const KEY = { cart: "pusatku-cart", orders: "pusatku-orders", session: "pusatku-session", panel: "pusatku-panel" };
   const read = (store, k, d) => { try { return JSON.parse(store.getItem(k)) ?? d; } catch { return d; } };
-  const write = (store, k, v) => { try { store.setItem(k, JSON.stringify(v)); } catch { /* penyimpanan penuh/diblokir: data hanya hilang */ } };
+  const write = (store, k, v) => {
+    try { store.setItem(k, JSON.stringify(v)); } catch { /* penyimpanan penuh/diblokir: data hanya hilang */ }
+    if (store === localStorage) push(k, v);
+  };
+
+  /* ---------- Pratinjau lokal 3 peran (dev/preview.py) ----------
+     Hanya di localhost dan hanya bila server pratinjau berjalan (python3 dev/preview.py).
+     Tiap port = satu peran yang masuk otomatis. Pesanan & data panel dibagi lewat /__preview. */
+  const SHARED = ["pusatku-orders", "pusatku-panel-mitra", "pusatku-panel-admin"];
+  const preview = (() => {
+    if (!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return null;
+    try {
+      const x = new XMLHttpRequest();
+      x.open("GET", "/__preview", false); // sinkron: data harus siap sebelum app.js/panel.js berjalan
+      x.send();
+      return x.status === 200 ? JSON.parse(x.responseText) : null;
+    } catch { return null; }
+  })();
+  // Salin data bersama dari server ke localStorage port ini. true = ada yang berubah
+  function apply(data) {
+    let changed = false;
+    for (const k of SHARED) {
+      const nv = data?.[k] == null ? null : JSON.stringify(data[k]);
+      if (localStorage.getItem(k) === nv) continue;
+      changed = true;
+      if (nv == null) localStorage.removeItem(k); else localStorage.setItem(k, nv);
+    }
+    return changed;
+  }
+  function push(k, v) {
+    if (!preview || !SHARED.includes(k)) return;
+    fetch("/__preview", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: k, value: v ?? null }), keepalive: true }).catch(() => {});
+  }
+  if (preview) {
+    apply(preview.data);
+    // Kembali ke jendela ini: ambil data terbaru dari peran lain, lalu beri tahu halaman (event "pk:sync")
+    const pull = () => fetch("/__preview", { cache: "no-store" }).then((r) => r.json())
+      .then((p) => { if (apply(p.data)) window.dispatchEvent(new Event("pk:sync")); }).catch(() => {});
+    window.addEventListener("focus", pull);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) pull(); });
+  }
 
   const esc = (s = "") => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const rupiah = (n) => "Rp" + Number(n || 0).toLocaleString("id-ID");
@@ -35,7 +75,11 @@ window.PK = (() => {
 
   const session = {
     get: () => read(sessionStorage, KEY.session, null),
-    set: (s) => (s ? write(sessionStorage, KEY.session, s) : sessionStorage.removeItem(KEY.session)),
+    set(s) {
+      // Di pratinjau 3 peran, "Keluar" diingat supaya tidak langsung masuk otomatis lagi
+      if (s) { write(sessionStorage, KEY.session, s); sessionStorage.removeItem(KEY.session + "-out"); }
+      else { sessionStorage.removeItem(KEY.session); sessionStorage.setItem(KEY.session + "-out", "1"); }
+    },
   };
   const cart = {
     get: () => read(localStorage, KEY.cart, []),
@@ -68,9 +112,27 @@ window.PK = (() => {
     set: (who, v) => write(localStorage, KEY.panel + "-" + who, v),
   };
   const resetDemo = () => {
-    for (const k of [KEY.cart, KEY.orders, KEY.panel + "-mitra", KEY.panel + "-admin"]) localStorage.removeItem(k);
+    for (const k of [KEY.cart, KEY.orders, KEY.panel + "-mitra", KEY.panel + "-admin"]) { localStorage.removeItem(k); push(k, null); }
   };
   const initial = (name) => (String(name).replace(/[^A-Za-z0-9]/g, "")[0] || "?").toUpperCase();
 
-  return { esc, rupiah, dateID, STATUS, PAY, needsShipping, sellerKey, orderTotal, isEscrowHeld, session, cart, orders, newOrderId, panel, resetDemo, initial };
+  /* Pratinjau 3 peran: masuk otomatis sesuai port, dan label peran di banner draf */
+  const ROLE_LABEL = { user: "Pembeli", partner: "Mitra", owner: "Owner" };
+  const ROLE_NAME = { user: "[Nama pembeli]", partner: "[Nama mitra]", owner: "[Nama owner]" };
+  if (preview?.role && !session.get() && !sessionStorage.getItem(KEY.session + "-out")) {
+    session.set({ name: ROLE_NAME[preview.role], since: dateID(Date.now()), role: preview.role, demo: true, twoFactor: preview.role === "owner" });
+  }
+  if (preview) {
+    document.addEventListener("DOMContentLoaded", () => {
+      const bar = document.querySelector("#draft .wrap");
+      if (!bar) return;
+      const links = Object.entries(preview.ports).map(([port, role]) => {
+        const path = { partner: "/mitra.html", owner: "/admin.html" }[role] || "/";
+        return role === preview.role ? `<strong>${ROLE_LABEL[role]}</strong>` : `<a href="http://localhost:${port}${path}">${ROLE_LABEL[role]}</a>`;
+      }).join(" · ");
+      bar.insertAdjacentHTML("beforeend", ` <span class="draft__role">Pratinjau lokal sebagai ${ROLE_LABEL[preview.role]}. Peran lain: ${links}</span>`);
+    });
+  }
+
+  return { preview, esc, rupiah, dateID, STATUS, PAY, needsShipping, sellerKey, orderTotal, isEscrowHeld, session, cart, orders, newOrderId, panel, resetDemo, initial };
 })();

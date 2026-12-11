@@ -3,3 +3,5 @@
 # Berkas sistem
 .DS_Store
 Thumbs.db
+# Data pratinjau lokal (dev/preview.py)
+dev/preview-data.json

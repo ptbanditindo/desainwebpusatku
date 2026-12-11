@@ -447,6 +447,12 @@
     }
   });
 
+  // Pratinjau 3 peran: data dari peran lain berubah (mis. pesanan baru). Jangan ganggu saat mengetik atau formulir terbuka.
+  window.addEventListener("pk:sync", () => {
+    if (!data || session?.role !== ROLE || $("form-dialog").open || document.activeElement?.matches("input, textarea, select")) return;
+    data = loadData();
+    route();
+  });
   $("draft").hidden = !D.site.draft;
   if (session?.role === ROLE) enter(); else renderGate();
 })();

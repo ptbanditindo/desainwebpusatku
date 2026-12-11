@@ -1207,6 +1207,12 @@
     if (a && a.getAttribute("aria-disabled") !== "true") return orderAction(a.dataset.act);
     if (e.target.closest("[data-page-login]")) openAuth(e.target.closest("[data-page-login]"), "user");
   });
+  // Pratinjau 3 peran: peran lain mengubah pesanan (mis. mitra mengirim). Jangan ganggu saat sedang mengetik.
+  window.addEventListener("pk:sync", () => {
+    if (!D || document.activeElement?.matches("input, textarea, select")) return;
+    renderSession();
+    if (state.page && state.page !== "checkout") renderPage();
+  });
   $("page").addEventListener("submit", (e) => {
     if (e.target.id !== "checkout-form") return;
     e.preventDefault();
