@@ -173,7 +173,13 @@
   const tabsHTML = (tabs, cur, attr) => `<div class="tabs" role="group" aria-label="Saring">${tabs.map(([k, t, n]) =>
     `<button type="button" class="tab" ${attr}="${k}" aria-pressed="${k === cur}">${esc(t)}${n ? ` <span class="tab__n">${n}</span>` : ""}</button>`).join("")}</div>`;
 
-  const subName = (p) => D.TYPES[p.type]?.subs?.find((x) => x.id === p.sub)?.label || "";
+  const subName = (p) => p.subLabel || D.TYPES[p.type]?.subs?.find((x) => x.id === p.sub)?.label || "";
+  // Subkategori affiliate diketik bebas: nama baru = subkategori baru. id = versi huruf kecil tanpa spasi
+  const slug = (t) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const affiliateSubLabels = () => [...new Set([
+    ...(D.TYPES.affiliate?.subs || []).map((x) => x.label),
+    ...data.products.filter((x) => x.type === "affiliate" && x.subLabel).map((x) => x.subLabel),
+  ])];
   function productTable(list, opts = {}) {
     if (!list.length) return empty("Belum ada produk", "Tekan Tambah produk untuk mulai.");
     return `<div class="table-wrap"><table class="table">
@@ -235,18 +241,18 @@
     produk() { productSection(["own", "service", "app"], "Produk pusatku.com", "Produk yang dijual atau dikerjakan langsung oleh pusatku.com."); },
     affiliate() {
       // Produk Lynk.id masuk otomatis lewat sinkron (server). Di bawahnya: tautan affiliate lain yang ditambah manual.
-      productSection(["affiliate"], "Affiliate (Lynk.id)", "Produk dari toko Lynk.id Anda tampil otomatis di katalog. Subkategorinya dibuat dari jenis produk di Lynk.id. Tautan affiliate dari situs lain bisa ditambah manual di bawah.", { affiliate: true });
+      productSection(["affiliate"], "Affiliate (Lynk.id)", "Tambahkan produk affiliate dengan menempel tautan affiliate Lynk.id Anda. Produk yang aktif langsung tampil di katalog, dan subkategori baru dibuat otomatis dari nama yang Anda ketik.", { affiliate: true });
       $("panel-main").querySelector(".panel__head").insertAdjacentHTML("afterend", `
         <section class="box lynk" aria-labelledby="lynk-title">
-          <h2 class="box__title" id="lynk-title">${icon("link")}<span>Sinkron Lynk.id</span></h2>
+          <h2 class="box__title" id="lynk-title">${icon("link")}<span>Sinkron produk toko Lynk.id</span></h2>
+          <p class="muted">Lynk.id Open API hanya bisa membaca produk buatan toko Anda sendiri, bukan produk affiliate dari kreator lain. Produk affiliate ditambah lewat tombol Tambah affiliate.</p>
           <dl class="attrs attrs--plain" id="lynk-info"><div><dt>Status</dt><dd>Memeriksa…</dd></div></dl>
           <div class="buy-row"><button class="btn btn--primary" type="button" id="lynk-sync">Sinkronkan sekarang</button></div>
           <p class="detail__added" id="lynk-msg" role="status"></p>
           <p class="field__hint">Kunci API Lynk.id hanya disimpan di server (file .env), tidak pernah di halaman ini. Nanti sinkron berjalan otomatis terjadwal.</p>
         </section>
-        <h2 class="panel__h2 panel__block">Produk dari Lynk.id</h2>
         <div id="lynk-list"></div>
-        <h2 class="panel__h2 panel__block">Tautan affiliate manual</h2>`);
+        <h2 class="panel__h2 panel__block">Produk affiliate</h2>`);
       renderLynk();
     },
     convert() {
@@ -336,7 +342,7 @@
   function openForm(id = null) {
     formOpener = document.activeElement;
     editing = id ? data.products.find((p) => p.id === id) : null;
-    const p = editing || { type: sectionTypes[0], sub: "", title: "", price: "", priceWas: "", desc: "", status: "active", owner: "", platform: "", url: "" };
+    const p = editing || { type: sectionTypes[0], sub: "", title: "", price: "", priceWas: "", desc: "", status: "active", owner: "", platform: sectionTypes[0] === "affiliate" ? "Lynk.id" : "", url: "", image: "" };
     const opt = (v, t, cur) => `<option value="${v}" ${v === cur ? "selected" : ""}>${esc(t)}</option>`;
     $("form-dialog").innerHTML = `
       <form class="modal__form" id="product-form" novalidate>
@@ -346,22 +352,32 @@
           <div class="field field--full"><label for="p-title">Nama ${p.type === "affiliate" ? "rekomendasi" : "produk"}</label>
             <input id="p-title" name="title" value="${esc(p.title)}" aria-describedby="p-title-err"><p class="field__err" id="p-title-err"></p></div>
           ${sectionTypes.length > 1 ? `<div class="field"><label for="p-type">Jenis</label><select id="p-type" name="type">${sectionTypes.map((t) => opt(t, D.TYPES[t]?.label || t, p.type)).join("")}</select></div>` : `<input type="hidden" name="type" value="${esc(p.type)}">`}
-          ${D.TYPES[p.type]?.subs?.length ? `<div class="field"><label for="p-sub">Subkategori</label><select id="p-sub" name="sub">
+          ${p.type === "affiliate" ? `<div class="field"><label for="p-sub">Subkategori</label>
+            <input id="p-sub" name="subLabel" list="p-sub-list" value="${esc(subName(p))}" autocomplete="off" aria-describedby="p-sub-hint">
+            <datalist id="p-sub-list">${affiliateSubLabels().map((t) => `<option value="${esc(t)}">`).join("")}</datalist>
+            <p class="field__hint" id="p-sub-hint">Pilih yang ada atau ketik nama baru, mis. "Kelas online". Nama baru otomatis jadi subkategori baru.</p></div>`
+          : D.TYPES[p.type]?.subs?.length ? `<div class="field"><label for="p-sub">Subkategori</label><select id="p-sub" name="sub">
             <option value="">Tanpa subkategori</option>${D.TYPES[p.type].subs.map((x) => opt(x.id, x.label, p.sub)).join("")}</select>
             <p class="field__hint">Tampil di menu ≡ kategori ${esc(D.TYPES[p.type].label)}.</p></div>` : ""}
           ${p.type === "affiliate" ? `
-            <div class="field"><label for="p-owner">Kreator atau penyedia</label><input id="p-owner" name="owner" value="${esc(p.owner)}" aria-describedby="p-owner-err"><p class="field__err" id="p-owner-err"></p></div>
+            <div class="field"><label for="p-owner">Kreator atau penyedia</label><input id="p-owner" name="owner" value="${esc(p.owner)}" aria-describedby="p-owner-hint"><p class="field__hint" id="p-owner-hint">Opsional. Isi bila nama kreator aslinya diketahui.</p></div>
             <div class="field"><label for="p-platform">Platform</label><input id="p-platform" name="platform" value="${esc(p.platform)}"><p class="field__hint">Misalnya Lynk.id. Tampil di tombol "Beli di …".</p></div>
-            <div class="field field--full"><label for="p-url">Tautan affiliate</label><input id="p-url" name="url" type="url" inputmode="url" value="${esc(p.url)}" aria-describedby="p-url-err"><p class="field__err" id="p-url-err"></p></div>`
+            <div class="field field--full"><label for="p-url">Tautan affiliate</label><input id="p-url" name="url" type="url" inputmode="url" value="${esc(p.url)}" aria-describedby="p-url-hint p-url-err">
+              <p class="field__hint" id="p-url-hint">Tautan affiliate Anda dari Lynk.id (diawali https://).</p><p class="field__err" id="p-url-err"></p></div>
+            <div class="field"><label for="p-price">Harga (Rp)</label><input id="p-price" name="price" inputmode="numeric" value="${p.price ?? ""}" aria-describedby="p-price-hint p-price-err">
+              <p class="field__hint" id="p-price-hint">Opsional. Kosong = tertulis "Harga di Lynk.id". Harga yang berlaku tetap harga di Lynk.id.</p><p class="field__err" id="p-price-err"></p></div>
+            <div class="field"><label for="p-was">Harga sebelum diskon (Rp)</label><input id="p-was" name="priceWas" inputmode="numeric" value="${p.priceWas ?? ""}" aria-describedby="p-was-err"><p class="field__err" id="p-was-err"></p></div>
+            <div class="field field--full"><label for="p-imgurl">Link gambar</label><input id="p-imgurl" name="imageUrl" type="url" inputmode="url" value="${esc(p.image || "")}" aria-describedby="p-imgurl-hint p-imgurl-err">
+              <p class="field__hint" id="p-imgurl-hint">Opsional. Di halaman produk Lynk.id: klik kanan gambar produk → Salin alamat gambar, lalu tempel di sini.</p><p class="field__err" id="p-imgurl-err"></p></div>`
           : `
             <div class="field"><label for="p-price">${p.type === "service" ? "Harga mulai dari (Rp)" : "Harga (Rp)"}</label><input id="p-price" name="price" inputmode="numeric" value="${p.price ?? ""}" aria-describedby="p-price-err"><p class="field__err" id="p-price-err"></p></div>
             <div class="field"><label for="p-was">Harga sebelum diskon (Rp)</label><input id="p-was" name="priceWas" inputmode="numeric" value="${p.priceWas ?? ""}" aria-describedby="p-was-hint p-was-err"><p class="field__hint" id="p-was-hint">Opsional. Isi hanya dengan harga yang benar-benar pernah berlaku.</p><p class="field__err" id="p-was-err"></p></div>
 `}
           <div class="field"><label for="p-status">Status</label><select id="p-status" name="status">${Object.entries(PSTATUS).map(([k, t]) => opt(k, t, p.status)).join("")}</select></div>
           <div class="field field--full"><label for="p-desc">Deskripsi</label><textarea id="p-desc" name="desc" rows="4">${esc(p.desc)}</textarea></div>
-          <div class="field field--full"><label for="p-img">Foto</label><input id="p-img" name="image" type="file" accept="image/*"><p class="field__hint">Rasio 4:3. Di versi desain foto tidak diunggah ke server.</p></div>
+          ${p.type === "affiliate" ? "" : `<div class="field field--full"><label for="p-img">Foto</label><input id="p-img" name="image" type="file" accept="image/*"><p class="field__hint">Rasio 4:3. Di versi desain foto tidak diunggah ke server.</p></div>`}
         </div>
-        <div class="modal__foot"><button class="btn btn--ghost" type="button" data-close>Batal</button><button class="btn btn--primary" type="submit">Simpan</button></div>
+        <div class="modal__foot">${editing?.local ? `<button class="btn btn--ghost modal__delete" type="button" data-delete>Hapus</button>` : ""}<button class="btn btn--ghost" type="button" data-close>Batal</button><button class="btn btn--primary" type="submit">Simpan</button></div>
       </form>`;
     $("form-dialog").showModal();
     $("p-title").focus();
@@ -373,8 +389,9 @@
     const errs = {};
     if (!v("title")) errs["p-title"] = "Nama wajib diisi.";
     if (type === "affiliate") {
-      if (!v("owner")) errs["p-owner"] = "Kreator atau penyedia wajib diisi.";
       if (!/^https?:\/\/\S+\.\S+/.test(v("url"))) errs["p-url"] = "Isi tautan lengkap, diawali https://";
+      if (v("imageUrl") && !/^https?:\/\/\S+\.\S+/.test(v("imageUrl"))) errs["p-imgurl"] = "Isi alamat gambar lengkap, diawali https://";
+      if (num("priceWas") != null && num("priceWas") <= (num("price") || 0)) errs["p-was"] = "Harga sebelum diskon harus lebih besar dari harga sekarang.";
     } else {
       if (!num("price")) errs["p-price"] = "Harga wajib diisi dengan angka.";
       if (num("priceWas") != null && num("priceWas") <= (num("price") || 0)) errs["p-was"] = "Harga sebelum diskon harus lebih besar dari harga sekarang.";
@@ -389,20 +406,35 @@
     const first = Object.keys(errs)[0];
     if (first) return $(first).focus();
     const p = editing || { id: "baru-" + Date.now().toString(36), local: true, image: "" };
+    const isAff = type === "affiliate";
     Object.assign(p, {
-      type, sub: v("sub"), title: v("title"), desc: v("desc"), status: v("status"),
-      price: type === "affiliate" ? null : num("price"), priceWas: num("priceWas"), priceFrom: type === "service",
+      type, title: v("title"), desc: v("desc"), status: v("status"),
+      sub: isAff ? slug(v("subLabel")) : v("sub"), subLabel: isAff ? v("subLabel") : "",
+      price: num("price"), priceWas: num("priceWas"), priceFrom: type === "service",
       owner: v("owner"), platform: v("platform"), url: v("url"),
+      ...(isAff ? { image: v("imageUrl") } : {}),
     });
     if (!editing) data.products.unshift(p);
     save();
     $("form-dialog").close();
     route();
-    $("product-msg").textContent = `${p.title} tersimpan di perangkat ini (pratinjau). Produk belum tampil di katalog sampai backend tersambung.`;
+    $("product-msg").textContent = isAff
+      ? `${p.title} tersimpan${p.status === "active" ? " dan tampil di katalog" : ""}.`
+      : `${p.title} tersimpan di perangkat ini (pratinjau). Produk belum tampil di katalog sampai backend tersambung.`;
     $("panel-main").querySelector(`[data-edit="${CSS.escape(p.id)}"]`)?.focus();
   }
   $("form-dialog").addEventListener("click", (e) => {
     if (e.target === $("form-dialog") || e.target.closest("[data-close]")) $("form-dialog").close();
+    if (e.target.closest("[data-delete]") && editing && confirm(`Hapus "${editing.title}"? Produk ini juga hilang dari katalog.`)) {
+      const title = editing.title;
+      data.products = data.products.filter((x) => x !== editing);
+      save();
+      formOpener = null;
+      $("form-dialog").close();
+      route();
+      $("product-msg").textContent = `${title} dihapus.`;
+      $("add-product")?.focus();
+    }
   });
   $("form-dialog").addEventListener("change", (e) => {
     // Ganti jenis: tampilkan ulang kolom yang sesuai (mis. harga "mulai dari" untuk jasa), nama tetap
@@ -469,10 +501,11 @@
     const items = d?.items || [];
     $("lynk-info").innerHTML = d
       ? `<div><dt>Terakhir sinkron</dt><dd>${esc(PK.dateID(d.synced_at, true))}</dd></div>
-         <div><dt>Produk</dt><dd>${items.length}${items.length ? "" : " (belum ada produk yang tampil dan terbit di toko Lynk.id Anda)"}</dd></div>
+         <div><dt>Produk milik toko</dt><dd>${items.length}${items.length ? "" : " (toko Lynk.id Anda belum punya produk sendiri yang terbit)"}</dd></div>
          <div><dt>Subkategori otomatis</dt><dd>${(d.subs || []).map((x) => esc(x.label)).join(", ") || "-"}</dd></div>`
       : `<div><dt>Status</dt><dd>Belum pernah sinkron. Katalog sementara memakai contoh Affiliate.</dd></div>`;
-    $("lynk-list").innerHTML = items.length ? `<div class="table-wrap"><table class="table">
+    $("lynk-list").innerHTML = items.length ? `<div class="table-wrap panel__block"><table class="table">
+        <caption class="table__caption">Produk toko Lynk.id</caption>
         <thead><tr><th scope="col">Produk</th><th scope="col">Subkategori</th><th scope="col">Harga</th><th scope="col"><span class="sr-only">Tautan</span></th></tr></thead>
         <tbody>${items.map((p) => `<tr>
           <td><div class="table__prod">${p.image ? `<img src="${esc(p.image)}" alt="" width="56" height="42">` : `<span class="table__noimg" aria-hidden="true"></span>`}<p class="table__name">${esc(p.title)}</p></div></td>
@@ -480,7 +513,7 @@
           <td>${p.price != null ? rupiah(p.price) : p.priceFrom != null ? `mulai ${rupiah(p.priceFrom)}` : "Bayar sesukanya"}</td>
           <td class="table__act"><a class="btn btn--ghost btn--sm" href="${esc(p.url)}" target="_blank" rel="noopener">Buka di Lynk.id<span class="sr-only"> (tab baru)</span></a></td>
         </tr>`).join("")}</tbody></table></div>`
-      : empty("Belum ada produk dari Lynk.id", "Tambahkan atau terbitkan produk di toko Lynk.id Anda, lalu tekan Sinkronkan sekarang.");
+      : "";
   }
   async function syncLynk() {
     const btn = $("lynk-sync");

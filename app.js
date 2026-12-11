@@ -56,6 +56,31 @@
       };
     } catch { return base; } // file tidak terbaca: katalog tetap jalan dengan contoh
   }
+  /* Produk affiliate yang ditambah owner di panel owner (tempel tautan affiliate Lynk.id).
+     Lynk.id Open API hanya membaca produk milik toko sendiri, jadi produk affiliate kreator lain masuk lewat sini.
+     Subkategori diketik bebas di panel; nama baru otomatis menjadi subkategori baru di menu ≡.
+     Bila ada produk asli (dari sini atau dari sinkron Lynk.id), contoh Affiliate di data.js disembunyikan. */
+  function withOwnerAffiliates(base) {
+    const mine = (PK.panel.get("admin")?.products || [])
+      .filter((p) => p.type === "affiliate" && p.local && p.status === "active" && p.url)
+      .map((p) => ({
+        id: p.id, type: "affiliate", sub: p.sub || "", title: p.title,
+        summary: (p.desc || "").split("\n")[0].slice(0, 140), description: p.desc || "",
+        price: p.price ?? null, priceWas: p.priceWas ?? null, image: p.image || "",
+        url: p.url, owner: p.owner, platform: p.platform || "Lynk.id", source: "owner",
+      }));
+    const real = [...base.ITEMS.filter((it) => it.type === "affiliate" && it.source), ...mine];
+    if (!real.length) return base;
+    const subs = [...(base.TYPES.affiliate.subs || []).filter((x) => real.some((it) => it.sub === x.id))];
+    for (const p of PK.panel.get("admin").products) {
+      if (p.type === "affiliate" && p.sub && p.subLabel && !subs.some((x) => x.id === p.sub)) subs.push({ id: p.sub, label: p.subLabel });
+    }
+    return {
+      ...base,
+      TYPES: { ...base.TYPES, affiliate: { ...base.TYPES.affiliate, subs } },
+      ITEMS: [...base.ITEMS.filter((it) => it.type !== "affiliate"), ...real],
+    };
+  }
   async function loadData() {
     const base = window.PUSATKU;
     if (!base) throw new Error("data.js tidak termuat");
@@ -278,7 +303,7 @@
     }
     const ext = a.external ? ` target="_blank" rel="${a.sponsored ? "sponsored " : ""}noopener"` : "";
     const note = isAffiliate(it)
-      ? `Ini tautan affiliate ke ${it.platform ? `halaman ${it.owner || "kreator"} di ${it.platform}` : `situs ${it.owner || "penyedia"}`} (tab baru). Pembelian, pembayaran, dan bantuan pembeli diurus di sana. pusatku.com mendapat komisi kecil tanpa biaya tambahan untuk Anda.`
+      ? `Ini tautan affiliate ke ${it.platform ? `halaman produk di ${it.platform}` : `situs ${it.owner || "penyedia"}`} (tab baru). Pembelian, pembayaran, dan bantuan pembeli diurus di sana. pusatku.com mendapat komisi kecil tanpa biaya tambahan untuk Anda.`
       : "";
     return `${note ? `<p class="detail__note">${esc(note)}</p>` : ""}
       <a class="btn btn--wide ${a.external ? "btn--outline" : "btn--primary"}" href="${esc(a.href)}"${ext}>${esc(a.label)}${a.external ? '<span class="sr-only"> (tab baru)</span>' : ""}</a>`;
@@ -308,9 +333,9 @@
     // Affiliate: dipilih pusatku.com (lambang p), tapi dibeli di situs kreator/penyedia
     // (mis. karya kreator di Lynk.id). owner = nama kreator/penyedia, platform = situs tempat membeli.
     if (isAffiliate(it)) {
-      const who = esc(it.owner || "penyedia");
       const where = it.platform ? ` di ${esc(it.platform)}` : "";
-      return `<p class="seller seller--own">${MARK}<span>Rekomendasi <strong>pusatku.com</strong> · ${it.platform ? "karya" : "dari"} ${who}${where}</span></p>`;
+      const by = it.owner ? `${it.platform ? "karya" : "dari"} ${esc(it.owner)}${where}` : where.trim();
+      return `<p class="seller seller--own">${MARK}<span>Rekomendasi <strong>pusatku.com</strong>${by ? ` · ${by}` : ""}</span></p>`;
     }
     const verb = OWN_VERB[it.type] || (detail ? "Dijual langsung oleh" : "Dijual oleh");
     return `<p class="seller seller--own">${MARK}<span>${verb} <strong>pusatku.com</strong></span></p>`;
@@ -1402,6 +1427,7 @@
     }
     // Jumlah di menu kategori tidak menghitung item habis (karena tidak tampil saat menjelajah)
     D = await withLynk(D);
+    D = withOwnerAffiliates(D);
     // Iklan Marketplace dari pengguna yang sudah disetujui owner ikut tampil di katalog
     const userAds = PK.ads.get().filter((a) => PK.adStatus(a) === "live").map((a) => ({ ...a, type: "classified" }));
     if (userAds.length) D = { ...D, ITEMS: [...D.ITEMS, ...userAds] };

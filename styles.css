@@ -863,3 +863,5 @@ fieldset.field { border: 0; margin: 0; padding: 0; min-width: 0; }
 .warn a { color: var(--navy); }
 .page > .warn { margin-bottom: 16px; }
 .tips > p:not(.tips__title) { margin: 0 0 6px; }
+.table__caption { text-align: left; padding: 10px 12px; font-weight: 600; caption-side: top; }
+.modal__delete { margin-right: auto; }
