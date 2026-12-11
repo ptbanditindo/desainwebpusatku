@@ -301,12 +301,15 @@
       const note = a.label === "Segera hadir" ? "Item ini belum bisa dibeli. Halaman tokonya sedang disiapkan." : "Stok item ini sedang habis.";
       return `<p class="detail__note">${esc(note)}</p><button class="btn btn--wide" type="button" disabled>${esc(a.label)}</button>`;
     }
-    const ext = a.external ? ` target="_blank" rel="${a.sponsored ? "sponsored " : ""}noopener"` : "";
+    // Affiliate dibuka di tab yang sama: tombol Kembali browser/HP langsung kembali ke pusatku.com
+    // (tombol ← di halaman Lynk.id dikendalikan Lynk.id dan selalu ke beranda toko Lynk.id).
+    const newTab = a.external && !a.sponsored;
+    const ext = a.external ? `${newTab ? ' target="_blank"' : ""} rel="${a.sponsored ? "sponsored " : ""}noopener"` : "";
     const note = isAffiliate(it)
-      ? `Ini tautan affiliate ke ${it.platform ? `halaman produk di ${it.platform}` : `situs ${it.owner || "penyedia"}`} (tab baru). Pembelian, pembayaran, dan bantuan pembeli diurus di sana. pusatku.com mendapat komisi kecil tanpa biaya tambahan untuk Anda.`
+      ? `Ini tautan affiliate ke ${it.platform ? `halaman produk di ${it.platform}` : `situs ${it.owner || "penyedia"}`} . Pembelian, pembayaran, dan bantuan pembeli diurus di sana. Tekan tombol Kembali di browser atau HP untuk kembali ke pusatku.com. pusatku.com mendapat komisi kecil tanpa biaya tambahan untuk Anda.`
       : "";
     return `${note ? `<p class="detail__note">${esc(note)}</p>` : ""}
-      <a class="btn btn--wide ${a.external ? "btn--outline" : "btn--primary"}" href="${esc(a.href)}"${ext}>${esc(a.label)}${a.external ? '<span class="sr-only"> (tab baru)</span>' : ""}</a>`;
+      <a class="btn btn--wide ${a.external ? "btn--outline" : "btn--primary"}" href="${esc(a.href)}"${ext}>${esc(a.label)}${newTab ? '<span class="sr-only"> (tab baru)</span>' : ""}</a>`;
   }
 
   function labelsHTML(it) {
