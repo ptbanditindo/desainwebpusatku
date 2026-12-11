@@ -881,3 +881,5 @@ fieldset.field { border: 0; margin: 0; padding: 0; min-width: 0; }
 .btn--on-dark:active { background: rgba(255, 255, 255, 0.2); }
 .pt-links { display: flex; flex-direction: column; gap: 2px; }
 .pt-links a { color: var(--navy); overflow-wrap: anywhere; }
+.copy-row--inline { display: flex; margin: 6px 0 2px; max-width: 460px; }
+.pt-low { font-weight: 600; }

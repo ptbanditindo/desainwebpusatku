@@ -290,7 +290,11 @@
             ${x.category ? `<div><dt>Kategori</dt><dd>${esc(x.category)}</dd></div>` : ""}
             <div><dt>Tautan produk</dt><dd><ul class="pt-links">${x.links.map((u) => `<li><a href="${esc(u)}" target="_blank" rel="noopener nofollow">${esc(u)}<span class="sr-only"> (tab baru)</span></a></li>`).join("")}</ul></dd></div>
             <div><dt>Tautan private affiliate</dt><dd>${x.privateLink ? `<a class="pt-links" href="${esc(x.privateLink)}" target="_blank" rel="noopener nofollow">${esc(x.privateLink)}<span class="sr-only"> (tab baru)</span></a>` : "Belum dikirim. Tanpa tautan ini, penjualan dari pusatku.com tidak tercatat sebagai komisi."}</dd></div>
-            <div><dt>Komisi</dt><dd>${x.fee ? `${x.fee}%` : "Belum diisi"}</dd></div>
+            ${x.kind ? `<div><dt>Jenis produk</dt><dd>${x.kind === "physical" ? "Fisik" : "Digital"}</dd></div>` : ""}
+            <div><dt>Komisi</dt><dd>${x.fee ? `${x.fee}%` : "Belum diisi"}${(() => {
+              const need = (D.site.partnership?.minFee || {})[x.kind || "digital"];
+              return need && (!x.fee || x.fee < need) ? ` <strong class="pt-low">di bawah minimal ${need}%</strong>` : "";
+            })()}</dd></div>
             ${x.note ? `<div><dt>Pesan</dt><dd>${esc(x.note)}</dd></div>` : ""}
           </dl>
           ${x.status === "new" ? `<div class="buy-row"><button class="btn btn--primary" type="button" data-pt-ok="${esc(x.id)}">Terima<span class="sr-only"> ${esc(x.brand)}</span></button><button class="btn btn--ghost" type="button" data-pt-no="${esc(x.id)}">Tolak<span class="sr-only"> ${esc(x.brand)}</span></button></div>`

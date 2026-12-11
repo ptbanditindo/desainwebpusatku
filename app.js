@@ -1382,8 +1382,12 @@
   /* ---------- Kerjasama (?hal=kerjasama) ----------
      Untuk kreator yang ingin produknya tampil di pusatku.com. Bukan toko sendiri (tidak multi-tenant):
      pengajuan ditinjau owner, lalu produk yang diterima ditambahkan owner sebagai Affiliate. */
+  const PT_KIND = { digital: "Produk digital", physical: "Produk fisik" };
+  const ptMin = () => D.site.partnership?.minFee || { digital: 30, physical: 1 };
   function renderPartner() {
     document.title = "Kerjasama · pusatku.com";
+    const email = D.site.partnership?.affiliateEmail || "[ISI]";
+    const min = ptMin();
     const subs = (D.TYPES.affiliate?.subs || []).map((x) => x.label);
     const mine = session ? PK.partners.get().filter((x) => x.role === session.role).reverse() : [];
     $("page").innerHTML = pageHead("Kerjasama") + `
@@ -1396,16 +1400,18 @@
               <li>Buat tautan Private Affiliate untuk pusatku.com di Lynk.id (langkahnya di bawah), lalu kirim pengajuan berisi tautan produk dan tautan private affiliate itu.</li>
               <li>pusatku.com meninjau produk: kesesuaian dengan katalog, kejelasan isi, dan kepemilikan produk.</li>
               <li>Bila diterima, produk tampil di kategori Affiliate. Tombol beli memakai tautan private affiliate Anda, jadi setiap penjualan dari pusatku.com tercatat di Lynk.id. Pembeli membayar di Lynk.id, bukan di pusatku.com.</li>
-              <li>Komisi dibayar lewat sistem Private Affiliate Lynk.id sesuai persen yang Anda atur. Komisi yang diminta: ${esc(D.site.partnership?.commission || "[ISI]")}.</li>
+              <li>Komisi dibayar lewat sistem Private Affiliate Lynk.id sesuai persen yang Anda atur, minimal <strong>${min.digital}% untuk produk digital</strong> dan <strong>${min.physical}% untuk produk fisik</strong>.</li>
             </ol>
           </section>
           <section class="box" aria-labelledby="pt-private">
             <h2 class="box__title" id="pt-private">${icon("link")}<span>Cara membuat tautan Private Affiliate di Lynk.id</span></h2>
             <ol class="escrow__steps">
               <li>Masuk ke Lynk.id, buka menu <strong>Private Affiliates</strong>, lalu tekan <strong>Add Private Affiliate</strong>.</li>
-              <li>Di kolom Email, isi email pusatku.com: <strong>${esc(D.site.partnership?.affiliateEmail || "[ISI]")}</strong>.</li>
+              <li>Di kolom <strong>Email</strong>, wajib isi email pusatku.com:
+                <span class="copy-row copy-row--inline"><input id="pt-email" value="${esc(email)}" readonly aria-label="Email pusatku.com untuk Private Affiliate"><button class="btn btn--outline btn--sm" type="button" data-copy-email>Salin email</button></span>
+                <span class="detail__added" id="pt-email-msg" role="status"></span></li>
               <li>Pilih produk yang ingin direkomendasikan, atau centang <strong>All Products</strong>.</li>
-              <li>Isi <strong>Affiliate Fee (%)</strong>, lalu tekan <strong>Add Affiliate</strong>.</li>
+              <li>Isi <strong>Affiliate Fee (%)</strong> minimal <strong>${min.digital}%</strong> untuk produk digital atau <strong>${min.physical}%</strong> untuk produk fisik, lalu tekan <strong>Add Affiliate</strong>.</li>
               <li>Tekan <strong>Copy URL</strong> pada baris email pusatku.com, lalu tempel di kolom Tautan private affiliate pada formulir.</li>
             </ol>
             <p class="escrow__note">Pembeli yang mengeklik tautan itu tercatat selama 30 hari oleh Lynk.id. Bila membeli produk yang dipilih dalam waktu itu, komisinya masuk ke pusatku.com.</p>
@@ -1413,7 +1419,7 @@
           ${session ? `<section aria-labelledby="pt-mine"><h2 class="panel__h2" id="pt-mine">Pengajuan saya</h2>
             ${mine.length ? `<ul class="orders">${mine.map((x) => `<li class="box order">
                 <div class="order__head"><span class="order__seller">${icon("store")}${esc(x.brand)}</span><span class="status ${x.status === "accepted" ? "status--done" : x.status === "new" ? "status--unpaid" : ""}">${esc(PK.PARTNER_STATUS[x.status])}</span></div>
-                <p class="line__meta">${esc(PK.dateID(x.created))} · ${x.links.length} tautan produk${x.category ? ` · ${esc(x.category)}` : ""} · ${x.privateLink ? `tautan private affiliate ada${x.fee ? `, komisi ${x.fee}%` : ""}` : "tautan private affiliate belum ada"}</p>
+                <p class="line__meta">${esc(PK.dateID(x.created))} · ${x.links.length} tautan produk${x.category ? ` · ${esc(x.category)}` : ""}${x.kind ? ` · ${esc(PT_KIND[x.kind])}` : ""}${x.fee ? ` · komisi ${x.fee}%` : ""} · ${x.privateLink ? "tautan private affiliate ada" : "tautan private affiliate belum ada"}</p>
                 <p class="line__meta">${x.status === "new" ? "Kami tinjau dulu. Kabar dikirim lewat kontak yang Anda isi." : x.status === "accepted" ? "Diterima. Produk akan tampil di kategori Affiliate." : "Belum bisa kami terima saat ini. Hubungi Chat admin untuk alasannya."}</p>
                 ${!x.privateLink && x.status !== "rejected" ? `<form class="subs__row" data-pt-private="${esc(x.id)}" novalidate>
                   <label class="sr-only" for="ptl-${esc(x.id)}">Tautan private affiliate untuk ${esc(x.brand)}</label>
@@ -1433,8 +1439,13 @@
             <p class="field__hint" id="pt-links-hint">Satu tautan per baris, diawali https://. Mis. halaman produk Lynk.id Anda.</p><p class="field__err" id="pt-links-err"></p></div>
           <div class="field"><label for="pt-private-link">Tautan private affiliate</label><input id="pt-private-link" name="privateLink" type="url" inputmode="url" aria-describedby="pt-private-link-hint pt-private-link-err">
             <p class="field__hint" id="pt-private-link-hint">Hasil Copy URL dari Lynk.id → Private Affiliates untuk email pusatku.com. Bisa menyusul, tapi pengajuan baru bisa tayang setelah tautan ini ada.</p><p class="field__err" id="pt-private-link-err"></p></div>
+          <fieldset class="field"><legend class="field__legend">Jenis produk</legend>
+            <div class="radios radios--row">
+              <label class="radio"><input type="radio" name="kind" value="digital" checked><span>Digital</span></label>
+              <label class="radio"><input type="radio" name="kind" value="physical"><span>Fisik</span></label>
+            </div></fieldset>
           <div class="field"><label for="pt-fee">Komisi untuk pusatku.com (%)</label><input id="pt-fee" name="fee" inputmode="decimal" aria-describedby="pt-fee-hint pt-fee-err">
-            <p class="field__hint" id="pt-fee-hint">Sama dengan Affiliate Fee yang Anda isi di Lynk.id.</p><p class="field__err" id="pt-fee-err"></p></div>
+            <p class="field__hint" id="pt-fee-hint">Sama dengan Affiliate Fee di Lynk.id. Minimal ${min.digital}% untuk produk digital, ${min.physical}% untuk produk fisik.</p><p class="field__err" id="pt-fee-err"></p></div>
           <div class="field"><label for="pt-cat">Kategori produk</label><input id="pt-cat" name="category" list="pt-cat-list" autocomplete="off">
             <datalist id="pt-cat-list">${subs.map((t) => `<option value="${esc(t)}">`).join("")}</datalist><p class="field__hint">Pilih yang ada atau tulis sendiri, mis. "Kelas online".</p></div>
           <div class="field"><label for="pt-note">Pesan</label><textarea id="pt-note" name="note" rows="3"></textarea><p class="field__hint">Opsional. Ceritakan singkat produk Anda dan program affiliate-nya.</p></div>
@@ -1454,7 +1465,13 @@
       "pt-contact": !v("contact") && "Isi email atau nomor WhatsApp.",
       "pt-links": !links.length ? "Isi minimal satu tautan produk." : badLink ? `Tautan "${badLink}" belum lengkap. Awali dengan https://` : "",
       "pt-private-link": v("privateLink") && !/^https?:\/\/\S+\.\S+/.test(v("privateLink")) ? "Tempel tautan lengkap dari Copy URL, diawali https://" : "",
-      "pt-fee": v("fee") && !(Number(v("fee").replace(",", ".")) > 0 && Number(v("fee").replace(",", ".")) <= 100) ? "Isi angka 1 sampai 100." : "",
+      "pt-fee": (() => {
+        const fee = Number(v("fee").replace(",", "."));
+        const kind = f.elements.kind.value, need = ptMin()[kind];
+        if (!v("fee")) return "Komisi wajib diisi.";
+        if (!(fee > 0 && fee <= 100)) return "Isi angka 1 sampai 100.";
+        return fee < need ? `Komisi minimal ${need}% untuk ${PT_KIND[kind].toLowerCase()}.` : "";
+      })(),
       "pt-owner": !f.elements.owner.checked && "Centang pernyataan ini untuk mengirim pengajuan.",
     };
     for (const [id, msg] of Object.entries(errs)) {
@@ -1466,7 +1483,7 @@
     const all = PK.partners.get();
     all.push({ id: PK.newId("KS"), created: Date.now(), status: "new", role: session.role, account: session.name,
       brand: v("brand"), contact: v("contact"), links, category: v("category"), note: v("note"),
-      privateLink: v("privateLink"), fee: v("fee") ? Number(v("fee").replace(",", ".")) : null, demo: true });
+      privateLink: v("privateLink"), kind: f.elements.kind.value, fee: Number(v("fee").replace(",", ".")), demo: true });
     PK.partners.set(all);
     renderPartner();
     const t = $("page").querySelector(".order .order__seller");
@@ -1524,6 +1541,13 @@
       if (!confirm("Hapus iklan ini?")) return;
       PK.ads.set(PK.ads.get().filter((x) => x.id !== del.dataset.adDelete));
       renderAds(); $("page-title").focus?.();
+      return;
+    }
+    if (e.target.closest("[data-copy-email]")) {
+      const input = $("pt-email");
+      (navigator.clipboard?.writeText(input.value) || Promise.reject()).then(
+        () => { $("pt-email-msg").textContent = "Email disalin."; },
+        () => { input.select(); $("pt-email-msg").textContent = "Tekan Ctrl+C (atau tahan lalu Salin di HP) untuk menyalin."; });
       return;
     }
     const rb = e.target.closest("[data-rb]");

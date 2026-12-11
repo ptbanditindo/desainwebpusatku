@@ -37,9 +37,10 @@ window.PUSATKU = {
     },
     // Kerjasama: kreator menambahkan email ini sebagai Private Affiliate di toko Lynk.id mereka
     // (Lynk.id → Private Affiliates → Add Private Affiliate), lalu mengirim URL uniknya lewat halaman Kerjasama.
+    // Wajib: email ini diisi di kolom Email, dan Affiliate Fee minimal sesuai jenis produk.
     partnership: {
-      affiliateEmail: "[ISI: email akun Lynk.id pusatku.com]",
-      commission: "[ISI: komisi minimal yang diminta, mis. 10%]",
+      affiliateEmail: "pusatkusolusiglobal@gmail.com",
+      minFee: { digital: 30, physical: 1 }, // persen
     },
     // Rekening Bersama otomatis (menu ≡ → Rekening Bersama, ?hal=rekber): untuk dua orang yang sudah sepakat
     // bertransaksi DI LUAR pusatku.com (media sosial, forum, grup jual beli). Tidak dipakai untuk iklan Marketplace.
