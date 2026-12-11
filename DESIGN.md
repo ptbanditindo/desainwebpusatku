@@ -1,5 +1,7 @@
 # DESIGN.md: pusatku.com
 
+> Cara kerja Lynk.id (affiliate, Private Affiliate, Open API, menu admin) dan cara pusatku.com memakainya: lihat [docs/LYNK.md](docs/LYNK.md).
+
 > Arah desain untuk hub pusatku. Agen dan desainer membaca file ini sebelum mengubah UI.
 > Kolom bertanda `[ISI]` masih menunggu pemilik situs. Selama masih ada `[ISI]`, situs berstatus **draf** dan menampilkan banner draf (`site.draft: true` di `data.js`).
 
