@@ -5,7 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>pusatku.com: katalog produk, jasa, dan rekomendasi</title>
   <meta name="description" content="pusatku.com: produk digital, barang fisik, jasa, convert mata uang, rekomendasi, dan portofolio dalam satu katalog yang bisa dicari.">
-  <link rel="stylesheet" href="styles.css">
+  <!-- ?v= adalah penanda versi: naikkan (mis. 2 → 3) setiap kali styles.css/data.js/app.js diubah,
+       supaya browser pengunjung tidak memakai file lama dari cache -->
+  <link rel="stylesheet" href="styles.css?v=6">
   <!-- Pasang tema sebelum halaman tampil supaya tidak berkedip: pilihan tersimpan, kalau belum ada ikut perangkat -->
   <script>
     (function () {
@@ -29,10 +31,66 @@
         <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
       </button>
       <a class="logo" href="./" data-home aria-label="pusatku.com, beranda">pusat<span>ku</span><span class="logo__tld">.com</span></a>
+      <!-- Kotak masuk chat: untuk pembeli (chat dengan penjual) dan penjual/mitra (chat dengan pembeli) -->
+      <button class="icon-btn icon-btn--header" type="button" id="inbox-btn" aria-label="Chat">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"><path d="M5 5h14v10H10l-4 4v-4H5z"/></svg>
+        <span class="badge-count" id="inbox-count" hidden></span>
+      </button>
+      <!-- Ikon berikut hanya tampil setelah masuk (saat ini: pratinjau di mode draf) -->
+      <button class="icon-btn icon-btn--header" type="button" id="notif-btn" aria-label="Notifikasi" aria-expanded="false" aria-controls="pop-notif" hidden>
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0112 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 004 0"/></svg>
+      </button>
+      <button class="icon-btn icon-btn--header" type="button" id="cart-btn" aria-label="Keranjang" aria-expanded="false" aria-controls="pop-cart" hidden>
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 4.5h2l2.2 10.5h10.3l2-7.5H7"/><circle cx="9.5" cy="19" r="1.3"/><circle cx="17" cy="19" r="1.3"/></svg>
+      </button>
+      <button class="account-btn" type="button" id="account-btn" aria-label="Menu akun" aria-expanded="false" aria-controls="pop-account" hidden>
+        <span class="account-btn__avatar" id="account-initial" aria-hidden="true"></span>
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
       <button class="btn btn--ghost" type="button" id="login-btn">Masuk</button>
       <a class="btn btn--accent" id="contact-btn" href="#" hidden></a>
     </div>
   </header>
+
+  <!-- Panel melayang di bawah header: akun, notifikasi, keranjang (seperti marketplace) -->
+  <div class="pop" id="pop-account" role="region" aria-label="Menu akun" hidden>
+    <div class="acc__card">
+      <span class="acc__avatar" id="acc-avatar" aria-hidden="true"></span>
+      <div>
+        <p class="acc__name" id="acc-name"></p>
+        <p class="acc__since" id="acc-since"></p>
+      </div>
+    </div>
+    <p class="acc__demo" id="acc-demo" hidden>Pratinjau tampilan (data contoh)</p>
+    <button class="acc__saldo" type="button" aria-disabled="true">
+      <span>Saldo <strong>pusatku</strong></span>
+      <span class="acc__saldo-value"><span id="acc-saldo">Rp0</span> <span class="soon">Segera hadir</span></span>
+    </button>
+    <div class="acc__orders">
+      <p class="acc__orders-title">Pesanan saya</p>
+      <ul class="acc__order-steps">
+        <li><span class="acc__order-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="6" width="17" height="12" rx="2"/><path d="M3.5 10h17M7 14.5h3"/></svg></span><span>Belum dibayar</span><span class="acc__n" data-count="unpaid">0</span></li>
+        <li><span class="acc__order-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5L12 4l8 3.5v9L12 20l-8-3.5z"/><path d="M4 7.5l8 3.5 8-3.5M12 11v9"/></svg></span><span>Diproses</span><span class="acc__n" data-count="process">0</span></li>
+        <li><span class="acc__order-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.5"/><circle cx="17" cy="17.5" r="1.5"/></svg></span><span>Dikirim</span><span class="acc__n" data-count="ship">0</span></li>
+      </ul>
+      <button class="link-btn acc__all" type="button" aria-disabled="true">Lihat semua pesanan <span class="soon">Segera hadir</span></button>
+    </div>
+    <ul class="acc__menu">
+      <li id="acc-store-row" hidden><button type="button" aria-disabled="true">Kelola toko saya <span class="soon">Segera hadir</span></button></li>
+      <li><button type="button" aria-disabled="true">Ulasan produk <span class="soon">Segera hadir</span></button></li>
+      <li><button type="button" id="acc-chat-admin">Chat admin pusatku.com</button></li>
+      <li><button type="button" aria-disabled="true">Pengaturan akun <span class="soon">Segera hadir</span></button></li>
+    </ul>
+    <button class="acc__logout" type="button" id="acc-logout">Keluar</button>
+  </div>
+  <div class="pop pop--small" id="pop-notif" role="region" aria-label="Notifikasi" hidden>
+    <p class="pop__title">Notifikasi</p>
+    <p class="pop__empty">Belum ada notifikasi. Kabar pesanan, pembayaran, dan chat akan muncul di sini.</p>
+  </div>
+  <div class="pop pop--small" id="pop-cart" role="region" aria-label="Keranjang" hidden>
+    <p class="pop__title">Keranjang</p>
+    <p class="pop__empty">Keranjang masih kosong. Tambahkan produk dari halaman detail setelah fitur pembelian aktif.</p>
+  </div>
 
   <main>
     <section class="hero">
@@ -153,6 +211,57 @@
     <div id="detail-body"></div>
   </dialog>
 
+  <!-- Chat dua arah seperti marketplace: pembeli <-> penjual (pusatku.com atau toko mitra).
+       Tampilan saja: belum ada backend. Percakapan contoh hanya muncul selama site.draft = true. -->
+  <dialog class="chat" id="chat" aria-labelledby="chat-title">
+    <div class="chat__layout" id="chat-layout">
+      <!-- Panel kiri: daftar percakapan -->
+      <aside class="chat__side" aria-labelledby="chat-title">
+        <div class="chat__side-head">
+          <h2 class="chat__title" id="chat-title">Chat</h2>
+          <button class="icon-btn" type="button" id="chat-close" aria-label="Tutup chat">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+        <div class="chat__roles" role="group" aria-label="Tampilkan percakapan">
+          <button type="button" data-role="all" aria-pressed="true">Semua</button>
+          <button type="button" data-role="buyer" aria-pressed="false" aria-label="Chat saat saya pembeli">Pembelian</button>
+          <button type="button" data-role="seller" aria-pressed="false" aria-label="Chat saat saya penjual">Penjualan</button>
+        </div>
+        <div class="chat__login" id="chat-login-box">
+          <p><strong>Masuk untuk mulai chat.</strong> Riwayat chat tersimpan di akun Anda dan bisa dipakai saat ada komplain.</p>
+          <button class="btn btn--primary" type="button" id="chat-login">Masuk</button>
+        </div>
+        <ul class="chat__list" id="chat-list" aria-label="Daftar percakapan"></ul>
+      </aside>
+      <!-- Panel kanan: isi percakapan -->
+      <section class="chat__pane" aria-labelledby="chat-pane-title">
+        <div class="chat__pane-head">
+          <button class="icon-btn chat__back" type="button" id="chat-back" aria-label="Kembali ke daftar chat">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+          </button>
+          <div>
+            <p class="chat__pane-title" id="chat-pane-title">Pilih percakapan</p>
+            <p class="chat__pane-sub" id="chat-pane-sub"></p>
+          </div>
+        </div>
+        <div class="chat__item" id="chat-item" hidden></div>
+        <div class="chat__thread" id="chat-thread" aria-live="polite">
+          <p class="chat__empty">Pilih percakapan di sebelah kiri, atau mulai chat dari halaman produk.</p>
+        </div>
+        <form class="chat__composer" id="chat-form">
+          <label class="sr-only" for="chat-input">Tulis pesan</label>
+          <input id="chat-input" type="text" placeholder="Masuk dulu untuk menulis pesan" disabled>
+          <button class="btn btn--primary" type="submit" disabled>Kirim</button>
+        </form>
+        <p class="chat__warn">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l7 2.8v5.2c0 4.3-2.9 7.6-7 9-4.1-1.4-7-4.7-7-9V6.3z"/><path d="M8.8 12l2.2 2.2 4.2-4.4"/></svg>
+          <span>Demi keamanan, jangan bagikan nomor telepon atau bertransaksi di luar pusatku.com. Pembayaran di luar pusatku.com tidak terlindungi.</span>
+        </p>
+      </section>
+    </div>
+  </dialog>
+
   <!-- Masuk / Daftar: tampilan saja. Backend belum ada (rencana: Supabase Auth + Google OAuth).
        Formulir divalidasi di browser, tapi TIDAK mengirim data ke mana pun. Lihat site.auth di data.js -->
   <dialog class="detail auth" id="auth" aria-labelledby="auth-title">
@@ -177,6 +286,8 @@
       <p class="auth__terms">Dengan melanjutkan, Anda menyetujui Syarat &amp; Ketentuan dan Kebijakan Privasi pusatku.com.</p>
 
       <p class="auth__status" id="auth-status" role="status" aria-live="polite"></p>
+      <!-- Hanya di mode draf: melihat tampilan header & menu akun seperti setelah masuk, tanpa login sungguhan -->
+      <button class="link-btn auth__preview" type="button" id="auth-preview" hidden>Lihat pratinjau tampilan setelah masuk</button>
 
       <p class="auth__switch">
         <span id="auth-switch-text">Punya produk dan ingin berjualan di pusatku.com?</span>
@@ -187,6 +298,7 @@
 
   <!-- Menu samping: kategori + bagian halaman. <dialog> memberi focus trap, Escape, dan backdrop bawaan -->
   <dialog class="drawer" id="drawer" aria-labelledby="drawer-title">
+    <div class="drawer__main">
     <div class="drawer__head">
       <div>
         <!-- Mengeklik nama merek = kembali ke beranda (hapus filter, gulir ke atas) -->
@@ -217,9 +329,21 @@
         </button>
       </div>
     </div>
+    </div>
+    <!-- Panel subkategori (mis. Portofolio pusatku.com / Portofolio mitra per toko).
+         Desktop: kolom kedua di samping menu. HP: menutupi menu, dengan tombol kembali. -->
+    <section class="drawer__sub" id="drawer-sub" aria-labelledby="drawer-sub-title" hidden>
+      <div class="drawer__sub-head">
+        <button class="icon-btn drawer__sub-back" type="button" id="drawer-sub-back" aria-label="Kembali ke kategori">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+        </button>
+        <p class="drawer__sub-title" id="drawer-sub-title"></p>
+      </div>
+      <div class="drawer__sub-body" id="drawer-sub-body"></div>
+    </section>
   </dialog>
 
-  <script src="data.js"></script>
-  <script src="app.js"></script>
+  <script src="data.js?v=6"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>

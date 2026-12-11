@@ -1,19 +1,27 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img" aria-label="Contoh gambar aplikasi ponsel">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img" aria-label="Contoh gambar aplikasi di laptop dan ponsel">
 <rect width="800" height="600" fill="#E6ECF3"/>
-<!-- Ponsel dengan kisi ikon aplikasi -->
-<rect x="310" y="90" width="180" height="380" rx="30" fill="#153E75"/>
-<rect x="322" y="112" width="156" height="336" rx="16" fill="#FFFFFF"/>
+<!-- Satu aplikasi di dua perangkat: laptop di belakang, ponsel di depan -->
+<rect x="150" y="140" width="400" height="256" rx="14" fill="#153E75"/>
+<rect x="166" y="156" width="368" height="224" rx="6" fill="#FFFFFF"/>
+<rect x="166" y="156" width="368" height="30" rx="6" fill="#D3DDEA"/>
+<circle cx="184" cy="171" r="5" fill="#7F8A9A"/><circle cx="200" cy="171" r="5" fill="#7F8A9A"/><circle cx="216" cy="171" r="5" fill="#7F8A9A"/>
+<rect x="182" y="200" width="90" height="164" rx="6" fill="#EAF0F7"/>
+<rect x="194" y="214" width="64" height="10" rx="5" fill="#153E75"/>
+<rect x="194" y="234" width="52" height="8" rx="4" fill="#C9D3DF"/><rect x="194" y="250" width="58" height="8" rx="4" fill="#C9D3DF"/>
+<rect x="288" y="200" width="160" height="80" rx="6" fill="#D3DDEA"/>
+<rect x="288" y="294" width="120" height="10" rx="5" fill="#153E75"/>
+<rect x="288" y="314" width="150" height="8" rx="4" fill="#C9D3DF"/>
+<path d="M110 396 H590 L562 424 H138 Z" fill="#7F8A9A"/>
+<rect x="500" y="230" width="150" height="290" rx="24" fill="#153E75"/>
+<rect x="510" y="250" width="130" height="250" rx="12" fill="#FFFFFF"/>
 <g fill="#D3DDEA">
-<rect x="342" y="140" width="34" height="34" rx="9"/><rect x="383" y="140" width="34" height="34" rx="9"/><rect x="424" y="140" width="34" height="34" rx="9"/>
-<rect x="342" y="190" width="34" height="34" rx="9"/><rect x="424" y="190" width="34" height="34" rx="9"/>
-<rect x="342" y="240" width="34" height="34" rx="9"/><rect x="383" y="240" width="34" height="34" rx="9"/><rect x="424" y="240" width="34" height="34" rx="9"/>
+<rect x="524" y="272" width="28" height="28" rx="8"/><rect x="561" y="272" width="28" height="28" rx="8"/><rect x="598" y="272" width="28" height="28" rx="8"/>
+<rect x="524" y="312" width="28" height="28" rx="8"/><rect x="598" y="312" width="28" height="28" rx="8"/>
 </g>
-<rect x="383" y="190" width="34" height="34" rx="9" fill="#153E75"/>
-<circle cx="400" cy="207" r="5" fill="#8CB4EC"/>
-<rect x="342" y="300" width="116" height="10" rx="5" fill="#C9D3DF"/>
-<rect x="342" y="320" width="80" height="10" rx="5" fill="#C9D3DF"/>
-<rect x="372" y="430" width="56" height="6" rx="3" fill="#C9D3DF"/>
-<rect x="300" y="492" width="200" height="12" rx="6" fill="#C9D3DF"/>
+<rect x="561" y="312" width="28" height="28" rx="8" fill="#153E75"/>
+<circle cx="575" cy="326" r="4" fill="#8CB4EC"/>
+<rect x="524" y="360" width="102" height="8" rx="4" fill="#C9D3DF"/>
+<rect x="524" y="376" width="70" height="8" rx="4" fill="#C9D3DF"/>
 <g font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif">
 <rect x="24" y="24" width="96" height="32" rx="6" fill="#FFFFFF" stroke="#C9D3DF"/>
 <text x="72" y="45" text-anchor="middle" font-size="15" fill="#4A5563">Contoh</text>

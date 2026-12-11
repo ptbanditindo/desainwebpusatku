@@ -64,8 +64,7 @@ window.PUSATKU = {
     ],
     // TODO: isi tautan WhatsApp/email asli. Selama kosong, tombol Kontak tidak ditampilkan.
     contactUrl: "",
-    contactLabel: "Hubungi saya",
-    // Opsional: URL file JSON berisi { TYPES, STATUS, MODULES, ITEMS }. Kosong = pakai data di file ini.
+    contactLabel: "Hubungi saya",    // Opsional: URL file JSON berisi { TYPES, STATUS, MODULES, ITEMS }. Kosong = pakai data di file ini.
     dataUrl: "",
   },
 
@@ -88,7 +87,9 @@ window.PUSATKU = {
     // ownerNote: catatan yang tampil di detail untuk kategori khusus owner.
     convert:   { label: "Convert Mata Uang", icon: "swap",   actionLabel: "Ajukan penukaran",   external: false, ownerOnly: true,
                  ownerNote: "Layanan ini hanya dilayani langsung oleh pusatku.com, tidak oleh toko mitra." },
-    portfolio: { label: "Portofolio",     icon: "briefcase", actionLabel: "Baca studi kasus",   external: false },
+    // splitBySeller: di menu ≡, kategori ini punya subkategori "… pusatku.com" dan "… mitra" (dirinci per toko).
+    // Item mitra cukup diberi store: "id-toko".
+    portfolio: { label: "Portofolio",     icon: "briefcase", actionLabel: "Baca studi kasus",   external: false, splitBySeller: true },
   },
 
   // Label status tambahan. Diskon & Terlaris TIDAK di sini: keduanya otomatis dari
@@ -143,12 +144,10 @@ window.PUSATKU = {
     { id: "mitra-3", image: "img/contoh/mitra-1.svg", type: "partner", store: "toko-b", title: "[Contoh produk mitra B]", summary: "[Satu kalimat tentang produk ini]", price: 45000, tags: ["mitra", "toko"], url: "https://mitra.pusatku.com/toko-b/contoh-1" },
     // Aplikasi: platforms berisi { os, url }. os: android, ios, macos, windows, linux, web.
     // url kosong = tombol platform itu tampil "Segera hadir". Hapus platform yang tidak ada.
-    { id: "app-1", image: "img/contoh/app-1.svg", type: "app", title: "[Contoh aplikasi ponsel]", summary: "[Satu kalimat tentang fungsi aplikasi ini]", price: null, tags: ["aplikasi", "app", "android", "iphone"],
-      platforms: [{ os: "android", url: "" }, { os: "ios", url: "" }],
-      description: "[Isi: fungsi utama aplikasi, untuk siapa, fitur penting, dan apakah gratis atau berbayar.]\n\n[Isi: versi minimum Android/iOS bila perlu.]" },
-    { id: "app-2", image: "img/contoh/app-2.svg", type: "app", title: "[Contoh aplikasi desktop]", summary: "[Satu kalimat tentang fungsi aplikasi ini]", tags: ["aplikasi", "app", "desktop", "mac", "windows", "linux"],
-      platforms: [{ os: "macos", url: "" }, { os: "windows", url: "" }, { os: "linux", url: "" }, { os: "web", url: "" }],
-      description: "[Isi: fungsi utama aplikasi, sistem operasi yang didukung, dan cara instalasi singkat.]" },
+    // Satu aplikasi bisa punya versi HP dan komputer sekaligus: cukup satu item dengan semua platformnya.
+    { id: "app-1", image: "img/contoh/app-1.svg", type: "app", title: "[Contoh aplikasi]", summary: "[Satu kalimat tentang fungsi aplikasi ini]", price: null, tags: ["aplikasi", "app", "android", "iphone", "desktop", "mac", "windows", "linux"],
+      platforms: [{ os: "android", url: "" }, { os: "ios", url: "" }, { os: "macos", url: "" }, { os: "windows", url: "" }, { os: "linux", url: "" }, { os: "web", url: "" }],
+      description: "[Isi: fungsi utama aplikasi, untuk siapa, fitur penting, dan apakah gratis atau berbayar.]\n\n[Isi: perangkat yang didukung dan versi minimum bila perlu.]" },
     // Affiliate (khusus owner): pembeli dibawa ke situs lain (tab baru), detail menampilkan catatan komisi.
     // owner = nama kreator/penyedia. platform (opsional) = tempat membeli, mis. "Lynk.id".
     // Contoh kerja sama dengan kreator (misalnya kreator di Lynk.id):
@@ -159,5 +158,8 @@ window.PUSATKU = {
     { id: "aff-email", image: "img/contoh/aff-email.svg", type: "affiliate", owner: "[Nama penyedia]", title: "Layanan email marketing", summary: "Untuk mengirim newsletter dan email otomatis.", tags: ["email", "tools", "affiliate"], url: "" },
     { id: "pf-kopi", image: "img/contoh/pf-kopi.svg",type: "portfolio", title: "Rebranding [nama klien]", summary: "Logo baru, menu, dan kemasan untuk kedai kopi.", tags: ["branding", "f&b"], url: "https://karya.pusatku.com/kopi" },
     { id: "pf-toko", image: "img/contoh/pf-toko.svg",type: "portfolio", title: "Website toko online [nama klien]", summary: "Katalog produk dengan checkout lewat WhatsApp.", tags: ["website", "e-commerce"], url: "https://karya.pusatku.com/toko-online" },
+    // Portofolio mitra: sama seperti portofolio biasa, ditambah store (toko pemilik karya)
+    { id: "pf-mitra-a", image: "img/contoh/pf-kopi.svg", type: "portfolio", store: "toko-a", title: "[Contoh karya toko mitra A]", summary: "[Satu kalimat tentang karya ini]", tags: ["portofolio", "mitra"], url: "https://mitra.pusatku.com/toko-a/karya-1" },
+    { id: "pf-mitra-b", image: "img/contoh/pf-toko.svg", type: "portfolio", store: "toko-b", title: "[Contoh karya toko mitra B]", summary: "[Satu kalimat tentang karya ini]", tags: ["portofolio", "mitra"], url: "https://mitra.pusatku.com/toko-b/karya-1" },
   ],
 };

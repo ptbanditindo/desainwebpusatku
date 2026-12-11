@@ -9,7 +9,10 @@
 
   // special: null | "diskon" | "terlaris" (dari tombol "Lihat semua" atau menu ≡)
   // store: id toko mitra yang sedang dibuka (multi-toko), null = semua
-  const state = { type: "all", q: "", special: null, store: null, shown: PAGE_SIZE, item: null };
+  // seller: null | "own" (pusatku.com) | "partner" (toko mitra), dipakai subkategori seperti Portofolio mitra
+  const state = { type: "all", q: "", special: null, store: null, seller: null, shown: PAGE_SIZE, item: null };
+  const SELLER_LABEL = { own: "pusatku.com", partner: "mitra" };
+  const isMitraItem = (it) => !!it.store; // item dari toko mitra (produk mitra, portofolio mitra, dst.)
   let D, countByType, haystack, moduleByType, storeById = {};
 
   /* ---------- Diskon & terlaris: dihitung dari data, bukan label manual ---------- */
@@ -78,17 +81,125 @@
     linux: { label: "Linux", short: "Linux", sub: "Linux", icon: "laptop" },
     web: { label: "Versi web", short: "Web", sub: "Buka di browser", icon: "globe" },
   };
+  // Satu aplikasi, banyak perangkat: tombol dikelompokkan per jenis perangkat (HP, komputer, web)
+  const PF_GROUPS = [
+    { label: "HP dan tablet", os: ["android", "ios"] },
+    { label: "Komputer", os: ["macos", "windows", "linux"] },
+    { label: "Tanpa instal", os: ["web"] },
+  ];
   function platformsHTML(it) {
-    const rows = it.platforms.map((p) => {
+    const row = (p) => {
       const pf = PLATFORMS[p.os] || { label: p.os, sub: "", icon: "link" };
       const inner = `${icon(pf.icon)}<span class="pf__text"><span class="pf__label">${esc(pf.label)}</span><span class="pf__sub">${esc(p.url ? pf.sub : "Segera hadir")}</span></span>`;
       return p.url
         ? `<li><a class="pf" href="${esc(p.url)}" target="_blank" rel="noopener">${inner}<span class="sr-only"> (tab baru)</span>${icon("link")}</a></li>`
         : `<li><span class="pf pf--soon" aria-disabled="true">${inner}</span></li>`;
-    }).join("");
+    };
+    const known = PF_GROUPS.flatMap((g) => g.os);
+    const groups = PF_GROUPS.map((g) => ({ label: g.label, items: it.platforms.filter((p) => g.os.includes(p.os)) }))
+      .concat([{ label: "Lainnya", items: it.platforms.filter((p) => !known.includes(p.os)) }])
+      .filter((g) => g.items.length);
     const anyLive = it.platforms.some((p) => p.url);
     return `<p class="detail__note">${anyLive ? "Pilih perangkat Anda. Tautan membuka toko aplikasi atau situs unduhan di tab baru." : "Aplikasi ini belum bisa diunduh. Tautannya sedang disiapkan."}</p>
-      <ul class="pf-list" aria-label="Unduh untuk">${rows}</ul>`;
+      ${groups.map((g) => `<div class="pf-group">
+        <p class="pf-group__label">${esc(g.label)}</p>
+        <ul class="pf-list" aria-label="Unduh untuk ${esc(g.label)}">${g.items.map(row).join("")}</ul>
+      </div>`).join("")}`;
+  }
+
+  /* ---------- Chat di dalam pusatku.com (seperti marketplace) ----------
+     Produk pusatku.com → chat dengan pusatku.com. Produk mitra → chat dengan toko itu.
+     Affiliate tidak diberi chat: transaksinya terjadi di situs lain.
+     Belum ada backend: jendela chat meminta pengunjung masuk lebih dulu. */
+  function chatPartner(it) {
+    const store = isMitraItem(it) ? storeById[it.store] : null;
+    return store ? store.name : "pusatku.com";
+  }
+  function chatButtonHTML(it) {
+    if (isAffiliate(it)) return "";
+    return `<button class="btn btn--wide btn--chat" type="button" data-chat="${esc(it.id)}">${icon("chat")}<span>Chat ${esc(chatPartner(it))}</span></button>`;
+  }
+
+  /* Chat dua arah: satu kotak masuk untuk semua akun. Tiap percakapan punya peran "saya":
+     buyer = saya pembeli (lawan bicara: penjual), seller = saya penjual/mitra (lawan bicara: pembeli).
+     Belum ada backend: percakapan contoh hanya ditampilkan selama site.draft = true. */
+  let chatOpener = null;
+  let chatThreads = [];
+  let chatRole = "all";
+  let chatActive = null;
+  function demoThreads() {
+    if (!D.site.draft) return [];
+    const mitra = D.ITEMS.find((i) => i.type === "partner");
+    const own = D.ITEMS.find((i) => i.type === "own");
+    const t = [];
+    if (mitra) t.push({ id: "demo-1", demo: true, role: "buyer", with: chatPartner(mitra), itemId: mitra.id, msgs: [
+      { me: true, text: `Halo, apakah "${mitra.title}" masih tersedia?` },
+      { me: false, text: "[Contoh balasan penjual] Masih tersedia. Silakan pesan lewat tombol Beli di pusatku.com supaya pembayaran Anda terlindungi." },
+    ] });
+    if (own) t.push({ id: "demo-2", demo: true, role: "seller", with: "[Nama pembeli]", itemId: own.id, msgs: [
+      { me: false, text: `[Contoh pertanyaan pembeli] Apakah "${own.title}" bisa dipakai di HP?` },
+      { me: true, text: "[Contoh balasan Anda sebagai penjual]" },
+    ] });
+    return t;
+  }
+  const initial = (name) => (String(name).replace(/[^A-Za-z0-9]/g, "")[0] || "?").toUpperCase();
+  function renderChatList() {
+    const list = chatThreads.filter((t) => chatRole === "all" || t.role === chatRole);
+    document.querySelectorAll("[data-role]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.role === chatRole)));
+    $("chat-list").innerHTML = list.length
+      ? list.map((t) => {
+          const it = D.ITEMS.find((i) => i.id === t.itemId);
+          const last = t.msgs[t.msgs.length - 1];
+          return `<li><button class="chat__conv" type="button" data-thread="${esc(t.id)}" aria-current="${t.id === chatActive}">
+            <span class="chat__avatar" aria-hidden="true">${esc(initial(t.with))}</span>
+            <span class="chat__conv-text">
+              <span class="chat__conv-name">${esc(t.with)}${t.demo ? ` <span class="chat__tag">Contoh</span>` : ""}</span>
+              <span class="chat__conv-meta">${t.role === "buyer" ? "Anda pembeli" : "Anda penjual"}${it ? ` · ${esc(it.title)}` : ""}</span>
+              <span class="chat__conv-last">${last ? esc(last.text) : "Belum ada pesan"}</span>
+            </span>
+          </button></li>`;
+        }).join("")
+      : `<li class="chat__none">${chatRole === "seller" ? "Belum ada chat dari pembeli. Chat dari pembeli produk Anda akan muncul di sini." : "Belum ada percakapan."}</li>`;
+  }
+  function renderChatPane() {
+    const t = chatThreads.find((x) => x.id === chatActive);
+    $("chat-layout").classList.toggle("is-thread", !!t);
+    if (!t) {
+      $("chat-pane-title").textContent = "Pilih percakapan";
+      $("chat-pane-sub").textContent = "";
+      $("chat-item").hidden = true;
+      $("chat-thread").innerHTML = `<p class="chat__empty">Pilih percakapan di daftar, atau mulai chat dari halaman produk.</p>`;
+      return;
+    }
+    const it = D.ITEMS.find((i) => i.id === t.itemId);
+    $("chat-pane-title").textContent = t.with;
+    $("chat-pane-sub").textContent = t.role === "buyer" ? "Anda sebagai pembeli" : "Anda sebagai penjual";
+    $("chat-item").hidden = !it;
+    if (it) $("chat-item").innerHTML = `${it.image ? `<img src="${esc(it.image)}" alt="" width="64" height="48">` : ""}
+      <div><p class="chat__item-title">${esc(it.title)}</p>${priceHTML(it)}</div>`;
+    $("chat-thread").innerHTML = (t.demo ? `<p class="chat__demo">Contoh tampilan percakapan (versi draf)</p>` : "") +
+      (t.msgs.length
+        ? t.msgs.map((m) => `<p class="msg ${m.me ? "msg--me" : "msg--them"}"><span class="sr-only">${m.me ? "Anda" : esc(t.with)}: </span>${esc(m.text)}</p>`).join("")
+        : `<p class="chat__empty">Mulai percakapan dengan ${esc(t.with)} tentang produk ini. Tanyakan stok, ukuran, atau pengiriman sebelum membeli.</p>`);
+  }
+  // Dibuka dari header (tanpa item) atau dari tombol "Chat …" di detail produk (dengan item)
+  function openChat(itemId = null) {
+    chatOpener = document.activeElement;
+    chatThreads = demoThreads();
+    chatRole = "all";
+    chatActive = null;
+    if (itemId) {
+      const it = D.ITEMS.find((i) => i.id === itemId);
+      if (it) {
+        const who = chatPartner(it);
+        let t = chatThreads.find((x) => x.role === "buyer" && x.itemId === it.id);
+        if (!t) { t = { id: "baru-" + it.id, role: "buyer", with: who, itemId: it.id, msgs: [] }; chatThreads.unshift(t); }
+        chatActive = t.id;
+      }
+    }
+    renderChatList();
+    renderChatPane();
+    $("chat").showModal();
   }
 
   // Tombol aksi hanya muncul di jendela detail, bukan di kartu
@@ -125,7 +236,7 @@
      Produk sendiri: lambang "p" navy + "Dijual oleh pusatku.com" (dan lambang di pojok foto).
      Produk mitra: ikon toko abu + "Dijual oleh [mitra] · Mitra". Tanpa warna baru. */
   const MARK = `<svg class="seller__mark" aria-hidden="true" viewBox="0 0 64 64" width="16" height="16"><rect x="14" y="14" width="8" height="40" rx="4" fill="currentColor"/><circle cx="33" cy="27" r="11" fill="none" stroke="currentColor" stroke-width="8"/><circle cx="33" cy="27" r="3.5" fill="currentColor"/></svg>`;
-  const isOwn = (it) => it.type !== "partner";
+  const isOwn = (it) => it.type !== "partner" && !isMitraItem(it);
   const OWN_VERB = { service: "Dikerjakan oleh", convert: "Dilayani oleh", portfolio: "Karya", app: "Dibuat oleh" };
   function sellerHTML(it, detail = false) {
     // Affiliate: dipilih pusatku.com (lambang p), tapi dibeli di situs kreator/penyedia
@@ -145,7 +256,8 @@
     const btn = st
       ? `<button class="seller__store" type="button" data-store="${esc(st.id)}" aria-label="Lihat semua produk ${esc(name)}">${esc(name)}</button>`
       : `<strong>${esc(name)}</strong>`;
-    return `<p class="seller seller--partner">${icon("store")}<span>${detail ? "Dijual oleh toko" : "Toko"} ${btn} · Mitra</span></p>`;
+    const verb = it.type === "portfolio" ? "Karya toko" : detail ? "Dijual oleh toko" : "Toko";
+    return `<p class="seller seller--partner">${icon("store")}<span>${verb} ${btn} · Mitra</span></p>`;
   }
 
   // Seluruh kartu bisa diklik: tombol judul diregangkan menutupi kartu (pola "stretched link")
@@ -191,6 +303,7 @@
         ${it.platforms?.length && it.price == null ? "" : `<div class="detail__buy">${priceHTML(it)}</div>`}
         ${it.type === "partner" && !isAffiliate(it) ? escrowHTML() : ""}
         ${actionButtonHTML(it)}
+        ${chatButtonHTML(it)}
       </div>`;
     if (!$("detail").open) $("detail").showModal();
     $("detail").scrollTop = 0;
@@ -278,22 +391,62 @@
   function renderChips() {
     // "Beranda" (di atas menu) menggantikan "Semua": aktif bila tidak ada filter apa pun
     const all = Object.entries(D.TYPES).filter(([k]) => countByType[k]).map(([k, t]) => [k, t, countByType[k]]);
-    $("chips").innerHTML = all.map(([k, t, n]) =>
-      `<li><button type="button" class="chip" data-type="${k}" aria-current="${state.type === k}">
+    // Kategori dengan subkategori (splitBySeller) membuka panel sub, ditandai panah ›
+    $("chips").innerHTML = all.map(([k, t, n]) => {
+      const hasSub = t.splitBySeller;
+      return `<li><button type="button" class="chip" data-type="${k}" aria-current="${state.type === k}"${hasSub ? ` data-has-sub aria-expanded="${subOpenType === k}" aria-controls="drawer-sub"` : ""}>
         ${icon(t.icon)}<span>${esc(t.label)}</span><span class="n">${n}<span class="sr-only"> item</span></span>
-      </button></li>`
-    ).join("");
+        ${hasSub ? `<svg class="chip__more" aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>` : ""}
+      </button></li>`;
+    }).join("");
 
     const parts = [];
     if (state.store && storeById[state.store]) parts.push(storeById[state.store].name);
     if (state.special) parts.push(SPECIAL[state.special].pill);
-    if (state.type !== "all") parts.push(D.TYPES[state.type].label);
+    if (state.type !== "all") parts.push(D.TYPES[state.type].label + (state.seller ? ` ${SELLER_LABEL[state.seller]}` : ""));
     $("active-filter").hidden = parts.length === 0;
     if (parts.length) {
       const label = parts.join(" · ");
       $("clear-filter").textContent = label;
       $("clear-filter").setAttribute("aria-label", `Hapus filter ${label}`);
     }
+  }
+
+  /* ---------- Panel subkategori: "… pusatku.com" dan "… mitra" (dirinci per toko) ---------- */
+  let subOpenType = null;
+  function openSub(type) {
+    const t = D.TYPES[type];
+    const items = D.ITEMS.filter((it) => it.type === type && !isSoldOut(it));
+    const own = items.filter((it) => !isMitraItem(it));
+    const mitra = items.filter(isMitraItem);
+    const stores = [...new Set(mitra.map((it) => it.store))].map((id) => [id, mitra.filter((it) => it.store === id).length]);
+    const row = (attrs, label, n, cls = "sub__link") =>
+      `<button type="button" class="${cls}" ${attrs}><span>${esc(label)}</span><span class="n">${n}<span class="sr-only"> item</span></span></button>`;
+    $("drawer-sub-title").textContent = t.label;
+    $("drawer-sub-body").innerHTML = `
+      ${row(`data-sub-type="${type}"`, `Lihat semua ${t.label.toLowerCase()}`, items.length, "sub__all")}
+      <div class="sub__group">
+        ${row(`data-sub-type="${type}" data-sub-seller="own"`, `${t.label} pusatku.com`, own.length, "sub__heading")}
+      </div>
+      <div class="sub__group">
+        ${row(`data-sub-type="${type}" data-sub-seller="partner"`, `${t.label} mitra`, mitra.length, "sub__heading")}
+        ${stores.length ? `<ul class="sub__list">${stores.map(([id, n]) =>
+          `<li>${row(`data-sub-type="${type}" data-sub-store="${esc(id)}"`, storeById[id]?.name || id, n)}</li>`).join("")}</ul>` : ""}
+      </div>`;
+    subOpenType = type;
+    $("drawer-sub").hidden = false;
+    $("drawer").classList.add("has-sub");
+    renderChips();
+    $("drawer-sub-body").querySelector("button")?.focus();
+  }
+  function closeSub(focusChip = true) {
+    if (!subOpenType) return;
+    const type = subOpenType;
+    subOpenType = null;
+    $("drawer-sub").hidden = true;
+    $("drawer").classList.remove("has-sub");
+    renderChips();
+    if (focusChip) $("chips").querySelector(`[data-type="${type}"]`)?.focus();
   }
 
   function renderPageLinks(hasDiskon, hasTerlaris) {
@@ -330,7 +483,7 @@
   }
 
   /* ---------- Hasil ---------- */
-  function filtering() { return state.type !== "all" || state.special !== null || state.store !== null || state.q.trim() !== ""; }
+  function filtering() { return state.type !== "all" || state.special !== null || state.store !== null || state.seller !== null || state.q.trim() !== ""; }
 
   function filtered() {
     const words = norm(state.q.trim()).split(/\s+/).filter(Boolean);
@@ -342,6 +495,7 @@
       (f || !shownInSections.has(it.id)) &&
       (!state.special || SPECIAL[state.special].test(it)) &&
       (!state.store || it.store === state.store) &&
+      (!state.seller || (state.seller === "partner") === isMitraItem(it)) &&
       (state.type === "all" || it.type === state.type) &&
       words.every((w) => haystack.get(it.id).includes(w))
     );
@@ -358,7 +512,7 @@
 
     const store = state.store && storeById[state.store];
     // Saat membuka toko, nama toko sudah ada di kepala toko, jadi judul daftar cukup "Produk toko"
-    const title = [store && "Produk toko", state.special && SPECIAL[state.special].title, state.type !== "all" && D.TYPES[state.type].label]
+    const title = [store && "Produk toko", state.special && SPECIAL[state.special].title, state.type !== "all" && D.TYPES[state.type].label + (state.seller ? ` ${SELLER_LABEL[state.seller]}` : "")]
       .filter(Boolean).join(": ");
     // Kepala toko (multi-toko): nama, keterangan, kota
     $("store-head").hidden = !store || !!q;
@@ -384,6 +538,7 @@
   function syncURL() {
     const p = new URLSearchParams();
     if (state.store) p.set("toko", state.store);
+    if (state.seller) p.set("penjual", state.seller === "own" ? "pusatku" : "mitra");
     if (state.special) p.set("tampil", state.special);
     if (state.type !== "all") p.set("tipe", state.type);
     if (state.q.trim()) p.set("q", state.q.trim());
@@ -399,6 +554,8 @@
     if (s && SPECIAL[s]) state.special = s;
     const k = p.get("toko");
     if (k && storeById[k]) state.store = k;
+    const pj = p.get("penjual");
+    if (pj === "pusatku" || pj === "mitra") state.seller = pj === "mitra" ? "partner" : "own";
     state.q = p.get("q") || "";
     $("q").value = state.q;
   }
@@ -413,6 +570,35 @@
     openDetail(b.dataset.item);
   });
   $("detail-close").addEventListener("click", closeDetail);
+  // Chat: dibuka dari tombol "Chat …" di detail (di atas jendela detail, lalu kembali ke detail saat ditutup)
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-chat]");
+    if (b && D) openChat(b.dataset.chat);
+  });
+  $("chat-close").addEventListener("click", () => $("chat").close());
+  $("chat").addEventListener("click", (e) => { if (e.target === $("chat")) $("chat").close(); });
+  $("chat").addEventListener("close", () => {
+    const back = ($("detail").open && $("detail").querySelector("[data-chat]")) || chatOpener;
+    if (back?.isConnected) back.focus({ preventScroll: true });
+  });
+  $("inbox-btn").addEventListener("click", () => { if (D) openChat(); });
+  $("chat-list").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-thread]");
+    if (!b) return;
+    chatActive = b.dataset.thread;
+    renderChatList(); renderChatPane();
+    $("chat-back").focus({ preventScroll: true });
+  });
+  document.querySelectorAll("[data-role]").forEach((b) => b.addEventListener("click", () => {
+    chatRole = b.dataset.role; renderChatList();
+  }));
+  // Di HP hanya satu panel tampil: tombol kembali menampilkan daftar percakapan lagi
+  $("chat-back").addEventListener("click", () => {
+    chatActive = null; renderChatList(); renderChatPane();
+    $("chat-list").querySelector(".chat__conv")?.focus();
+  });
+  $("chat-login").addEventListener("click", () => { $("chat").close(); openAuth($("login-btn"), "user"); });
+  $("chat-form").addEventListener("submit", (e) => e.preventDefault()); // belum ada backend chat
   $("detail").addEventListener("click", (e) => { if (e.target === $("detail")) closeDetail(); });
   // Setelah ditutup: bersihkan URL dan kembalikan fokus ke kartu yang tadi dibuka (Safari tidak melakukannya sendiri)
   $("detail").addEventListener("close", () => {
@@ -431,11 +617,28 @@
   $("chips").addEventListener("click", (e) => {
     const b = e.target.closest(".chip");
     if (!b) return;
+    // Kategori bersubkategori: buka/tutup panel sub, bukan langsung memfilter
+    if (b.hasAttribute("data-has-sub")) { subOpenType === b.dataset.type ? closeSub() : openSub(b.dataset.type); return; }
     state.type = b.dataset.type;
+    state.seller = null; state.store = null;
     state.shown = PAGE_SIZE;
     render();
     closeDrawer($("jelajahi")); // fokus & gulir ke daftar hasil
   });
+  // Pilihan di panel subkategori: semua / pusatku.com / mitra / satu toko mitra
+  $("drawer-sub-body").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-sub-type]");
+    if (!b) return;
+    clearAll();
+    state.type = b.dataset.subType;
+    if (b.dataset.subSeller) state.seller = b.dataset.subSeller;
+    if (b.dataset.subStore) state.store = b.dataset.subStore;
+    render();
+    closeDrawer($("jelajahi"));
+  });
+  $("drawer-sub-back").addEventListener("click", () => closeSub());
+  // Escape di panel sub: tutup panel sub dulu, bukan seluruh menu
+  $("drawer").addEventListener("cancel", (e) => { if (subOpenType) { e.preventDefault(); closeSub(); } });
   // Nama merek pusatku.com (header, menu ≡, footer) = Beranda:
   // hapus semua filter dan pencarian, tutup jendela yang terbuka, lalu kembali ke atas tanpa memuat ulang halaman
   document.querySelectorAll("[data-home]").forEach((el) => el.addEventListener("click", (e) => {
@@ -450,6 +653,7 @@
   $("drawer-close").addEventListener("click", () => closeDrawer());
   // Escape ditangani <dialog> secara bawaan; semua cara menutup berakhir di sini
   $("drawer").addEventListener("close", () => {
+    closeSub(false);
     $("menu-btn").setAttribute("aria-expanded", "false");
     const t = focusAfterClose || $("menu-btn");
     focusAfterClose = null;
@@ -459,7 +663,7 @@
   // Klik di backdrop (di luar panel) menutup menu
   $("drawer").addEventListener("click", (e) => { if (e.target === $("drawer")) closeDrawer(); });
   function clearAll() {
-    state.type = "all"; state.special = null; state.store = null; state.q = ""; $("q").value = ""; state.shown = PAGE_SIZE;
+    state.type = "all"; state.special = null; state.store = null; state.seller = null; state.q = ""; $("q").value = ""; state.shown = PAGE_SIZE;
   }
   // Klik nama toko (di kartu atau detail): tampilkan semua produk toko itu
   document.addEventListener("click", (e) => {
@@ -492,7 +696,7 @@
     items[e.key === "ArrowDown" ? (i + 1) % items.length : (i - 1 + items.length) % items.length].focus();
   });
   $("clear-filter").addEventListener("click", () => {
-    state.type = "all"; state.special = null; state.store = null; state.shown = PAGE_SIZE; render(); $("q").focus();
+    state.type = "all"; state.special = null; state.store = null; state.seller = null; state.shown = PAGE_SIZE; render(); $("q").focus();
   });
   $("change-filter").addEventListener("click", () => { if (D) openDrawer(); });
   $("more").addEventListener("click", () => { state.shown += PAGE_SIZE; render(); });
@@ -529,6 +733,7 @@
   function openAuth(opener = null, mode = "user") {
     authOpener = opener;
     setAuthMode(mode);
+    $("auth-preview").hidden = !D?.site.draft; // pratinjau hanya di mode draf
     $("auth").showModal();
   }
   function authNotReady() {
@@ -550,6 +755,74 @@
     authOpener = null;
   });
   $("google-btn").addEventListener("click", authNotReady);
+
+  /* ---------- Header & menu akun setelah masuk (seperti marketplace) ----------
+     Belum ada backend: di mode draf, "Lihat pratinjau tampilan setelah masuk" membuat sesi contoh
+     (hanya di memori, hilang saat halaman dimuat ulang). Nanti diganti sesi Supabase sungguhan. */
+  let session = null;
+  function renderSession() {
+    const on = !!session;
+    $("login-btn").hidden = on;
+    ["notif-btn", "cart-btn", "account-btn"].forEach((id) => { $(id).hidden = !on; });
+    const unread = on && D.site.draft ? demoThreads().length : 0;
+    $("inbox-count").hidden = !unread;
+    $("inbox-count").textContent = unread;
+    $("inbox-btn").setAttribute("aria-label", unread ? `Chat, ${unread} percakapan` : "Chat");
+    $("chat-login-box").hidden = on;
+    if (!on) { closePop(false); return; }
+    const ini = initial(session.name);
+    $("account-initial").textContent = ini;
+    $("acc-avatar").textContent = ini;
+    $("acc-name").textContent = session.name;
+    $("acc-since").textContent = `${session.role === "partner" ? "Mitra" : "Pembeli"} · sejak ${session.since}`;
+    $("acc-demo").hidden = !session.demo;
+    $("acc-store-row").hidden = session.role !== "partner";
+  }
+  let popOpen = null;
+  function openPop(name) {
+    closePop(false);
+    popOpen = name;
+    $("pop-" + name).hidden = false;
+    placePop();
+    $(name + "-btn").setAttribute("aria-expanded", "true");
+    $("pop-" + name).querySelector("button:not([aria-disabled='true'])")?.focus();
+  }
+  // Panel menempel tepat di bawah header (header ikut turun saat banner draf terlihat)
+  function placePop() {
+    if (popOpen) $("pop-" + popOpen).style.top = Math.max(0, document.querySelector(".topbar").getBoundingClientRect().bottom) + 6 + "px";
+  }
+  window.addEventListener("scroll", placePop, { passive: true });
+  function closePop(returnFocus = true) {
+    if (!popOpen) return;
+    const name = popOpen;
+    popOpen = null;
+    $("pop-" + name).hidden = true;
+    $(name + "-btn").setAttribute("aria-expanded", "false");
+    if (returnFocus) $(name + "-btn").focus();
+  }
+  ["account", "notif", "cart"].forEach((name) =>
+    $(name + "-btn").addEventListener("click", () => (popOpen === name ? closePop() : openPop(name))));
+  // Klik di luar panel atau Escape menutup panel
+  document.addEventListener("pointerdown", (e) => {
+    if (popOpen && !e.target.closest(".pop") && !e.target.closest(`#${popOpen}-btn`)) closePop(false);
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && popOpen) closePop(); });
+  $("auth-preview").addEventListener("click", () => {
+    const date = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric" }).format(new Date());
+    session = { name: "[Nama pengguna]", since: date, role: authMode === "partner" ? "partner" : "user", demo: true };
+    $("auth").close();
+    renderSession();
+    openPop("account");
+  });
+  $("acc-logout").addEventListener("click", () => { session = null; renderSession(); $("login-btn").focus(); });
+  $("acc-chat-admin").addEventListener("click", () => {
+    closePop(false);
+    openChat();
+    // Buka (atau buat) percakapan dengan admin pusatku.com
+    let t = chatThreads.find((x) => x.id === "admin");
+    if (!t) { t = { id: "admin", role: "buyer", with: "Admin pusatku.com", itemId: null, msgs: [] }; chatThreads.unshift(t); }
+    chatActive = t.id; renderChatList(); renderChatPane();
+  });
 
   async function init() {
     showState("loading");
