@@ -107,6 +107,7 @@ Reading this as: hub katalog pribadi (satu kurator) untuk pengunjung yang perlu 
 | Syarat & Ketentuan (`syarat.html`) dan Kebijakan Privasi (`privasi.html`) berupa kerangka dengan bagian [ISI] dan label "Draf, belum berlaku" | Wajib ada sebelum login dan pembayaran aktif. Isinya mengikuti alur yang benar-benar dirancang (rekening bersama, komplain, larangan transaksi di luar). Teks hukum harus dilengkapi dan ditinjau ahli hukum, bukan dikarang. |
 | Data versi desain disimpan di perangkat (`shared.js`): keranjang & pesanan di localStorage, sesi di sessionStorage | Supaya alur bisa dicoba tanpa backend. Tombol "Hapus semua data pratinjau" ada di Ringkasan panel. Nanti diganti data server. |
 | Pratinjau lokal 3 peran: `python3 dev/preview.py` membuka 5173 (pembeli), 5174 (mitra, `/mitra.html`), 5175 (owner, `/admin.html`) | Permintaan pemilik. Tiap port masuk otomatis sesuai perannya dan sesinya terpisah, seperti tiga orang berbeda. Pesanan dan data panel dibagi lewat server kecil itu (disimpan di `dev/preview-data.json`, tidak ikut di-commit), jadi pesanan pembeli langsung terlihat oleh mitra dan owner. Hanya alat pengembangan, bukan backend. |
+| Panel mitra dan owner memakai menu ≡ yang sama dengan beranda (bukan sidebar): grup bagian panel, Pintasan, Akun (nama + Keluar), Tampilan | Permintaan pemilik ("agar semuanya rapih"). Satu pola menu di semua halaman, isi panel memakai lebar penuh. Di HP, nama akun dan Keluar pindah dari header ke menu ≡ supaya header tidak melebar. |
 
 ## Menambah tipe baru
 

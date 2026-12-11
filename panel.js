@@ -24,6 +24,7 @@
     chat: '<path d="M5 5h14v10H10l-4 4v-4H5z"/>',
     shield: '<path d="M12 3.5l7 2.8v5.2c0 4.3-2.9 7.6-7 9-4.1-1.4-7-4.7-7-9V6.3z"/><path d="M8.8 12l2.2 2.2 4.2-4.4"/>',
     wallet: '<path d="M4 7.5h15a1 1 0 011 1V18a1 1 0 01-1 1H5a1 1 0 01-1-1V6.5A1.5 1.5 0 015.5 5H17"/><path d="M15.5 13.2h.01"/>',
+    home: '<path d="M4 11l8-6.5 8 6.5M6 9.5V20h12V9.5M10 20v-5h4v5"/>',
     flag: '<path d="M5 20V4.5M5 5h11l-2 3.5 2 3.5H5"/>',
   };
   const icon = (n) => `<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${PATHS[n] || ""}</svg>`;
@@ -68,7 +69,8 @@
   /* ---------- Masuk ---------- */
   let session = PK.session.get();
   function renderGate(step = "google") {
-    $("panel-nav").hidden = true;
+    if ($("drawer").open) $("drawer").close();
+    $("menu-btn").hidden = true;
     $("panel-user").hidden = $("panel-logout").hidden = true;
     const isAdmin = WHO === "admin";
     const wrong = session && session.role !== ROLE;
@@ -102,9 +104,10 @@
       </section>`;
   }
   function enter() {
-    $("panel-nav").hidden = false;
+    $("menu-btn").hidden = false;
     $("panel-user").hidden = $("panel-logout").hidden = false;
     $("panel-user").textContent = `${session.name} · ${WHO === "admin" ? "Owner" : "Mitra"}`;
+    $("drawer-user").textContent = $("panel-user").textContent;
     data = loadData();
     route();
   }
@@ -128,18 +131,54 @@
     session = { name: "[Nama owner]", since: PK.dateID(Date.now()), role: "owner", demo: true, twoFactor: true };
     PK.session.set(session); enter();
   });
-  $("panel-logout").addEventListener("click", () => { session = null; PK.session.set(null); renderGate(); });
+  const logout = () => { session = null; PK.session.set(null); renderGate(); $("panel-main").querySelector("button")?.focus(); };
+  $("panel-logout").addEventListener("click", logout);
+  $("drawer-logout").addEventListener("click", logout);
 
   /* ---------- Navigasi (#bagian) ---------- */
   function route(focus = false) {
     const key = location.hash.slice(1);
     const cur = NAV.find(([k]) => k === key) ? key : NAV[0][0];
-    $("panel-nav").innerHTML = `<ul>${NAV.map(([k, t, ic]) => `<li><a href="#${k}" ${k === cur ? 'aria-current="page"' : ""}>${icon(ic)}<span>${esc(t)}</span></a></li>`).join("")}</ul>`;
+    $("panel-nav").innerHTML = NAV.map(([k, t, ic]) =>
+      `<li><a class="drawer__item" href="#${k}" ${k === cur ? 'aria-current="page"' : ""}>${icon(ic)}<span>${esc(t)}</span></a></li>`).join("");
     SECTIONS[cur]();
     document.title = `${NAV.find(([k]) => k === cur)[1]} · Panel ${WHO === "admin" ? "owner" : "mitra"} · pusatku.com`;
     if (focus) $("panel-main").focus({ preventScroll: false });
   }
   window.addEventListener("hashchange", () => { if (session?.role === ROLE) route(true); });
+
+  /* ---------- Menu ≡ (sama dengan beranda) ---------- */
+  const PINTASAN = [
+    ["./", "Beranda pusatku.com", "home"],
+    ["./?hal=pesanan", "Pesanan saya (sebagai pembeli)", "list"],
+    ["./?chat=" + (WHO === "admin" ? "pembelian" : "penjualan"), "Kotak masuk chat", "chat"],
+  ];
+  $("panel-links").innerHTML = PINTASAN.map(([h, t, ic]) => `<li><a class="drawer__item" href="${h}">${icon(ic)}<span>${esc(t)}</span></a></li>`).join("");
+  let focusAfterClose = null;
+  $("menu-btn").addEventListener("click", () => {
+    $("drawer").showModal();
+    $("menu-btn").setAttribute("aria-expanded", "true");
+    $("panel-nav").querySelector('[aria-current="page"]')?.focus();
+  });
+  $("drawer-close").addEventListener("click", () => $("drawer").close());
+  $("drawer").addEventListener("click", (e) => {
+    if (e.target === $("drawer")) return $("drawer").close();
+    // Pilih bagian panel: tutup menu, lalu fokus ke isi (hashchange merender bagian baru)
+    if (e.target.closest("#panel-nav a")) { focusAfterClose = $("panel-main"); $("drawer").close(); }
+  });
+  $("drawer").addEventListener("close", () => {
+    $("menu-btn").setAttribute("aria-expanded", "false");
+    // Setelah Keluar lewat menu, tombol ≡ tersembunyi: fokus ke tombol pertama di halaman masuk
+    (focusAfterClose || ($("menu-btn").hidden ? $("panel-main").querySelector("button") : $("menu-btn")))?.focus();
+    focusAfterClose = null;
+  });
+  function applyTheme(t, save) {
+    document.documentElement.dataset.theme = t;
+    document.querySelectorAll("[data-theme-set]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.themeSet === t)));
+    if (save) { try { localStorage.setItem("pusatku-theme", t); } catch { /* mode privat */ } }
+  }
+  document.querySelectorAll("[data-theme-set]").forEach((b) => b.addEventListener("click", () => applyTheme(b.dataset.themeSet, true)));
+  applyTheme(document.documentElement.dataset.theme, false);
 
   /* ---------- Potongan tampilan ---------- */
   const head = (title, sub = "", action = "") => `
