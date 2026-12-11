@@ -873,3 +873,11 @@ fieldset.field { border: 0; margin: 0; padding: 0; min-width: 0; }
 .subs__row input:focus { outline: 2px solid var(--navy); outline-offset: 0; border-color: var(--navy); }
 .subs__n { font-size: 14px; color: var(--muted); white-space: nowrap; }
 .panel__note { margin: 0 0 12px; }
+/* Footer: ajakan kerjasama untuk kreator */
+.footer__partner { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.footer__partner-title { margin: 0; font-size: 15px; color: var(--footer-ink); }
+.btn--on-dark { background: transparent; border-color: var(--footer-ink); color: var(--footer-ink); }
+.btn--on-dark:hover { background: rgba(255, 255, 255, 0.12); }
+.btn--on-dark:active { background: rgba(255, 255, 255, 0.2); }
+.pt-links { display: flex; flex-direction: column; gap: 2px; }
+.pt-links a { color: var(--navy); overflow-wrap: anywhere; }

@@ -31,7 +31,7 @@
   const icon = (n) => `<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${PATHS[n] || ""}</svg>`;
 
   const NAV = [
-    ["ringkasan", "Ringkasan", "grid"], ["affiliate", "Affiliate (Lynk.id)", "link"], ["produk", "Produk pusatku.com", "download"],
+    ["ringkasan", "Ringkasan", "grid"], ["affiliate", "Affiliate (Lynk.id)", "link"], ["kerjasama", "Kerjasama", "store"], ["produk", "Produk pusatku.com", "download"],
     ["convert", "Convert mata uang", "swap"], ["pesanan", "Pesanan", "list"],
     ["iklan", "Iklan marketplace", "megaphone"], ["rekber", "Rekening bersama", "shield"],
     ["komplain", "Komplain", "flag"], ["keamanan", "Keamanan", "shield"],
@@ -216,6 +216,8 @@
   /* ---------- Bagian-bagian panel ---------- */
   let orderTab = "process";
   let adTab = "review";
+  let partnerTab = "new";
+  let prefill = null; // isian awal formulir affiliate dari pengajuan kerjasama yang diterima
   let rbTab = "active";
   const RB_ACTIVE = ["invite", "unpaid", "held", "delivered"];
   const rbHeld = () => PK.rekber.get().filter((x) => ["held", "delivered", "dispute"].includes(x.status)).reduce((s, x) => s + x.amount, 0);
@@ -227,6 +229,7 @@
       $("panel-main").innerHTML = head("Ringkasan", "Aktivitas pusatku.com.") + `
         <div class="stats">
           ${stat("Produk affiliate Lynk.id", `<span id="lynk-count">…</span>`, `<span id="lynk-when"></span>`)}
+          ${stat("Pengajuan kerjasama baru", PK.partners.get().filter((x) => x.status === "new").length)}
           ${stat("Pesanan perlu diproses", todo.length)}
           ${stat("Dana rekber ditahan", rupiah(rbHeld()), "Rekening bersama yang belum selesai")}
           ${stat("Iklan menunggu tinjauan", PK.ads.get().filter((a) => a.status === "review").length)}
@@ -259,6 +262,7 @@
         <div id="lynk-list"></div>
         <h2 class="panel__h2 panel__block">Produk affiliate</h2>`);
       renderLynk();
+      if (prefill) { const init = prefill; prefill = null; openForm(null, init); }
     },
     convert() {
       productSection(["convert"], "Convert mata uang", "Layanan penukaran mata uang. Hanya dilayani langsung oleh pusatku.com.");
@@ -272,6 +276,24 @@
       const list = os.filter((o) => orderTab === "all" || o.status === orderTab);
       $("panel-main").innerHTML = head("Pesanan", "Pesanan produk pusatku.com. Kirim file atau akses untuk pesanan yang sudah dibayar.")
         + tabsHTML(tabs, orderTab, "data-otab") + orderList(list, { filtered: orderTab !== "all" });
+    },
+    kerjasama() {
+      const all = PK.partners.get().slice().reverse();
+      const tabs = Object.entries(PK.PARTNER_STATUS).map(([k, t]) => [k, t, all.filter((x) => x.status === k).length]);
+      const list = all.filter((x) => x.status === partnerTab);
+      $("panel-main").innerHTML = head("Kerjasama", "Pengajuan dari kreator yang ingin produknya tampil di pusatku.com. Periksa produk dan kepemilikannya, lalu terima dan tambahkan sebagai affiliate.") + tabsHTML(tabs, partnerTab, "data-pttab") +
+        (list.length ? `<ul class="orders">${list.map((x) => `<li class="box order">
+          <div class="order__head"><span class="order__seller">${icon("store")}${esc(x.brand)}${x.demo ? ` <span class="chat__tag">Contoh</span>` : ""}</span><span class="line__meta">${esc(PK.dateID(x.created, true))}</span></div>
+          <dl class="attrs attrs--plain">
+            <div><dt>Kontak</dt><dd>${esc(x.contact)}</dd></div>
+            <div><dt>Akun pengaju</dt><dd>${esc(x.account || "-")}</dd></div>
+            ${x.category ? `<div><dt>Kategori</dt><dd>${esc(x.category)}</dd></div>` : ""}
+            <div><dt>Tautan produk</dt><dd><ul class="pt-links">${x.links.map((u) => `<li><a href="${esc(u)}" target="_blank" rel="noopener nofollow">${esc(u)}<span class="sr-only"> (tab baru)</span></a></li>`).join("")}</ul></dd></div>
+            ${x.note ? `<div><dt>Pesan</dt><dd>${esc(x.note)}</dd></div>` : ""}
+          </dl>
+          ${x.status === "new" ? `<div class="buy-row"><button class="btn btn--primary" type="button" data-pt-ok="${esc(x.id)}">Terima<span class="sr-only"> ${esc(x.brand)}</span></button><button class="btn btn--ghost" type="button" data-pt-no="${esc(x.id)}">Tolak<span class="sr-only"> ${esc(x.brand)}</span></button></div>`
+            : x.status === "accepted" ? `<div class="buy-row">${x.links.map((u, i) => `<button class="btn btn--outline" type="button" data-pt-add="${esc(x.id)}" data-pt-link="${i}">Tambahkan sebagai affiliate${x.links.length > 1 ? ` (tautan ${i + 1})` : ""}</button>`).join("")}</div>` : ""}
+        </li>`).join("")}</ul>` : empty("Kosong", partnerTab === "new" ? "Tidak ada pengajuan baru." : "Belum ada pengajuan di sini."));
     },
     iklan() {
       const user = PK.ads.get().slice().reverse();
@@ -368,10 +390,10 @@
   /* ---------- Formulir produk (dialog) ---------- */
   let editing = null;
   let formOpener = null;
-  function openForm(id = null) {
+  function openForm(id = null, init = null) {
     formOpener = document.activeElement;
     editing = id ? data.products.find((p) => p.id === id) : null;
-    const p = editing || { type: sectionTypes[0], sub: "", title: "", price: "", priceWas: "", desc: "", status: "active", owner: "", platform: sectionTypes[0] === "affiliate" ? "Lynk.id" : "", url: "", image: "" };
+    const p = editing || { type: sectionTypes[0], sub: "", title: "", price: "", priceWas: "", desc: "", status: "active", owner: "", platform: sectionTypes[0] === "affiliate" ? "Lynk.id" : "", url: "", image: "", ...(init || {}) };
     const opt = (v, t, cur) => `<option value="${v}" ${v === cur ? "selected" : ""}>${esc(t)}</option>`;
     $("form-dialog").innerHTML = `
       <form class="modal__form" id="product-form" novalidate>
@@ -519,6 +541,22 @@
     }
     if (t("[data-deliver]")) { PK.orders.setStatus(t("[data-deliver]").dataset.deliver, "ship"); route(); return $("panel-main").querySelector(".tab[aria-pressed='true'], .panel__title")?.focus(); }
     if (t("#lynk-sync")) return syncLynk();
+    if (t("[data-pttab]")) { partnerTab = t("[data-pttab]").dataset.pttab; route(); return $("panel-main").querySelector(`[data-pttab="${partnerTab}"]`).focus(); }
+    const ptAct = t("[data-pt-ok]") || t("[data-pt-no]");
+    if (ptAct) {
+      PK.partners.update(ptAct.dataset.ptOk || ptAct.dataset.ptNo, (x) => { x.status = ptAct.dataset.ptOk ? "accepted" : "rejected"; x.reviewedAt = Date.now(); });
+      route(); return $("panel-main").querySelector(".tab[aria-pressed='true']")?.focus();
+    }
+    const ptAdd = t("[data-pt-add]");
+    if (ptAdd) {
+      const x = PK.partners.get().find((y) => y.id === ptAdd.dataset.ptAdd);
+      if (!x) return;
+      const url = x.links[Number(ptAdd.dataset.ptLink) || 0];
+      // Kreator dari pengajuan; nama produk diisi owner setelah membuka tautannya
+      prefill = { owner: x.brand, url, subLabel: x.category, sub: x.category ? slug(x.category) : "", platform: /lynk\.id/i.test(url) ? "Lynk.id" : "" };
+      if (location.hash === "#affiliate") { route(); } else { location.hash = "affiliate"; }
+      return;
+    }
     if (t("#reset-demo") && confirm("Hapus keranjang, pesanan, dan data panel contoh di perangkat ini?")) {
       PK.resetDemo(); data = loadData(); route();
     }

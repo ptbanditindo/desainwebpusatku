@@ -551,6 +551,7 @@
     const links = [];
     if (hasDiskon) links.push(["#diskon", "Sedang diskon", "percent"]);
     if (hasTerlaris) links.push(["#terlaris", "Terlaris", "trend"]);
+    links.push(["?hal=kerjasama", "Kerjasama", "store"]); // untuk kreator yang ingin produknya tampil di sini
     if (D.site.contactUrl) links.push([D.site.contactUrl, D.site.contactLabel || "Kontak", "chat"]);
     $("page-links").innerHTML = links.map(([href, label, ic]) =>
       `<li><a class="drawer__item" href="${esc(href)}">${icon(ic)}<span>${esc(label)}</span></a></li>`).join("");
@@ -1378,7 +1379,77 @@
     t?.setAttribute("tabindex", "-1"); t?.focus();
   }
 
-  const PAGES = { keranjang: renderCart, checkout: renderCheckout, pesanan: renderOrders, iklan: renderAds, rekber: renderRekber };
+  /* ---------- Kerjasama (?hal=kerjasama) ----------
+     Untuk kreator yang ingin produknya tampil di pusatku.com. Bukan toko sendiri (tidak multi-tenant):
+     pengajuan ditinjau owner, lalu produk yang diterima ditambahkan owner sebagai Affiliate. */
+  function renderPartner() {
+    document.title = "Kerjasama · pusatku.com";
+    const subs = (D.TYPES.affiliate?.subs || []).map((x) => x.label);
+    const mine = session ? PK.partners.get().filter((x) => x.role === session.role).reverse() : [];
+    $("page").innerHTML = pageHead("Kerjasama") + `
+      <p class="page__lead">Punya kelas online, template, e-book, atau produk digital lain? Ajukan produk Anda supaya direkomendasikan di pusatku.com. Setiap pengajuan ditinjau dulu oleh pusatku.com.</p>
+      <div class="page__grid">
+        <div class="page__main">
+          <section class="box" aria-labelledby="pt-how">
+            <h2 class="box__title" id="pt-how">${icon("link")}<span>Cara kerjanya</span></h2>
+            <ol class="escrow__steps">
+              <li>Kirim pengajuan berisi tautan produk Anda (mis. halaman produk di Lynk.id).</li>
+              <li>pusatku.com meninjau produk: kesesuaian dengan katalog, kejelasan isi, dan kepemilikan produk.</li>
+              <li>Bila diterima, produk tampil di kategori Affiliate dengan tautan ke halaman produk Anda. Pembeli membayar di halaman produk Anda, bukan di pusatku.com.</li>
+              <li>Komisi untuk pusatku.com mengikuti program affiliate di platform Anda. [ISI: besar komisi atau ketentuan kerjasama]</li>
+            </ol>
+          </section>
+          ${session ? `<section aria-labelledby="pt-mine"><h2 class="panel__h2" id="pt-mine">Pengajuan saya</h2>
+            ${mine.length ? `<ul class="orders">${mine.map((x) => `<li class="box order">
+                <div class="order__head"><span class="order__seller">${icon("store")}${esc(x.brand)}</span><span class="status ${x.status === "accepted" ? "status--done" : x.status === "new" ? "status--unpaid" : ""}">${esc(PK.PARTNER_STATUS[x.status])}</span></div>
+                <p class="line__meta">${esc(PK.dateID(x.created))} · ${x.links.length} tautan produk${x.category ? ` · ${esc(x.category)}` : ""}</p>
+                <p class="line__meta">${x.status === "new" ? "Kami tinjau dulu. Kabar dikirim lewat kontak yang Anda isi." : x.status === "accepted" ? "Diterima. Produk akan tampil di kategori Affiliate." : "Belum bisa kami terima saat ini. Hubungi Chat admin untuk alasannya."}</p>
+              </li>`).join("")}</ul>` : `<div class="box page__empty"><p class="muted">Belum ada pengajuan.</p></div>`}
+          </section>` : ""}
+        </div>
+        ${session ? `<form class="box summary" id="pt-form" novalidate aria-labelledby="pt-form-title">
+          <p class="box__title" id="pt-form-title">Ajukan kerjasama</p>
+          <div class="field"><label for="pt-brand">Nama atau brand</label><input id="pt-brand" name="brand" autocomplete="organization" aria-describedby="pt-brand-err"><p class="field__err" id="pt-brand-err"></p></div>
+          <div class="field"><label for="pt-contact">Email atau WhatsApp</label><input id="pt-contact" name="contact" autocomplete="email" aria-describedby="pt-contact-hint pt-contact-err">
+            <p class="field__hint" id="pt-contact-hint">Dipakai untuk mengabari hasil tinjauan. Tidak ditampilkan di situs.</p><p class="field__err" id="pt-contact-err"></p></div>
+          <div class="field"><label for="pt-links">Tautan produk</label><textarea id="pt-links" name="links" rows="3" aria-describedby="pt-links-hint pt-links-err"></textarea>
+            <p class="field__hint" id="pt-links-hint">Satu tautan per baris, diawali https://. Mis. halaman produk Lynk.id Anda.</p><p class="field__err" id="pt-links-err"></p></div>
+          <div class="field"><label for="pt-cat">Kategori produk</label><input id="pt-cat" name="category" list="pt-cat-list" autocomplete="off">
+            <datalist id="pt-cat-list">${subs.map((t) => `<option value="${esc(t)}">`).join("")}</datalist><p class="field__hint">Pilih yang ada atau tulis sendiri, mis. "Kelas online".</p></div>
+          <div class="field"><label for="pt-note">Pesan</label><textarea id="pt-note" name="note" rows="3"></textarea><p class="field__hint">Opsional. Ceritakan singkat produk Anda dan program affiliate-nya.</p></div>
+          <label class="check field"><input type="checkbox" name="owner" aria-describedby="pt-owner-err"><span>Saya pemilik produk ini, atau berhak menawarkannya.</span></label>
+          <p class="field__err" id="pt-owner-err"></p>
+          <button class="btn btn--primary btn--wide" type="submit">Kirim pengajuan</button>
+          <p class="summary__note">Dengan mengirim, Anda menyetujui <a href="syarat.html#kerjasama">ketentuan kerjasama</a>.</p>
+        </form>` : `<div class="summary">${loginHTML("Masuk dengan akun Google untuk mengajukan kerjasama dan melihat status pengajuan Anda.")}</div>`}
+      </div>`;
+  }
+  function submitPartner(f) {
+    const v = (n) => (f.elements[n]?.value || "").trim();
+    const links = v("links").split(/\s+/).filter(Boolean);
+    const badLink = links.find((u) => !/^https?:\/\/\S+\.\S+/.test(u));
+    const errs = {
+      "pt-brand": !v("brand") && "Nama atau brand wajib diisi.",
+      "pt-contact": !v("contact") && "Isi email atau nomor WhatsApp.",
+      "pt-links": !links.length ? "Isi minimal satu tautan produk." : badLink ? `Tautan "${badLink}" belum lengkap. Awali dengan https://` : "",
+      "pt-owner": !f.elements.owner.checked && "Centang pernyataan ini untuk mengirim pengajuan.",
+    };
+    for (const [id, msg] of Object.entries(errs)) {
+      $(`${id}-err`).textContent = msg || "";
+      (id === "pt-owner" ? f.elements.owner : $(id)).setAttribute("aria-invalid", String(!!msg));
+    }
+    const bad = Object.entries(errs).find(([, m]) => m);
+    if (bad) return (bad[0] === "pt-owner" ? f.elements.owner : $(bad[0])).focus();
+    const all = PK.partners.get();
+    all.push({ id: PK.newId("KS"), created: Date.now(), status: "new", role: session.role, account: session.name,
+      brand: v("brand"), contact: v("contact"), links, category: v("category"), note: v("note"), demo: true });
+    PK.partners.set(all);
+    renderPartner();
+    const t = $("page").querySelector(".order .order__seller");
+    t?.setAttribute("tabindex", "-1"); t?.focus();
+  }
+
+  const PAGES = { keranjang: renderCart, checkout: renderCheckout, pesanan: renderOrders, iklan: renderAds, rekber: renderRekber, kerjasama: renderPartner };
   function renderPage() { PAGES[state.page]?.(); }
   function showPage(name) {
     state.page = name;
@@ -1451,6 +1522,7 @@
   $("page").addEventListener("submit", (e) => {
     if (e.target.id === "ad-form") { e.preventDefault(); return submitAd(e.target); }
     if (e.target.id === "rb-form") { e.preventDefault(); return submitRekber(e.target); }
+    if (e.target.id === "pt-form") { e.preventDefault(); return submitPartner(e.target); }
     if (e.target.id !== "checkout-form") return;
     e.preventDefault();
     submitCheckout(e.target);
