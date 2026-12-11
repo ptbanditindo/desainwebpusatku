@@ -17,8 +17,8 @@
   const isDiscount = (it) => it.price != null && it.priceWas > it.price;
   const pctOff = (it) => Math.round((1 - it.price / it.priceWas) * 100);
   const isBest = (it) => it.bestseller === true;
-  // Multi-toko: produk mitra dibeli di pusatku.com. Hanya item ber-affiliate: true yang menuju situs lain.
-  const isAffiliate = (it) => it.affiliate === true;
+  // Affiliate = kategori sendiri, khusus owner: rekomendasi pusatku.com yang dibeli di situs lain
+  const isAffiliate = (it) => it.type === "affiliate";
   // Item habis: tidak tampil saat menjelajah, hanya muncul (abu) di hasil pencarian
   const isSoldOut = (it) => !!(it.status && D?.STATUS?.[it.status]?.disabled);
   const SPECIAL = {
@@ -54,7 +54,7 @@
     const mod = moduleByType[it.type];
     const reachable = it.url && (external || !mod || mod.live);
     if (!reachable) return { disabled: true, label: "Segera hadir" };
-    const label = isAffiliate(it) ? "Kunjungi situs mitra" : t.actionLabel;
+    const label = isAffiliate(it) && it.platform ? `Beli di ${it.platform}` : t.actionLabel;
     return { disabled: false, label: label + (external ? " ↗" : ""), href: it.url, external, sponsored: isAffiliate(it) };
   }
 
@@ -64,7 +64,7 @@
       <span class="sr-only">Harga sekarang </span>${rupiah(it.price)}</span>`;
     if (it.price != null) return `<span class="price">${rupiah(it.price)}</span>`;
     if (it.priceFrom != null) return `<span class="price"><small>mulai dari</small>${rupiah(it.priceFrom)}</span>`;
-    if (isAffiliate(it)) return `<span class="price--none">Harga di situs mitra</span>`;
+    if (isAffiliate(it)) return `<span class="price--none">Harga di ${esc(it.platform || "situs penyedia")}</span>`;
     if (it.platforms?.length) return `<span class="price--none">${esc(it.platforms.map((p) => PLATFORMS[p.os]?.short || p.os).join(" · "))}</span>`;
     return `<span></span>`;
   }
@@ -102,7 +102,7 @@
     const ext = a.external ? ` target="_blank" rel="${a.sponsored ? "sponsored " : ""}noopener"` : "";
     const store = storeById[it.store];
     const note = isAffiliate(it)
-      ? `Ini tautan affiliate ke situs ${it.owner || "mitra"} (tab baru). Pembelian, pembayaran, pengiriman, dan bantuan pembeli diurus oleh ${it.owner || "mitra"}. pusatku.com mendapat komisi kecil tanpa biaya tambahan untuk Anda.`
+      ? `Ini tautan affiliate ke ${it.platform ? `halaman ${it.owner || "kreator"} di ${it.platform}` : `situs ${it.owner || "penyedia"}`} (tab baru). Pembelian, pembayaran, dan bantuan pembeli diurus di sana. pusatku.com mendapat komisi kecil tanpa biaya tambahan untuk Anda.`
       : it.type === "partner"
         ? `Produk dari ${store ? store.name : "toko mitra"}, mitra pusatku.com. Pembayaran lewat pusatku.com, dan pesanan dikirim oleh toko tersebut.`
         : "";
@@ -115,7 +115,6 @@
     const st = it.status && D.STATUS[it.status];
     return `<div class="card__labels">
         <span class="badge">${esc(t.label)}</span>
-        ${isAffiliate(it) ? `<span class="badge badge--status">Affiliate</span>` : ""}
         ${isDiscount(it) ? `<span class="badge badge--hemat">Hemat ${pctOff(it)}%</span>` : ""}
         ${isBest(it) ? `<span class="badge badge--best">Terlaris</span>` : ""}
         ${st ? `<span class="badge badge--status">${esc(st.label)}</span>` : ""}
@@ -129,12 +128,16 @@
   const isOwn = (it) => it.type !== "partner";
   const OWN_VERB = { service: "Dikerjakan oleh", convert: "Dilayani oleh", portfolio: "Karya", app: "Dibuat oleh" };
   function sellerHTML(it, detail = false) {
+    // Affiliate: dipilih pusatku.com (lambang p), tapi dibeli di situs kreator/penyedia
+    // (mis. karya kreator di Lynk.id). owner = nama kreator/penyedia, platform = situs tempat membeli.
+    if (isAffiliate(it)) {
+      const who = esc(it.owner || "penyedia");
+      const where = it.platform ? ` di ${esc(it.platform)}` : "";
+      return `<p class="seller seller--own">${MARK}<span>Rekomendasi <strong>pusatku.com</strong> · ${it.platform ? "karya" : "dari"} ${who}${where}</span></p>`;
+    }
     if (isOwn(it)) {
       const verb = OWN_VERB[it.type] || (detail ? "Dijual langsung oleh" : "Dijual oleh");
       return `<p class="seller seller--own">${MARK}<span>${verb} <strong>pusatku.com</strong></span></p>`;
-    }
-    if (isAffiliate(it)) {
-      return `<p class="seller seller--partner">${icon("store")}<span>Dijual di situs <strong>${esc(it.owner || "mitra")}</strong> · Affiliate</span></p>`;
     }
     // Multi-toko: nama toko bisa diklik untuk melihat semua produk toko itu
     const st = storeById[it.store];
@@ -150,13 +153,24 @@
     const soldout = isSoldOut(it);
     return `<article class="card${pick ? " card--pick" : ""}${soldout ? " card--soldout" : ""}">
       ${it.image ? `<img class="card__img" src="${esc(it.image)}" alt="" width="400" height="300" loading="lazy" decoding="async">` : ""}
-      ${it.image && isOwn(it) ? `<span class="card__mark" title="Produk resmi pusatku.com">${MARK}<span class="sr-only">Produk resmi pusatku.com</span></span>` : ""}
+      ${it.image && isOwn(it) && !isAffiliate(it) ? `<span class="card__mark" title="Produk resmi pusatku.com">${MARK}<span class="sr-only">Produk resmi pusatku.com</span></span>` : ""}
       ${labelsHTML(it)}
       <h3><button class="card__open" type="button" data-item="${esc(it.id)}">${esc(it.title)}</button></h3>
       ${sellerHTML(it)}
       <p class="card__summary">${esc(it.summary)}</p>
       <div class="card__foot">${priceHTML(it)}<span class="card__more" aria-hidden="true">Lihat detail</span></div>
     </article>`;
+  }
+
+  /* ---------- Escrow (rekening bersama) untuk produk toko mitra ---------- */
+  function escrowHTML() {
+    const e = D.site.escrow;
+    if (!e) return "";
+    return `<section class="escrow" aria-labelledby="escrow-title">
+      <p class="escrow__title" id="escrow-title">${icon("shield")}<span>${esc(e.title)}</span></p>
+      <ol class="escrow__steps">${(e.steps || []).map((s) => `<li>${esc(s)}</li>`).join("")}</ol>
+      ${e.note ? `<p class="escrow__note">${esc(e.note)}</p>` : ""}
+    </section>`;
   }
 
   /* ---------- Jendela detail item ---------- */
@@ -172,8 +186,10 @@
         ${labelsHTML(it)}
         <h2 class="detail__title" id="detail-title">${esc(it.title)}</h2>
         ${sellerHTML(it, true)}
+        ${D.TYPES[it.type]?.ownerNote ? `<p class="detail__note">${esc(D.TYPES[it.type].ownerNote)}</p>` : ""}
         <div class="detail__desc">${desc.split(/\n{2,}/).map((p) => `<p>${esc(p)}</p>`).join("")}</div>
         ${it.platforms?.length && it.price == null ? "" : `<div class="detail__buy">${priceHTML(it)}</div>`}
+        ${it.type === "partner" && !isAffiliate(it) ? escrowHTML() : ""}
         ${actionButtonHTML(it)}
       </div>`;
     if (!$("detail").open) $("detail").showModal();
@@ -249,6 +265,7 @@
     globe: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.6 2.5 14.4 0 17M12 3.5c-2.5 2.6-2.5 14.4 0 17"/>',
     user: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20a7.5 7.5 0 0115 0"/>',
     check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    shield: '<path d="M12 3.5l7 2.8v5.2c0 4.3-2.9 7.6-7 9-4.1-1.4-7-4.7-7-9V6.3z"/><path d="M8.8 12l2.2 2.2 4.2-4.4"/>',
     trend: '<path d="M4 17l5-5 4 4 7-7M14 9h6v6"/>',
     compass: '<circle cx="12" cy="12" r="8"/><path d="M15 9l-1.8 4.2L9 15l1.8-4.2z"/>',
     list: '<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',
@@ -542,6 +559,12 @@
       console.warn("pusatku: gagal memuat data", err);
       showState("error");
       return;
+    }
+    // Kategori khusus owner (ownerOnly, mis. Convert Mata Uang): item dari toko mitra diabaikan
+    const blocked = D.ITEMS.filter((it) => D.TYPES[it.type]?.ownerOnly && it.store);
+    if (blocked.length) {
+      console.warn("pusatku: item kategori khusus pusatku.com dari toko mitra diabaikan:", blocked.map((it) => it.id));
+      D = { ...D, ITEMS: D.ITEMS.filter((it) => !blocked.includes(it)) };
     }
     // Jumlah di menu kategori tidak menghitung item habis (karena tidak tampil saat menjelajah)
     countByType = D.ITEMS.filter((it) => !isSoldOut(it))

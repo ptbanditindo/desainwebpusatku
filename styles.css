@@ -376,6 +376,13 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed; }
 .detail__buy .price { font-size: 20px; }
 .detail__note { margin: 0; font-size: 14px; color: var(--muted); }
 .btn--wide { width: 100%; min-height: var(--ctl); font-size: 16px; }
+/* Kotak escrow (rekening bersama) di detail produk mitra */
+.escrow { padding: 14px 16px; background: var(--tint); border-radius: var(--radius); }
+.escrow__title { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-weight: 600; font-size: 15px; color: var(--navy); }
+.escrow__title svg { flex: none; width: 22px; height: 22px; }
+.escrow__steps { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--ink); }
+.escrow__steps li::marker { color: var(--navy); font-weight: 600; }
+.escrow__note { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
 /* Aplikasi: satu baris per platform (Google Play, App Store, macOS, Windows, Linux, web) */
 .pf-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
 .pf {

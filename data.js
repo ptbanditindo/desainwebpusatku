@@ -22,12 +22,25 @@ window.PUSATKU = {
     rebrand: {
       title: "Kenalkan, pusatku.com",
       lead: "Belanja produk pusatku.com dan toko-toko mitranya, dari satu tempat.",
-      text: "Produk digital, aplikasi, barang fisik, jasa, dan convert mata uang dari pusatku.com, ditambah produk dari toko-toko mitra, bisa Anda cari dari satu halaman ini.",
+      text: "Produk digital, aplikasi, barang fisik, jasa, convert mata uang, dan rekomendasi affiliate dari pusatku.com, ditambah produk dari toko-toko mitra, bisa Anda cari dari satu halaman ini.",
       points: [
         { icon: "eye", text: "Harga dan keterangan lengkap terlihat sebelum Anda membayar" },
         { icon: "store", text: "Setiap produk menunjukkan penjualnya: pusatku.com atau toko mitra" },
         { icon: "link", text: "Tautan affiliate selalu diberi label dan keterangan komisi" },
+        { icon: "shield", text: "Pembayaran ke toko mitra ditahan sampai pesanan Anda terima" },
       ],
+    },
+    // Escrow (rekening bersama) untuk produk toko mitra, seperti di marketplace.
+    // Tampil sebagai kotak "Pembayaran aman" di jendela detail produk mitra (bukan affiliate).
+    // Pastikan alur ini benar-benar berjalan (lewat payment gateway berizin) sebelum situs dibuka.
+    escrow: {
+      title: "Pembayaran aman lewat pusatku.com",
+      steps: [
+        "Anda membayar ke pusatku.com, bukan langsung ke toko.",
+        "Dana ditahan pusatku.com selama toko mengirim pesanan.",
+        "Setelah Anda konfirmasi pesanan diterima, dana diteruskan ke toko.",
+      ],
+      note: "Pesanan tidak sesuai atau tidak sampai? Ajukan komplain sebelum konfirmasi, dan dana tetap ditahan sampai masalahnya selesai. [ISI: batas waktu komplain dan konfirmasi otomatis]",
     },
     // Pendaftaran mitra (mode kedua di jendela Masuk). Isi points hanya dengan hal yang benar-benar berlaku.
     partnerSignup: {
@@ -35,10 +48,11 @@ window.PUSATKU = {
       sub: "Untuk Anda yang punya produk dan ingin berjualan bersama pusatku.com.",
       points: [
         "Toko Anda punya halaman sendiri, dan produknya tampil di katalog Produk Mitra.",
-        "Pembeli membayar lewat pusatku.com. [ISI: kapan dana diteruskan ke toko]",
+        "Pembayaran memakai rekening bersama: dana pembeli ditahan pusatku.com dan diteruskan ke toko Anda setelah pembeli mengonfirmasi pesanan diterima. [ISI: batas konfirmasi otomatis dan jadwal pencairan]",
         "Anda yang mengirim pesanan dan menjawab pertanyaan pembeli.",
         "[ISI: besar komisi pusatku.com per penjualan]",
         "[ISI: apakah pendaftaran toko ditinjau dulu sebelum tampil]",
+        "Convert mata uang dan tautan affiliate hanya disediakan oleh pusatku.com, tidak oleh toko mitra.",
       ],
     },
     // Info usaha di footer. Tambah baris sesuai kebutuhan (NPWP, alamat, email, jam layanan).
@@ -62,12 +76,18 @@ window.PUSATKU = {
     own:       { label: "Produk Digital", icon: "download",  actionLabel: "Beli & unduh",       external: false },
     physical:  { label: "Produk Fisik",   icon: "box",       actionLabel: "Pesan & kirim",      external: false },
     // Produk Mitra (multi-toko): produk dari toko mitra di pusatku.com. Pembeli membayar lewat pusatku.com.
-    // Per item isi store (id toko di STORES). Tambahkan affiliate: true bila item hanya tautan ke situs lain.
+    // Per item isi store (id toko di STORES). Toko mitra tidak bisa memasang tautan affiliate.
     partner:   { label: "Produk Mitra",   icon: "store",     actionLabel: "Beli di toko mitra", external: false },
+    // Affiliate: rekomendasi pusatku.com yang dibeli di situs lain (tab baru). Khusus owner (ownerOnly).
+    // Per item isi owner (nama penyedia/toko tujuan) dan url (tautan affiliate Anda).
+    affiliate: { label: "Affiliate",      icon: "link",      actionLabel: "Kunjungi situsnya",  external: true, ownerOnly: true },
     service:   { label: "Jasa",           icon: "tool",      actionLabel: "Tanya jasa ini",     external: false },
     // Aplikasi: tidak memakai url tunggal, tapi daftar platforms (lihat contoh di ITEMS)
     app:       { label: "Aplikasi",       icon: "phone",     actionLabel: "Unduh",              external: true  },
-    convert:   { label: "Convert Mata Uang", icon: "swap",   actionLabel: "Ajukan penukaran",   external: false },
+    // ownerOnly: hanya boleh dijual/dilayani pusatku.com. Item jenis ini dari toko mitra (punya store) diabaikan.
+    // ownerNote: catatan yang tampil di detail untuk kategori khusus owner.
+    convert:   { label: "Convert Mata Uang", icon: "swap",   actionLabel: "Ajukan penukaran",   external: false, ownerOnly: true,
+                 ownerNote: "Layanan ini hanya dilayani langsung oleh pusatku.com, tidak oleh toko mitra." },
     portfolio: { label: "Portofolio",     icon: "briefcase", actionLabel: "Baca studi kasus",   external: false },
   },
 
@@ -129,12 +149,14 @@ window.PUSATKU = {
     { id: "app-2", image: "img/contoh/app-2.svg", type: "app", title: "[Contoh aplikasi desktop]", summary: "[Satu kalimat tentang fungsi aplikasi ini]", tags: ["aplikasi", "app", "desktop", "mac", "windows", "linux"],
       platforms: [{ os: "macos", url: "" }, { os: "windows", url: "" }, { os: "linux", url: "" }, { os: "web", url: "" }],
       description: "[Isi: fungsi utama aplikasi, sistem operasi yang didukung, dan cara instalasi singkat.]" },
-    // Produk mitra lewat tautan affiliate (affiliate: true): pembeli dibawa ke situs lain (tab baru),
-    // kartu diberi label "Affiliate", dan detail menampilkan catatan komisi. owner = nama penyedia.
+    // Affiliate (khusus owner): pembeli dibawa ke situs lain (tab baru), detail menampilkan catatan komisi.
+    // owner = nama kreator/penyedia. platform (opsional) = tempat membeli, mis. "Lynk.id".
+    // Contoh kerja sama dengan kreator (misalnya kreator di Lynk.id):
+    { id: "aff-kreator", image: "img/contoh/aff-kreator.svg", type: "affiliate", owner: "[Nama kreator]", platform: "[Lynk.id / platform lain]", title: "[Contoh produk kreator]", summary: "[Satu kalimat tentang produk kreator ini dan kenapa pusatku.com merekomendasikannya]", price: null, tags: ["kreator", "lynk", "affiliate"], url: "" },
     // TODO: isi url affiliate asli. Selama kosong, tombolnya tampil "Segera hadir".
-    { id: "aff-hosting", image: "img/contoh/aff-hosting.svg", type: "partner", affiliate: true, owner: "[Nama penyedia]", title: "Hosting yang saya pakai", summary: "Hosting untuk situs-situs pusatku.com.", tags: ["hosting", "website", "affiliate"], url: "" },
-    { id: "aff-mic", image: "img/contoh/aff-mic.svg", type: "partner", affiliate: true, owner: "[Nama toko]", title: "Mic USB untuk rekam kelas", summary: "Mic yang saya pakai untuk merekam video kursus.", tags: ["gear", "audio", "affiliate"], url: "" },
-    { id: "aff-email", image: "img/contoh/aff-email.svg", type: "partner", affiliate: true, owner: "[Nama penyedia]", title: "Layanan email marketing", summary: "Untuk mengirim newsletter dan email otomatis.", tags: ["email", "tools", "affiliate"], url: "" },
+    { id: "aff-hosting", image: "img/contoh/aff-hosting.svg", type: "affiliate", owner: "[Nama penyedia]", title: "Hosting yang saya pakai", summary: "Hosting untuk situs-situs pusatku.com.", tags: ["hosting", "website", "affiliate"], url: "" },
+    { id: "aff-mic", image: "img/contoh/aff-mic.svg", type: "affiliate", owner: "[Nama toko]", title: "Mic USB untuk rekam kelas", summary: "Mic yang saya pakai untuk merekam video kursus.", tags: ["gear", "audio", "affiliate"], url: "" },
+    { id: "aff-email", image: "img/contoh/aff-email.svg", type: "affiliate", owner: "[Nama penyedia]", title: "Layanan email marketing", summary: "Untuk mengirim newsletter dan email otomatis.", tags: ["email", "tools", "affiliate"], url: "" },
     { id: "pf-kopi", image: "img/contoh/pf-kopi.svg",type: "portfolio", title: "Rebranding [nama klien]", summary: "Logo baru, menu, dan kemasan untuk kedai kopi.", tags: ["branding", "f&b"], url: "https://karya.pusatku.com/kopi" },
     { id: "pf-toko", image: "img/contoh/pf-toko.svg",type: "portfolio", title: "Website toko online [nama klien]", summary: "Katalog produk dengan checkout lewat WhatsApp.", tags: ["website", "e-commerce"], url: "https://karya.pusatku.com/toko-online" },
   ],

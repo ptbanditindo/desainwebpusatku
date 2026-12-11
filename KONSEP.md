@@ -67,7 +67,7 @@ Jenis dibedakan lewat **teks label dan ikon**, bukan warna (tema satu warna navy
 | `service` | Jasa | kunci pas | **Tanya jasa ini** | Form / WhatsApp | Harga "mulai dari" |
 | `app` | Aplikasi | ponsel | **Satu tombol per platform**: Google Play, App Store, macOS, Windows, Linux, versi web | Toko aplikasi atau situs unduhan, tab baru | Diisi lewat `platforms: [{ os, url }]`. Platform tanpa url tampil "Segera hadir" |
 | `convert` | Convert Mata Uang | dua panah | **Ajukan penukaran** | convert.pusatku.com | Tampilkan kurs, biaya, dan jumlah diterima sebelum setuju |
-| `partner` + `affiliate: true` | Produk Mitra + label Affiliate | toko | **Kunjungi situs mitra ↗** | Situs mitra, tab baru, `rel="sponsored"` | Harga tertulis "Harga di situs mitra". Tombol bergaris + keterangan komisi |
+| `affiliate` (khusus owner) | Affiliate | tautan | **Beli di [platform] ↗** atau **Kunjungi situsnya ↗** | Halaman kreator/penyedia (mis. Lynk.id), tab baru, `rel="sponsored"` | Kartu: "Rekomendasi pusatku.com · karya [kreator] di [platform]". Harga: "Harga di [platform]". Detail: catatan komisi. Toko mitra tidak bisa membuat item affiliate |
 | `portfolio` | Portofolio | tas kerja | **Baca studi kasus** | karya.pusatku.com | Tanpa harga |
 
 Tombol berubah jadi "Segera hadir" (nonaktif) bila modul tujuannya masih `live: false` atau `url` item kosong.
