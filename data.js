@@ -14,6 +14,14 @@ window.PUSATKU = {
     draft: true, // banner draf tampil selama true
     owner: "[Nama Anda]",
     intro: "[Satu kalimat tentang siapa Anda dan apa yang Anda kerjakan]",
+    // Blok rebranding di bawah kotak cari. Kata "pusatku" di judul otomatis bergaya logo.
+    // Kosongkan title untuk menyembunyikan blok ini.
+    // Ingin menyebut nama lama? Tambahkan di note, misalnya: "Sebelumnya dikenal sebagai Toko ABC."
+    rebrand: {
+      title: "Semua yang saya tawarkan, kini di pusatku",
+      text: "Produk digital, barang fisik, jasa, convert mata uang, dan alat yang saya pakai sendiri bisa Anda cari dari satu halaman ini.",
+      note: "Buka item mana pun untuk melihat harga dan keterangan lengkapnya sebelum membeli.",
+    },
     // Info usaha di footer. Tambah baris sesuai kebutuhan (NPWP, alamat, email, jam layanan).
     // Baris dengan value kosong tidak ditampilkan.
     legal: [
@@ -34,9 +42,8 @@ window.PUSATKU = {
   TYPES: {
     own:       { label: "Produk Digital", icon: "download",  actionLabel: "Beli & unduh",       external: false },
     physical:  { label: "Produk Fisik",   icon: "box",       actionLabel: "Pesan & kirim",      external: false },
-    reseller:  { label: "Reseller",       icon: "store",     actionLabel: "Lihat produk mitra", external: false },
     service:   { label: "Jasa",           icon: "tool",      actionLabel: "Tanya jasa ini",     external: false },
-    convert:   { label: "Convert",        icon: "swap",      actionLabel: "Ajukan convert",     external: false },
+    convert:   { label: "Convert Mata Uang", icon: "swap",   actionLabel: "Ajukan penukaran",   external: false },
     affiliate: { label: "Affiliate",      icon: "link",      actionLabel: "Kunjungi situsnya",  external: true  },
     portfolio: { label: "Portofolio",     icon: "briefcase", actionLabel: "Baca studi kasus",   external: false },
   },
@@ -51,9 +58,8 @@ window.PUSATKU = {
   MODULES: [
     { id: "toko",        name: "Toko Digital", type: "own",       live: false, url: "https://toko.pusatku.com",        cta: "Buka toko",            desc: "Produk digital buatan saya. File dikirim otomatis setelah pembayaran." },
     { id: "fisik",       name: "Produk Fisik", type: "physical",  live: false, url: "https://fisik.pusatku.com",       cta: "Lihat produk fisik",   desc: "Barang yang dikirim ke alamat Anda." },
-    { id: "mitra",       name: "Produk Mitra", type: "reseller",  live: false, url: "https://mitra.pusatku.com",       cta: "Lihat produk mitra",   desc: "Produk kreator lain yang saya jual ulang." },
     { id: "jasa",        name: "Jasa",         type: "service",   live: false, url: "https://jasa.pusatku.com",        cta: "Lihat daftar jasa",    desc: "Pekerjaan yang bisa saya kerjakan untuk Anda. Mulai dengan konsultasi." },
-    { id: "convert",     name: "Convert",      type: "convert",   live: false, url: "https://convert.pusatku.com",     cta: "Lihat layanan convert", desc: "[ISI: jelaskan apa yang bisa di-convert dan bagaimana prosesnya]" },
+    { id: "convert",     name: "Convert",      type: "convert",   live: false, url: "https://convert.pusatku.com",     cta: "Lihat layanan convert", desc: "Tukar mata uang. [ISI: mata uang yang dilayani, misalnya USD, SGD, dan MYR ke Rupiah]" },
     { id: "rekomendasi", name: "Rekomendasi",  type: "affiliate", live: false, url: "https://rekomendasi.pusatku.com", cta: "Lihat rekomendasi",    desc: "Alat dan layanan yang saya pakai sendiri." },
     { id: "karya",       name: "Portofolio",   type: "portfolio", live: false, url: "https://karya.pusatku.com",       cta: "Lihat portofolio",     desc: "Hasil kerja sebelumnya." },
   ],
@@ -71,14 +77,14 @@ window.PUSATKU = {
     { id: "ebook-canva", image: "img/contoh/ebook-canva.svg",type: "own", title: "E-book desain konten dengan Canva", summary: "Panduan membuat konten feed yang konsisten, lengkap dengan file contoh.", price: 39000, tags: ["ebook", "canva", "desain"], url: "https://toko.pusatku.com/ebook-canva", bestseller: true },
     { id: "preset-lightroom", image: "img/contoh/preset-lightroom.svg",type: "own", title: "Preset Lightroom warm film", summary: "Preset untuk foto produk dan lifestyle, versi desktop dan mobile.", price: 29000, priceWas: 39000, tags: ["preset", "foto"], url: "https://toko.pusatku.com/preset-warm" },
     { id: "sheet-stok", image: "img/contoh/sheet-stok.svg",type: "own", title: "Spreadsheet stok gudang sederhana", summary: "Catat stok masuk dan keluar, dengan peringatan saat stok menipis.", price: 35000, tags: ["spreadsheet", "umkm"], url: "https://toko.pusatku.com/sheet-stok", bestseller: true },
-    { id: "kursus-copy", image: "img/contoh/kursus-copy.svg",type: "reseller", owner: "[Nama mitra]", title: "Kelas video copywriting jualan", summary: "Kelas tentang menulis caption dan halaman penjualan.", price: 149000, priceWas: 199000, tags: ["kursus", "copywriting"], url: "https://mitra.pusatku.com/kelas-copywriting" },
-    { id: "font-pack", image: "img/contoh/font-pack.svg",type: "reseller", owner: "[Nama mitra]", title: "Bundle font display", summary: "Font dengan lisensi komersial untuk logo dan kemasan.", price: 99000, status: "soldout", tags: ["font", "desain"], url: "https://mitra.pusatku.com/font-display" },
-    { id: "icon-set", image: "img/contoh/icon-set.svg",type: "reseller", owner: "[Nama mitra]", title: "Set ikon garis minimalis", summary: "Format SVG dan Figma, dua ketebalan garis.", price: 75000, tags: ["ikon", "figma"], url: "https://mitra.pusatku.com/ikon-garis" },
+    // Contoh item habis: tidak tampil saat menjelajah, hanya muncul (abu) bila dicari "font"
+    { id: "font-pack", image: "img/contoh/font-pack.svg", type: "own", title: "Bundle font display", summary: "Font dengan lisensi komersial untuk logo dan kemasan.", price: 99000, status: "soldout", tags: ["font", "desain"], url: "https://toko.pusatku.com/font-display" },
     { id: "jasa-landing", image: "img/contoh/jasa-landing.svg",type: "service", title: "Pembuatan landing page", summary: "Satu halaman jualan yang rapi dibuka di HP.", priceFrom: 1500000, tags: ["website", "landing page"], url: "https://jasa.pusatku.com/landing-page", bestseller: true },
     { id: "jasa-logo", image: "img/contoh/jasa-logo.svg",type: "service", title: "Desain logo dan identitas", summary: "Logo, palet warna, dan panduan singkat pemakaian merek.", priceFrom: 800000, tags: ["logo", "branding", "desain"], url: "https://jasa.pusatku.com/logo" },
     { id: "jasa-konsul", image: "img/contoh/jasa-konsul.svg",type: "service", title: "Konsultasi jualan digital 60 menit", summary: "Membahas produk, harga, dan saluran jualan Anda lewat video call.", priceFrom: 250000, tags: ["konsultasi"], url: "https://jasa.pusatku.com/konsultasi" },
     { id: "fisik-1", image: "img/contoh/fisik-1.svg",type: "physical", title: "[Contoh produk fisik]", summary: "[Ringkasan produk, ukuran atau varian, dan wilayah pengiriman]", tags: ["fisik"], url: "" },
-    { id: "convert-1", image: "img/contoh/convert-1.svg",type: "convert", title: "[Contoh layanan convert]", summary: "[Apa yang di-convert, minimal nominal, dan lama proses]", tags: ["convert"], url: "" },
+    { id: "convert-1", image: "img/contoh/convert-1.svg",type: "convert", title: "[Contoh: convert USD ke Rupiah]", summary: "[Mata uang yang dilayani, minimal nominal, dan lama proses]", tags: ["convert", "mata uang", "valas", "kurs", "tukar", "dolar", "usd", "rupiah"], url: "",
+      description: "[Isi: mata uang yang dilayani, cara kurs ditentukan, biaya, minimal dan maksimal nominal, lama proses, dan cara pembayaran.]\n\n[Tampilkan kurs dan total yang diterima sebelum pelanggan setuju, dan sebutkan izin usaha bila ada.]" },
     // TODO: isi url affiliate asli. Selama kosong, tombolnya tampil "Segera hadir".
     { id: "aff-hosting", image: "img/contoh/aff-hosting.svg",type: "affiliate", title: "Hosting yang saya pakai", summary: "Hosting untuk situs-situs pusatku.", tags: ["hosting", "website"], url: "" },
     { id: "aff-mic", image: "img/contoh/aff-mic.svg",type: "affiliate", title: "Mic USB untuk rekam kelas", summary: "Mic yang saya pakai untuk merekam video kursus.", tags: ["gear", "audio"], url: "" },

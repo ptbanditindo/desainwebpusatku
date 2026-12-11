@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Ikon pusatku">
+  <rect width="64" height="64" rx="14" fill="#153E75"/>
+  <rect x="16" y="15" width="7" height="36" rx="3.5" fill="#FFFFFF"/>
+  <circle cx="33.5" cy="27" r="10" fill="none" stroke="#FFFFFF" stroke-width="7"/>
+  <circle cx="33.5" cy="27" r="3.2" fill="#8CB4EC"/>
+</svg>

@@ -24,6 +24,7 @@
   };
   // Item yang sudah tampil di seksi Diskon/Terlaris tidak diulang di "Item lainnya"
   let shownInSections = new Set();
+  let rebrandOn = false;
 
   /* ---------- Data: inline (data.js) atau JSON dari site.dataUrl ---------- */
   async function loadData() {
@@ -135,17 +136,15 @@
       $("contact-btn").hidden = false;
     }
 
-    $("modules").innerHTML = MODULES.map((m) => {
-      const host = m.url.replace(/^https?:\/\//, "");
-      const inner = `
-        <span><span class="dir__name">${esc(m.name)}</span>
-        <span class="dir__host">${esc(host)}</span></span>
-        <p class="dir__desc">${esc(m.desc)}</p>
-        ${m.live ? `<span class="dir__cta">${esc(m.cta)}</span>` : `<span class="dir__soon">Segera hadir</span>`}`;
-      return `<li>${m.live
-        ? `<a class="dir" href="${esc(m.url)}">${inner}</a>`
-        : `<div class="dir">${inner}</div>`}</li>`;
-    }).join("");
+    // Blok rebranding: kata "pusatku" di judul diberi gaya logo
+    const rb = site.rebrand || {};
+    $("rebrand-title").innerHTML = esc(rb.title || "")
+      .replace(/pusatku/, '<span class="rebrand__name">pusat<span>ku</span></span>');
+    $("rebrand-text").textContent = rb.text || "";
+    $("rebrand-note").textContent = rb.note || "";
+    $("rebrand-text").hidden = !rb.text;
+    $("rebrand-note").hidden = !rb.note;
+    rebrandOn = !!rb.title;
 
     const live = MODULES.filter((m) => m.live);
     // Footer hanya menautkan modul yang sudah aktif. Bagian halaman sudah ada di menu ≡.
@@ -189,10 +188,9 @@
 
   /* ---------- Menu samping: kategori (otomatis dari TYPES) + halaman ---------- */
   function renderChips() {
-    const total = Object.values(countByType).reduce((a, b) => a + b, 0);
-    const all = [["all", { label: "Semua", icon: "grid" }, total]].concat(
-      Object.entries(D.TYPES).filter(([k]) => countByType[k]).map(([k, t]) => [k, t, countByType[k]])
-    );
+    // "Beranda" (di atas menu) menggantikan "Semua": aktif bila tidak ada filter apa pun
+    $("home-item").setAttribute("aria-current", String(!filtering()));
+    const all = Object.entries(D.TYPES).filter(([k]) => countByType[k]).map(([k, t]) => [k, t, countByType[k]]);
     $("chips").innerHTML = all.map(([k, t, n]) =>
       `<li><button type="button" class="chip" data-type="${k}" aria-current="${state.type === k}">
         ${icon(t.icon)}<span>${esc(t.label)}</span><span class="n">${n}<span class="sr-only"> item</span></span>
@@ -234,7 +232,7 @@
   function openDrawer() {
     $("drawer").showModal();
     $("menu-btn").setAttribute("aria-expanded", "true");
-    $("chips").querySelector('[aria-current="true"]')?.focus();
+    $("drawer").querySelector('.chip[aria-current="true"]')?.focus();
   }
   // Ke mana fokus setelah menu tertutup: default tombol ≡ (Safari tidak memberi fokus ke tombol saat diklik)
   let focusAfterClose = null;
@@ -265,7 +263,7 @@
     const f = filtering();
     const q = state.q.trim();
 
-    $("modul").hidden = f;
+    $("rebrand").hidden = f || !rebrandOn;
     $("diskon").hidden = f || !$("diskon-list").children.length;
     $("terlaris").hidden = f || !$("terlaris-list").children.length;
 
@@ -336,6 +334,10 @@
     state.shown = PAGE_SIZE;
     render();
     closeDrawer($("jelajahi")); // fokus & gulir ke daftar hasil
+  });
+  // Beranda: hapus semua filter dan pencarian, lalu kembali ke atas halaman
+  $("home-item").addEventListener("click", () => {
+    clearAll(); render(); closeDrawer(); window.scrollTo({ top: 0 });
   });
   $("menu-btn").addEventListener("click", () => { if (D) openDrawer(); });
   $("drawer-close").addEventListener("click", () => closeDrawer());

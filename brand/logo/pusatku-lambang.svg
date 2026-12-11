@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Lambang pusatku">
+  <rect x="14" y="14" width="8" height="40" rx="4" fill="#153E75"/>
+  <circle cx="33" cy="27" r="11" fill="none" stroke="#153E75" stroke-width="8"/>
+  <circle cx="33" cy="27" r="3.5" fill="#153E75"/>
+</svg>

@@ -27,13 +27,14 @@ pusatku.com adalah **gerbang**, bukan gudang. Halaman utama tidak menampilkan se
 ### Peta situs (subdomain sebagai modul)
 
 ```
-pusatku.com              → Hub: cari, kurasi, pintu masuk modul
-├── toko.pusatku.com     → Produk digital milik sendiri (checkout otomatis)
-├── mitra.pusatku.com    → Produk reseller
-├── jasa.pusatku.com     → Layanan + form konsultasi
-├── karya.pusatku.com    → Portofolio / studi kasus
-├── rekomendasi.pusatku.com → Daftar affiliate (atau /rekomendasi)
-└── (modul baru)         → cukup tambah 1 entri di MODULES
+pusatku.com                 → Hub: cari, diskon, terlaris, katalog
+├── toko.pusatku.com        → Produk digital milik sendiri (checkout otomatis)
+├── fisik.pusatku.com       → Produk fisik (dikirim ke alamat)
+├── jasa.pusatku.com        → Layanan + form konsultasi
+├── convert.pusatku.com     → Convert (tukar) mata uang
+├── rekomendasi.pusatku.com → Daftar affiliate
+├── karya.pusatku.com       → Portofolio / studi kasus
+└── (modul baru)            → cukup tambah 1 entri di MODULES
 ```
 
 Aturan: **hub hanya menyimpan ringkasan** (judul, ringkasan, tipe, tautan). Detail, checkout, dan daftar lengkap tinggal di modul masing-masing. Dengan begitu hub tetap ringan walau total item ratusan.
@@ -41,29 +42,32 @@ Aturan: **hub hanya menyimpan ringkasan** (judul, ringkasan, tipe, tautan). Deta
 ### Urutan seksi halaman home
 
 0. **Banner draf** (selama `site.draft: true`): memberi tahu bahwa isi masih contoh.
-1. **Header**: logo, tautan ke bagian halaman, tombol kontak (muncul setelah `contactUrl` diisi).
-2. **Hero rata kiri**: "Katalog [nama Anda]", satu kalimat tentang Anda, lalu kolom pencarian dengan label terlihat.
-3. **Chip filter tipe**: Semua · Produk Saya · Reseller · Jasa · Affiliate · Portofolio (dibuat otomatis dari `TYPES`, dengan jumlah item).
-4. **Direktori modul**: satu baris per subdomain berisi titik warna, nama, alamat subdomain, deskripsi, dan tautan masuk. Modul dengan `live: false` tampil "Segera hadir".
-5. **Pilihan saya**: maksimal 6 item `featured: true`, kartu lebih lebar dengan latar biru muda.
-6. **Item lainnya**: grid item yang bukan pilihan, 9 dulu lalu tombol "Tampilkan 9 item lagi". Saat difilter, semua item yang cocok ikut tampil.
-7. **Footer**: tautan modul yang sudah aktif, catatan transparansi affiliate.
+1. **Header**: tombol ≡ (menu samping), logo pusatku, tombol Masuk, dan tombol Kontak (setelah `contactUrl` diisi).
+2. **Menu samping ≡**: Masuk atau daftar, Beranda, Pintasan (Sedang diskon, Terlaris), Kategori (otomatis dari `TYPES`, dengan jumlah item), dan Tampilan (Terang/Gelap).
+3. **Hero ringkas**: "Cari di katalog pusatku" dan kotak pencarian.
+4. **Panel rebranding**: teks dari `site.rebrand`.
+5. **Sedang diskon** (item dengan `priceWas`) dan **Terlaris** (item dengan `bestseller: true`), maksimal 4 item masing-masing.
+6. **Item lainnya**: 9 dulu, lalu tombol "Tampilkan 9 item lagi". Saat difilter, semua item yang cocok ikut tampil. Item habis hanya muncul (abu) saat dicari.
+7. **Footer**: pemilik, info usaha (NIB, alamat), tautan modul yang sudah aktif, dan catatan affiliate.
 
-Daftar item punya tiga state: memuat, gagal dimuat (dengan tombol coba lagi), dan kosong (dengan tombol hapus filter).
+Kartu bisa diklik dan membuka jendela detail berisi foto, deskripsi, harga, dan tombol beli. Daftar item punya tiga state: memuat, gagal dimuat (dengan tombol coba lagi), dan kosong (dengan tombol hapus filter).
 
-Saat pengunjung mengetik di pencarian atau memilih chip, seksi Modul & Unggulan disembunyikan dan halaman langsung fokus ke hasil.
+Saat pengunjung mencari atau memilih kategori, panel rebranding, Diskon, dan Terlaris disembunyikan supaya halaman langsung fokus ke hasil.
 
 ---
 
 ## 3. Membedakan tipe item & alur aksi
 
-| Tipe | Label | Warna | Tombol utama | Ke mana | Catatan UI |
+Jenis dibedakan lewat **teks label dan ikon**, bukan warna (tema satu warna navy). Tombol aksi hanya muncul di jendela detail.
+
+| Tipe | Label | Ikon | Tombol di detail | Ke mana | Catatan UI |
 |---|---|---|---|---|---|
-| `own` | Produk Saya | Hijau | **Beli & unduh** | Checkout di toko.pusatku.com | Tampilkan harga |
-| `reseller` | Reseller | Cyan tua | **Lihat produk mitra** | Halaman detail di mitra.pusatku.com | Tulis nama pemilik produk ("oleh …") |
-| `service` | Jasa | Ungu | **Tanya jasa ini** | Form / WhatsApp | Harga "mulai dari" |
-| `affiliate` | Affiliate | Amber | **Kunjungi situsnya ↗** | Situs eksternal, tab baru, `rel="sponsored"` | Ikon ↗ + teks kecil "tautan affiliate" |
-| `portfolio` | Portofolio | Slate | **Baca studi kasus** | karya.pusatku.com | Tanpa harga |
+| `own` | Produk Digital | unduh | **Beli & unduh** | Checkout di toko.pusatku.com | Tampilkan harga |
+| `physical` | Produk Fisik | kotak paket | **Pesan & kirim** | fisik.pusatku.com | Sebutkan varian dan wilayah kirim |
+| `service` | Jasa | kunci pas | **Tanya jasa ini** | Form / WhatsApp | Harga "mulai dari" |
+| `convert` | Convert Mata Uang | dua panah | **Ajukan penukaran** | convert.pusatku.com | Tampilkan kurs, biaya, dan jumlah diterima sebelum setuju |
+| `affiliate` | Affiliate | tautan keluar | **Kunjungi situsnya ↗** | Situs eksternal, tab baru, `rel="sponsored"` | Tombol bergaris + keterangan komisi |
+| `portfolio` | Portofolio | tas kerja | **Baca studi kasus** | karya.pusatku.com | Tanpa harga |
 
 Tombol berubah jadi "Segera hadir" (nonaktif) bila modul tujuannya masih `live: false` atau `url` item kosong.
 | *(baru)* | sesuai konfigurasi | sesuai konfigurasi | sesuai konfigurasi | sesuai konfigurasi | Tambah 1 baris di `TYPES` |

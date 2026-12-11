@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Panduan merek pusatku (draf)</title>
+  <link rel="icon" href="logo/pusatku-ikon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../styles.css">
+  <style>
+    .bg { padding: 40px 0 64px; }
+    .bg h1 { font-size: 30px; font-weight: 700; }
+    .bg h2 { font-size: 22px; font-weight: 600; margin: 40px 0 12px; }
+    .bg p { max-width: 65ch; }
+    .note { background: var(--tint); padding: 10px 12px; border-radius: var(--radius); font-size: 14px; }
+    .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+    .tile { border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
+    .tile--light { background: #FFFFFF; color: #1B2633; }
+    .tile--dark { background: #16202B; color: #E3E8EF; border-color: #243243; }
+    .tile small { font-size: 13px; opacity: .85; }
+    .sizes { display: flex; align-items: end; gap: 16px; }
+    .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+    .sw { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--surface); }
+    .sw div { height: 64px; }
+    .sw p { margin: 0; padding: 8px 10px; font-size: 13px; }
+    table { border-collapse: collapse; width: 100%; background: var(--surface); }
+    td, th { border: 1px solid var(--line); padding: 10px 12px; text-align: left; vertical-align: top; font-size: 15px; }
+    .tag { font-size: 20px; font-weight: 600; margin: 0; }
+  </style>
+</head>
+<body>
+  <main class="wrap bg">
+    <h1>Panduan merek pusatku</h1>
+    <p class="note"><strong>Draf usulan.</strong> Logo dan tagline di halaman ini perlu disetujui pemilik. Rincian lengkapnya ada di <code>brand/BRAND.md</code>.</p>
+
+    <h2>Arti nama</h2>
+    <p><strong>pusat</strong> + <strong>-ku</strong>: "pusat milikku". Satu tempat yang dikelola satu orang. Lambangnya huruf <strong>p</strong> dengan <strong>titik di tengah</strong>, yaitu titik pusat tempat semuanya bertemu.</p>
+
+    <h2>Logo</h2>
+    <div class="tiles">
+      <div class="tile tile--light"><img src="logo/pusatku-wordmark.svg" width="248" height="64" alt="Wordmark pusatku"><small>Wordmark, latar terang</small></div>
+      <div class="tile tile--dark"><img src="logo/pusatku-wordmark-gelap.svg" width="248" height="64" alt="Wordmark pusatku versi gelap"><small>Wordmark, latar gelap</small></div>
+      <div class="tile tile--light"><img src="logo/pusatku-lambang.svg" width="64" height="64" alt="Lambang pusatku"><small>Lambang</small></div>
+      <div class="tile tile--light">
+        <div class="sizes">
+          <img src="logo/pusatku-ikon.svg" width="64" height="64" alt="Ikon pusatku 64 piksel">
+          <img src="logo/pusatku-ikon.svg" width="32" height="32" alt="Ikon pusatku 32 piksel">
+          <img src="logo/pusatku-ikon.svg" width="16" height="16" alt="Ikon pusatku 16 piksel">
+        </div>
+        <small>Ikon aplikasi dan favicon: 64, 32, 16 px</small>
+      </div>
+    </div>
+
+    <h2>Warna</h2>
+    <div class="swatches">
+      <div class="sw"><div style="background:#153E75"></div><p><strong>Navy</strong><br>#153E75 (utama)</p></div>
+      <div class="sw"><div style="background:#8CB4EC"></div><p><strong>Biru muda</strong><br>#8CB4EC (navy di mode gelap)</p></div>
+      <div class="sw"><div style="background:#1B2633"></div><p><strong>Teks</strong><br>#1B2633</p></div>
+      <div class="sw"><div style="background:#EAF0F7"></div><p><strong>Navy muda</strong><br>#EAF0F7</p></div>
+      <div class="sw"><div style="background:#F5F7FA"></div><p><strong>Latar</strong><br>#F5F7FA</p></div>
+      <div class="sw"><div style="background:#0E151D"></div><p><strong>Latar gelap</strong><br>#0E151D</p></div>
+    </div>
+
+    <h2>Suara</h2>
+    <table>
+      <tr><th>Lakukan</th><th>Hindari</th></tr>
+      <tr><td>"File dikirim otomatis setelah pembayaran."</td><td>"Nikmati pengalaman belanja seamless!"</td></tr>
+      <tr><td>"Item ini belum bisa dibeli. Halaman tokonya sedang disiapkan."</td><td>"Coming soon!!!"</td></tr>
+      <tr><td>"Saya mendapat komisi kecil dari tautan ini."</td><td>Menyembunyikan tautan affiliate</td></tr>
+      <tr><td>"Tanya jasa ini"</td><td>"Klik di sini"</td></tr>
+    </table>
+
+    <h2>Usulan tagline</h2>
+    <div class="tiles">
+      <div class="tile tile--light"><p class="tag">Satu tempat, satu orang yang bertanggung jawab.</p><small>Usulan 1</small></div>
+      <div class="tile tile--light"><p class="tag">Cari yang Anda butuhkan, jelas sebelum membayar.</p><small>Usulan 2</small></div>
+      <div class="tile tile--light"><p class="tag">Semua yang saya tawarkan, di satu alamat.</p><small>Usulan 3</small></div>
+    </div>
+  </main>
+</body>
+</html>

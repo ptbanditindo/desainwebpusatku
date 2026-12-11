@@ -210,25 +210,16 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed; }
 .block__head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
 .block__head p { margin: 0; font-size: 14px; }
 
-/* Direktori modul: satu panel putih berisi baris alamat, seperti daftar rekening */
-.directory { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
-.directory li + li { border-top: 1px solid var(--line); }
-.dir {
-  display: grid; grid-template-columns: 220px 1fr 170px; align-items: center; gap: 6px 24px;
-  padding: 16px 20px; text-decoration: none;
+/* Blok rebranding: panel navy muda, nama pusatku bergaya logo sebagai titik fokus */
+.rebrand {
+  padding: 32px 28px; background: var(--tint); border: 1px solid var(--line); border-radius: var(--radius);
 }
-a.dir:hover { background: var(--tint); }
-a.dir:active { background: var(--line); }
-.dir__name { display: block; font-weight: 600; font-size: 16px; }
-.dir__host { display: block; font-size: 13px; color: var(--muted); }
-.dir__desc { margin: 0; color: var(--muted); font-size: 15px; }
-.dir__cta { justify-self: end; font-weight: 500; font-size: 15px; color: var(--navy); white-space: nowrap; }
-a.dir:hover .dir__cta { text-decoration: underline; }
-.dir__soon { justify-self: end; font-size: 13px; color: var(--muted); border: 1px dashed var(--edge); border-radius: 4px; padding: 3px 8px; white-space: nowrap; }
-@media (max-width: 720px) {
-  .dir { grid-template-columns: 1fr auto; padding: 14px 16px; }
-  .dir__desc { grid-column: 1 / -1; grid-row: 2; }
-}
+.rebrand__title { font-size: clamp(24px, 3.4vw, 34px); font-weight: 600; line-height: 1.25; }
+.rebrand__name { font-weight: 700; color: var(--navy); }
+.rebrand__name span { color: var(--ink); }
+.rebrand__text { margin: 10px 0 0; font-size: 17px; color: var(--ink); max-width: 60ch; }
+.rebrand__note { margin: 6px 0 0; font-size: 15px; color: var(--muted); max-width: 60ch; }
+@media (max-width: 600px) { .rebrand { padding: 24px 20px; } }
 
 /* Kartu item */
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }

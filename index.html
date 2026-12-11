@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>pusatku: katalog produk, jasa, dan rekomendasi</title>
-  <meta name="description" content="Hub pusatku: produk digital, produk mitra, jasa, rekomendasi, dan portofolio dalam satu katalog yang bisa dicari.">
+  <meta name="description" content="pusatku: produk digital, barang fisik, jasa, convert mata uang, rekomendasi, dan portofolio dalam satu katalog yang bisa dicari.">
   <link rel="stylesheet" href="styles.css">
   <!-- Pasang tema sebelum halaman tampil supaya tidak berkedip: pilihan tersimpan, kalau belum ada ikut perangkat -->
   <script>
@@ -56,9 +56,13 @@
       </div>
     </section>
 
-    <section class="wrap block" id="modul" tabindex="-1" aria-labelledby="modul-title">
-      <h2 id="modul-title">Mau ke mana?</h2>
-      <ul class="directory" id="modules"></ul>
+    <!-- Blok rebranding: teksnya diatur di site.rebrand (data.js) -->
+    <section class="wrap block" id="rebrand" aria-labelledby="rebrand-title" hidden>
+      <div class="rebrand">
+        <h2 class="rebrand__title" id="rebrand-title"></h2>
+        <p class="rebrand__text" id="rebrand-text"></p>
+        <p class="rebrand__note" id="rebrand-note"></p>
+      </div>
     </section>
 
     <section class="wrap block" id="diskon" tabindex="-1" aria-labelledby="diskon-title" hidden>
@@ -215,14 +219,18 @@
         <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20a7.5 7.5 0 0115 0"/></svg>
         <span>Masuk atau daftar</span>
       </button>
+      <button class="chip" type="button" id="home-item" aria-current="true">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h4.5v-5h3v5H18V9.5"/></svg>
+        <span>Beranda</span>
+      </button>
     </div>
-    <nav class="drawer__group" aria-labelledby="drawer-cat">
-      <p class="drawer__label" id="drawer-cat">Kategori</p>
-      <ul class="drawer__list" id="chips"></ul>
-    </nav>
     <nav class="drawer__group" id="page-group" aria-labelledby="drawer-page">
       <p class="drawer__label" id="drawer-page">Pintasan</p>
       <ul class="drawer__list" id="page-links"></ul>
+    </nav>
+    <nav class="drawer__group" aria-labelledby="drawer-cat">
+      <p class="drawer__label" id="drawer-cat">Kategori</p>
+      <ul class="drawer__list" id="chips"></ul>
     </nav>
     <div class="drawer__group" role="group" aria-labelledby="drawer-theme">
       <p class="drawer__label" id="drawer-theme">Tampilan</p>

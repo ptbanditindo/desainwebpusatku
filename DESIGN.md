@@ -21,7 +21,7 @@ Struktur memakai prinsip **Carbon Design System** (sistem desain open source dar
 Reading this as: hub katalog pribadi (satu kurator) untuk pengunjung yang perlu yakin sebelum membeli atau memesan, dalam bahasa visual perbankan: navy satu warna, netral lembut, panel putih. Dial: **ENERGY 1 / RHYTHM 2 / MOTION 1**.
 
 - **ENERGY 1**: tenang dan dapat dipercaya. Tidak ada yang berteriak.
-- **RHYTHM 2**: hero putih, direktori modul sebagai satu panel daftar (seperti daftar rekening), kartu pilihan dengan bingkai lebih tegas, grid item, dan footer navy. Bentuknya berbeda tapi bahasanya satu.
+- **RHYTHM 2**: hero putih, panel rebranding navy muda, kartu pilihan dengan bingkai lebih tegas, grid item, dan footer navy. Bentuknya berbeda tapi bahasanya satu.
 - **MOTION 1**: hanya perubahan warna latar dan garis saat hover dan saat ditekan.
 
 ## Token
@@ -49,7 +49,7 @@ Reading this as: hub katalog pribadi (satu kurator) untuk pengunjung yang perlu 
 | Pemilik | `[ISI: nama Anda atau nama brand]` |
 | Satu kalimat tentang pemilik | `[ISI: siapa Anda dan apa yang Anda kerjakan]` |
 | Nada bahasa | Bahasa Indonesia santai-sopan, orang pertama ("saya"), kalimat pendek dan jelas seperti layanan nasabah. `[ISI: contoh tulisan Anda bila ada]` |
-| Motif identitas | **Alamat subdomain** (`toko.pusatku.com`, dst.) di setiap baris direktori, seperti nomor rekening di daftar rekening, ditambah **footer navy** sebagai jangkar di setiap halaman. |
+| Motif identitas | **Nama "pusatku" bergaya logo** ("pusat" navy, "ku" gelap) di header, panel rebranding, menu ≡, dan footer, ditambah **footer navy** sebagai jangkar di setiap halaman. |
 
 ## Keputusan & alasannya (satu baris per keputusan, R-31)
 
@@ -63,7 +63,7 @@ Reading this as: hub katalog pribadi (satu kurator) untuk pengunjung yang perlu 
 | Font standar bawaan perangkat, bukan font web | Permintaan pemilik: font standar yang nyaman dan tidak terlihat "seperti AI" (Inter, Geist, Plex, dan sejenisnya). Pengunjung membaca dengan font yang sudah biasa ia lihat di HP atau PC-nya, seperti aplikasi bank. Tidak ada unduhan font, jadi teks langsung tampil dan tidak ada data yang dikirim ke Google Fonts. |
 | Hero ringkas: judul 20px "Cari di katalog pusatku" yang juga label kotak cari | Permintaan pemilik: identitas tidak perlu menonjol. Halaman langsung dibuka dengan alat cari. |
 | Nama pemilik, intro, NIB, dan info usaha di footer | Seperti situs bank: identitas legal ada di bawah, selalu bisa dicek tanpa mengganggu. Datanya diisi lewat `site.legal` di `data.js`, dan baris yang kosong tidak ditampilkan. |
-| Direktori modul sebagai satu panel daftar | Seperti daftar rekening: satu baris per tujuan, dengan alamat di bawah nama. |
+| Panel rebranding "Sekarang bernama pusatku" menggantikan daftar modul | Permintaan pemilik. Fokus halaman jadi memperkenalkan nama baru. Teksnya diatur di `site.rebrand`, dan panel disembunyikan saat pengunjung mencari atau memfilter. Data `MODULES` tetap dipakai untuk menentukan apakah tombol beli aktif, dan untuk tautan footer. |
 | Seksi "Sedang diskon" dan "Terlaris" (maks. 4 item masing-masing), kartu berbingkai lebih gelap dan lebih lega | Permintaan pemilik. Pengunjung langsung melihat yang paling menarik. Hierarki tanpa warna tambahan. Item diskon yang juga terlaris cukup tampil di Diskon, dan item di kedua seksi tidak diulang di "Item lainnya". |
 | Diskon ditunjukkan lewat harga coret abu dan label "Hemat X%" | Persentase dihitung otomatis dari `priceWas` dan `price`, sehingga tidak bisa salah ketik. |
 | Label "Hemat" hijau lembut (`#E6F4EA`/`#1E6B3A`), "Terlaris" kuning lembut (`#FDF3DC`/`#7A4D00`) | Permintaan pemilik. Ini satu-satunya pengecualian dari aturan satu warna, dan hanya untuk penanda penawaran. Latar pucat dan teks gelap membuatnya mencolok tanpa menyilaukan. Hijau dipilih karena berarti hemat atau untung, kuning karena berarti unggulan. |
@@ -79,7 +79,7 @@ Reading this as: hub katalog pribadi (satu kurator) untuk pengunjung yang perlu 
 | Footer navy | Menutup halaman dengan warna yang sama (tidak ada warna baru) dan memberi kesan kokoh. |
 | Sudut 8px | Lebih ramah dibanding sudut 0 dan tetap serius. Ini radius yang umum di aplikasi perbankan. |
 | Kategori di menu samping (drawer) dari tombol ≡ di kiri atas | Permintaan pemilik (pola menu aplikasi). Daftar vertikal tetap rapi walaupun jenisnya puluhan. Kategori aktif disorot navy muda, dan di bawah kotak cari muncul "Kategori: Jasa ×" untuk menghapus filter. |
-| Ikon garis 1,75px di setiap baris menu | Mempercepat pindaian seperti di menu aplikasi. Tiap ikon menggambarkan artinya: unduh (Produk Digital), kotak paket (Produk Fisik), toko (Reseller), kunci pas (Jasa), dua panah (Convert), tautan keluar (Affiliate), tas kerja (Portofolio), kompas (Mau ke mana?), penanda (Pilihan), daftar (Semua item). Ikon digambar sendiri, bukan dari pustaka ikon. |
+| Ikon garis 1,75px di setiap baris menu | Mempercepat pindaian seperti di menu aplikasi. Tiap ikon menggambarkan artinya: rumah (Beranda), unduh (Produk Digital), kotak paket (Produk Fisik), kunci pas (Jasa), dua panah (Convert Mata Uang), tautan keluar (Affiliate), tas kerja (Portofolio), persen (Sedang diskon), grafik naik (Terlaris). Kategori Reseller dihapus atas keputusan pemilik. Ikon digambar sendiri, bukan dari pustaka ikon. |
 | Drawer memakai `<dialog>` bawaan | Focus trap, tombol Escape, dan latar redup didapat tanpa pustaka tambahan. Fokus kembali ke tombol ≡, atau ke daftar hasil setelah memilih kategori. |
 | Tanpa gradien dan blur. Bayangan hanya di menu samping | Hierarki lewat garis dan bidang. Menu samping satu-satunya elemen yang melayang di atas isi, jadi hanya dia yang perlu bayangan (R-12). |
 | Panah ↗ hanya di tombol affiliate | Penanda tautan keluar, bersama gaya tombol bergaris. |

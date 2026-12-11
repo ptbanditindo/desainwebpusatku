@@ -1,6 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img" aria-label="Contoh gambar layanan convert">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img" aria-label="Contoh gambar layanan tukar mata uang">
 <rect width="800" height="600" fill="#E6ECF3"/>
-<rect x="220" y="150" width="360" height="300" rx="14" fill="#FFFFFF" stroke="#C9D3DF" stroke-width="2"/><path d="M290 250 H500 M460 210 L500 250 L460 290" fill="none" stroke="#153E75" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/><path d="M510 350 H300 M340 310 L300 350 L340 390" fill="none" stroke="#7F8A9A" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+<!-- Dua koin: dolar dan rupiah, dengan panah tukar -->
+<circle cx="270" cy="300" r="92" fill="#153E75"/>
+<circle cx="270" cy="300" r="74" fill="none" stroke="#8CB4EC" stroke-width="4"/>
+<text x="270" y="330" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="84" font-weight="700" fill="#FFFFFF">$</text>
+<circle cx="530" cy="300" r="92" fill="#FFFFFF" stroke="#C9D3DF" stroke-width="2"/>
+<circle cx="530" cy="300" r="74" fill="none" stroke="#D3DDEA" stroke-width="4"/>
+<text x="530" y="324" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="62" font-weight="700" fill="#153E75">Rp</text>
+<path d="M360 250 H440 M420 230 L440 250 L420 270" fill="none" stroke="#153E75" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M440 350 H360 M380 330 L360 350 L380 370" fill="none" stroke="#7F8A9A" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="300" y="440" width="200" height="12" rx="6" fill="#C9D3DF"/>
 <g font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif">
 <rect x="24" y="24" width="96" height="32" rx="6" fill="#FFFFFF" stroke="#C9D3DF"/>
 <text x="72" y="45" text-anchor="middle" font-size="15" fill="#4A5563">Contoh</text>
