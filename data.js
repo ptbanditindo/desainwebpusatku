@@ -21,11 +21,11 @@ window.PUSATKU = {
     // {owner} diganti otomatis dengan site.owner.
     rebrand: {
       title: "Kenalkan, pusatku.com",
-      lead: "Belanja produk digital, pasang iklan, dan bertransaksi aman, dari satu tempat.",
-      text: "Produk digital, aplikasi, jasa, convert mata uang, dan rekomendasi affiliate dari pusatku.com, serta iklan mobil, motor, tanah, kos, dan kontrakan dari pengguna. Sepakat jual beli dengan orang di luar pusatku.com? Pakai Rekening Bersama otomatis.",
+      lead: "Rekomendasi kelas dan produk digital pilihan, dari satu tempat.",
+      text: "pusatku.com memilihkan kelas online, template, dan produk digital dari kreator di Lynk.id. Ada juga aplikasi, convert mata uang, iklan Marketplace dari pengguna, dan Rekening Bersama untuk transaksi di luar pusatku.com.",
       points: [
         { icon: "eye", text: "Harga dan keterangan lengkap terlihat sebelum Anda membayar" },
-        { icon: "link", text: "Produk affiliate diambil langsung dari Lynk.id, jadi harga dan tautannya selalu yang terbaru" },
+        { icon: "link", text: "Setiap rekomendasi menuju halaman produk aslinya di Lynk.id. Harga yang berlaku adalah harga di sana" },
         { icon: "link", text: "Tautan affiliate selalu diberi label dan keterangan komisi" },
         { icon: "shield", text: "Rekening Bersama otomatis untuk transaksi di luar pusatku.com: dana ditahan sampai barang Anda terima" },
       ],
@@ -72,9 +72,11 @@ window.PUSATKU = {
     // Subkategori di bawah ini hanya untuk contoh; setelah sinkron Lynk.id, diganti otomatis dari jenis produk Lynk.id.
     affiliate: { label: "Affiliate",      icon: "link",      actionLabel: "Kunjungi situsnya",  external: true, ownerOnly: true,
                  subs: [{ id: "kreator", label: "Produk kreator" }, { id: "software", label: "Software & layanan online" }, { id: "alat", label: "Alat & perlengkapan" }] },
-    own:       { label: "Produk Digital", icon: "download",  actionLabel: "Beli & unduh",       external: false,
+    // archived: true → kategori diarsipkan: tidak tampil di situs (menu, katalog, pencarian, seksi Diskon/Terlaris),
+    // tapi data dan item-nya tetap disimpan. Hapus baris archived untuk menampilkannya lagi.
+    own:       { label: "Produk Digital", icon: "download",  actionLabel: "Beli & unduh",       external: false, archived: true,
                  subs: [{ id: "template", label: "Template & spreadsheet" }, { id: "ebook", label: "E-book & panduan" }, { id: "aset", label: "Preset, font & aset desain" }] },
-    service:   { label: "Jasa",           icon: "tool",      actionLabel: "Tanya jasa ini",     external: false,
+    service:   { label: "Jasa",           icon: "tool",      actionLabel: "Tanya jasa ini",     external: false, archived: true,
                  subs: [{ id: "website", label: "Website" }, { id: "desain", label: "Desain & branding" }, { id: "konsultasi", label: "Konsultasi" }] },
     // Aplikasi: tidak memakai url tunggal, tapi daftar platforms (lihat contoh di ITEMS)
     app:       { label: "Aplikasi",       icon: "phone",     actionLabel: "Unduh",              external: true  },

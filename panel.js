@@ -190,7 +190,7 @@
           <div><p class="table__name">${esc(p.title)}</p><p class="line__meta">${esc(D.TYPES[p.type]?.label || p.type)}${subName(p) ? ` · ${esc(subName(p))}` : ""}${p.local ? " · baru (perangkat ini)" : ""}</p></div></div></td>
         <td>${opts.affiliate ? `${esc(p.owner || "-")}${p.platform ? `<br><span class="line__meta">${esc(p.platform)}</span>` : ""}`
           : p.price != null ? `${p.priceFrom ? "mulai " : ""}${rupiah(p.price)}${p.priceWas ? `<br><s class="line__meta">${rupiah(p.priceWas)}</s>` : ""}` : `<span class="line__meta">Tanpa harga</span>`}</td>
-        <td><span class="status ${p.status === "active" ? "status--done" : ""}">${PSTATUS[p.status]}</span></td>
+        <td>${D.TYPES[p.type]?.archived ? `<span class="status">Arsip</span>` : `<span class="status ${p.status === "active" ? "status--done" : ""}">${PSTATUS[p.status]}</span>`}</td>
         <td class="table__act"><button class="btn btn--ghost btn--sm" type="button" data-edit="${esc(p.id)}">Ubah<span class="sr-only"> ${esc(p.title)}</span></button></td>
       </tr>`).join("")}</tbody></table></div>`;
   }
@@ -239,7 +239,11 @@
         <p class="panel__reset"><button class="link-btn" type="button" id="reset-demo">Hapus semua data pratinjau di perangkat ini</button></p>`;
       lynkSummary();
     },
-    produk() { productSection(["own", "service", "app"], "Produk pusatku.com", "Produk yang dijual atau dikerjakan langsung oleh pusatku.com."); },
+    produk() {
+      productSection(["own", "service", "app"], "Produk pusatku.com", "Produk yang dijual atau dikerjakan langsung oleh pusatku.com.");
+      const archived = ["own", "service"].filter((t) => D.TYPES[t]?.archived).map((t) => D.TYPES[t].label);
+      if (archived.length) $("product-msg").insertAdjacentHTML("beforebegin", `<p class="gate__warn panel__note">${esc(archived.join(" dan "))} sedang <strong>diarsipkan</strong>: datanya tetap ada di sini, tetapi tidak tampil di situs selama pusatku.com fokus pada affiliate. Untuk menampilkan lagi, hapus <code>archived: true</code> di data.js.</p>`);
+    },
     affiliate() {
       // Produk Lynk.id masuk otomatis lewat sinkron (server). Di bawahnya: tautan affiliate lain yang ditambah manual.
       productSection(["affiliate"], "Affiliate (Lynk.id)", "Tambahkan produk affiliate dengan menempel tautan affiliate Lynk.id Anda. Produk yang aktif langsung tampil di katalog, dan subkategori baru dibuat otomatis dari nama yang Anda ketik.", { affiliate: true });
@@ -440,7 +444,7 @@
     save();
     $("form-dialog").close();
     route();
-    $("product-msg").textContent = `${p.title} tersimpan${p.status === "hidden" ? " (disembunyikan dari katalog)" : " dan tampil di katalog"}.`;
+    $("product-msg").textContent = `${p.title} tersimpan${D.TYPES[p.type]?.archived ? " (kategori diarsipkan, tidak tampil di situs)" : p.status === "hidden" ? " (disembunyikan dari katalog)" : " dan tampil di katalog"}.`;
     $("panel-main").querySelector(`[data-edit="${CSS.escape(p.id)}"]`)?.focus();
   }
   $("form-dialog").addEventListener("click", (e) => {

@@ -639,7 +639,7 @@
   function readURL() {
     const p = new URLSearchParams(location.search);
     const t = p.get("tipe");
-    if (t && D.TYPES[t]) state.type = t;
+    if (t && D.TYPES[t] && !D.TYPES[t].archived) state.type = t;
     const s = p.get("tampil");
     if (s && SPECIAL[s]) state.special = s;
     const sb = p.get("sub");
@@ -1471,6 +1471,8 @@
     // Iklan Marketplace dari pengguna yang sudah disetujui owner ikut tampil di katalog
     const userAds = PK.ads.get().filter((a) => PK.adStatus(a) === "live").map((a) => ({ ...a, type: "classified" }));
     if (userAds.length) D = { ...D, ITEMS: [...D.ITEMS, ...userAds] };
+    // Kategori diarsipkan (archived di TYPES) tidak tampil di mana pun di situs: menu, katalog, pencarian, Diskon/Terlaris
+    D = { ...D, ITEMS: D.ITEMS.filter((it) => !D.TYPES[it.type]?.archived) };
     D = withAutoSubs(D);
     countByType = D.ITEMS.filter((it) => !isSoldOut(it))
       .reduce((acc, it) => ((acc[it.type] = (acc[it.type] || 0) + 1), acc), {});
