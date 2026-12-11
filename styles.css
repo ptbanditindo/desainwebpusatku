@@ -21,6 +21,7 @@
   --best-bg: #FDF3DC;  --best-ink: #7A4D00;  /* 6,59:1 */
   --shadow: rgba(27, 38, 51, 0.16);
   --backdrop: rgba(27, 38, 51, 0.4);
+  --danger: #B42318;   /* pesan kesalahan formulir (6,6:1), selalu disertai teks, bukan warna saja */
   --radius: 8px;
   --tap: 44px;
   --ctl: 48px;
@@ -52,6 +53,7 @@
   --best-bg: #33270F;  --best-ink: #EBC36E;  /* 8,7:1 */
   --shadow: rgba(0, 0, 0, 0.5);
   --backdrop: rgba(0, 0, 0, 0.6);
+  --danger: #F1A097;
 }
 
 * { box-sizing: border-box; }
@@ -91,7 +93,9 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed; }
 .logo { display: inline-flex; align-items: center; min-height: var(--tap); font-weight: 700; font-size: 28px; color: var(--navy); text-decoration: none; }
 @media (max-width: 600px) { .logo { font-size: 24px; } }
 .logo span { color: var(--ink); }
-#contact-btn { margin-left: auto; }
+#login-btn { margin-left: auto; }
+#contact-btn { margin-left: 8px; }
+@media (max-width: 420px) { #contact-btn { display: none; } } /* di HP sempit, Kontak tetap ada di menu ≡ */
 
 /* Tombol: satu warna navy. Isi = aksi di pusatku, garis = keluar ke situs lain */
 .btn {
@@ -322,6 +326,57 @@ a.dir:hover .dir__cta { text-decoration: underline; }
   @keyframes detail-in { from { transform: translateY(40px); opacity: 0; } }
   .detail__content { padding: 16px 16px 24px; }
 }
+
+/* Masuk / Daftar (memakai wadah .detail: tengah di desktop, dari bawah di HP) */
+.auth { width: min(440px, calc(100vw - 32px)); }
+.auth__body { display: flex; flex-direction: column; gap: 16px; padding: 20px 24px 24px; }
+.auth__title { font-size: 22px; font-weight: 600; padding-right: 48px; min-height: 44px; display: flex; align-items: center; }
+.auth__notice { margin: 0; padding: 10px 12px; font-size: 14px; background: var(--tint); color: var(--ink); border-radius: var(--radius); }
+.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: var(--canvas); border: 1px solid var(--line); border-radius: var(--radius); }
+.tab {
+  min-height: var(--tap); border: 1px solid transparent; border-radius: 6px;
+  background: transparent; color: var(--muted); font: 500 15px var(--font);
+}
+.tab:hover { color: var(--ink); background: var(--tint); }
+.tab:active { background: var(--line); }
+.tab[aria-selected="true"] { background: var(--surface); color: var(--navy); border-color: var(--edge); }
+/* Tombol Google mengikuti pedoman merek Google: latar terang, logo G asli, teks netral */
+.btn--google { background: var(--surface); border-color: var(--edge); color: var(--ink); gap: 12px; }
+.btn--google:hover { border-color: var(--navy); background: var(--canvas); }
+.btn--google:active { background: var(--tint); }
+.auth__or { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 14px; }
+.auth__or::before, .auth__or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.auth__form { display: flex; flex-direction: column; gap: 14px; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field label { font-size: 14px; font-weight: 500; }
+.field__row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.field input:not([type="checkbox"]) {
+  width: 100%; height: var(--ctl); padding: 0 14px;
+  border: 1px solid var(--edge); border-radius: var(--radius);
+  background: var(--surface); color: var(--ink); font: 16px var(--font);
+}
+.field input:not([type="checkbox"]):hover { border-color: var(--ink); }
+.field input:not([type="checkbox"]):focus { outline: 2px solid var(--navy); outline-offset: 0; border-color: var(--navy); }
+.field input[aria-invalid="true"] { border-color: var(--danger); border-width: 2px; }
+.field__pw { position: relative; }
+.field__pw input { padding-right: 104px; }
+.pw-toggle {
+  position: absolute; top: 2px; right: 2px; height: calc(var(--ctl) - 4px); min-width: 96px; padding: 0 12px;
+  border: 0; border-radius: 6px; background: transparent; color: var(--navy); font: 500 14px var(--font);
+}
+.pw-toggle:hover { background: var(--tint); }
+.pw-toggle:active { background: var(--line); }
+.field__hint { margin: 0; font-size: 13px; color: var(--muted); }
+.field__err { margin: 0; font-size: 14px; color: var(--danger); }
+.field__err::before { content: "⚠ "; } /* ikon + teks: kesalahan tidak hanya ditandai warna */
+.field--check { display: grid; grid-template-columns: 24px 1fr; align-items: start; gap: 4px 10px; }
+.field--check input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--navy); cursor: pointer; }
+.field--check label { font-weight: 400; line-height: 1.5; }
+.field--check .field__err { grid-column: 2; }
+.link-btn--sm { min-height: var(--tap); font-size: 14px; padding: 0 2px; }
+.field__row { margin-bottom: -10px; } /* tombol 44px di baris label: jaga jarak ke kolom tetap rapat */
+.auth__status:empty { display: none; }
+.auth__status { margin: 0; padding: 10px 12px; font-size: 14px; border: 1px dashed var(--edge); border-radius: var(--radius); color: var(--ink); }
 
 /* State: loading, error, kosong */
 .state { text-align: center; padding: 40px 16px; background: var(--surface); border: 1px dashed var(--edge); border-radius: var(--radius); }

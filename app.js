@@ -387,6 +387,95 @@
     }
   });
 
+  /* ---------- Masuk / Daftar: tampilan saja, belum tersambung ke backend ----------
+     Saat backend siap (rencana: Supabase Auth + Google OAuth), ganti isi authNotReady()
+     dengan pemanggilan layanan auth, lalu hapus #auth-notice. */
+  const AUTH_TEXT = {
+    masuk: { title: "Masuk ke pusatku", google: "Masuk dengan Google" },
+    daftar: { title: "Buat akun pusatku", google: "Daftar dengan Google" },
+  };
+  function setAuthTab(name, focus = false) {
+    ["masuk", "daftar"].forEach((n) => {
+      const on = n === name;
+      $("tab-" + n).setAttribute("aria-selected", String(on));
+      $("tab-" + n).tabIndex = on ? 0 : -1;
+      $("panel-" + n).hidden = !on;
+    });
+    $("auth-title").textContent = AUTH_TEXT[name].title;
+    $("google-label").textContent = AUTH_TEXT[name].google;
+    $("auth-status").textContent = "";
+    if (focus) $("tab-" + name).focus();
+  }
+  let authOpener = null;
+  function openAuth(tab = "masuk", opener = null) {
+    authOpener = opener;
+    setAuthTab(tab);
+    $("auth").showModal();
+    $("tab-" + tab).focus();
+  }
+  function authNotReady(what) {
+    $("auth-status").textContent = `${what} belum aktif karena layanan akun sedang disiapkan. Data yang Anda ketik tidak dikirim atau disimpan.`;
+  }
+  function fieldError(input, msg) {
+    const err = $(input.id + "-err");
+    input.setAttribute("aria-invalid", msg ? "true" : "false");
+    err.textContent = msg || "";
+    err.hidden = !msg;
+    return !msg;
+  }
+  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  function validate(form) {
+    const checks = [];
+    form.querySelectorAll("input").forEach((el) => {
+      let msg = "";
+      if (el.type === "checkbox") msg = el.checked ? "" : "Centang dulu persetujuan ini untuk membuat akun.";
+      else if (!el.value.trim()) msg = el.name === "name" ? "Isi nama lengkap Anda." : el.type === "email" ? "Isi alamat email Anda." : "Isi kata sandi Anda.";
+      else if (el.type === "email" && !EMAIL_RE.test(el.value.trim())) msg = "Format email belum benar, contoh: nama@email.com.";
+      else if (el.name === "password" && el.value.length < 8) msg = "Kata sandi minimal 8 karakter.";
+      checks.push([el, fieldError(el, msg)]);
+    });
+    const firstBad = checks.find(([, ok]) => !ok);
+    if (firstBad) firstBad[0].focus();
+    return !firstBad;
+  }
+
+  $("login-btn").addEventListener("click", (e) => openAuth("masuk", e.currentTarget));
+  $("drawer-login").addEventListener("click", () => { closeDrawer(); openAuth("masuk", $("menu-btn")); });
+  $("auth-close").addEventListener("click", () => $("auth").close());
+  $("auth").addEventListener("click", (e) => { if (e.target === $("auth")) $("auth").close(); });
+  $("auth").addEventListener("close", () => {
+    // Kosongkan kata sandi setiap kali jendela ditutup
+    $("auth").querySelectorAll('input[type="password"]').forEach((i) => { i.value = ""; });
+    if (authOpener?.isConnected) authOpener.focus({ preventScroll: true });
+    authOpener = null;
+  });
+  ["masuk", "daftar"].forEach((n) => $("tab-" + n).addEventListener("click", () => setAuthTab(n)));
+  // Tab dengan panah kiri/kanan (pola tablist ARIA)
+  document.querySelector(".tabs").addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight" && e.key !== "Home" && e.key !== "End") return;
+    e.preventDefault();
+    const cur = $("tab-masuk").getAttribute("aria-selected") === "true" ? "masuk" : "daftar";
+    setAuthTab(e.key === "Home" ? "masuk" : e.key === "End" ? "daftar" : cur === "masuk" ? "daftar" : "masuk", true);
+  });
+  $("google-btn").addEventListener("click", () => authNotReady($("google-label").textContent));
+  document.querySelectorAll("[data-auth-soon]").forEach((b) => b.addEventListener("click", () => authNotReady("Atur ulang kata sandi")));
+  document.querySelectorAll(".pw-toggle").forEach((b) => b.addEventListener("click", () => {
+    const input = $(b.getAttribute("aria-controls"));
+    const show = input.type === "password";
+    input.type = show ? "text" : "password";
+    b.setAttribute("aria-pressed", String(show));
+    b.textContent = show ? "Sembunyikan" : "Tampilkan";
+  }));
+  ["masuk", "daftar"].forEach((n) => {
+    const form = $("panel-" + n);
+    form.addEventListener("submit", (e) => {
+      e.preventDefault(); // tidak ada yang dikirim: backend belum ada
+      if (validate(form)) authNotReady(n === "masuk" ? "Masuk" : "Pendaftaran");
+    });
+    // Hapus pesan salah begitu kolom diperbaiki
+    form.addEventListener("input", (e) => { if (e.target.getAttribute("aria-invalid") === "true") fieldError(e.target, ""); });
+  });
+
   async function init() {
     showState("loading");
     try {

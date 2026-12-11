@@ -72,6 +72,10 @@ Reading this as: hub katalog pribadi (satu kurator) untuk pengunjung yang perlu 
 | Jendela detail di tengah layar (desktop) dan menempel di bawah (HP) | Di HP, jempol lebih mudah menjangkau tombol beli di bagian bawah. |
 | Item habis tidak tampil saat menjelajah, hanya muncul abu di hasil pencarian | Permintaan pemilik. Katalog tidak dipenuhi barang yang tidak bisa dibeli, tapi pengunjung yang mencarinya tetap tahu barangnya ada dan sedang habis. Abu dibuat dengan warna redup (teks tetap ≥4,5:1), bukan transparansi. |
 | Tanpa foto, jendela detail menampilkan kotak "Foto belum tersedia" | Placeholder yang jujur (R-23). Foto tidak dikarang. |
+| Masuk/Daftar dalam satu jendela dengan dua tab, dibuka dari tombol "Masuk" di header atau dari menu ≡ | Satu tempat untuk dua alur yang mirip. Tab memakai pola ARIA (panah kiri/kanan). Google ada paling atas karena paling cepat bagi pengunjung. |
+| Tombol "Masuk/Daftar dengan Google" berlatar terang dengan logo G empat warna | Mengikuti pedoman merek Google untuk tombol masuk. Ini satu-satunya tempat warna Google muncul. |
+| Selama backend belum ada: banner "Segera hadir" di jendela, validasi tetap berjalan, lalu muncul pesan "belum aktif" | Tidak ada tombol mati (R-26). Pengunjung tahu fitur ini belum aktif, dan tidak ada data yang dikirim. Kata sandi dikosongkan setiap kali jendela ditutup. |
+| Pesan salah merah (`--danger`) dengan ikon ⚠ dan teks yang jelas | Kesalahan tidak hanya ditandai warna, dan tiap pesan menyebut cara memperbaikinya. |
 | Footer navy | Menutup halaman dengan warna yang sama (tidak ada warna baru) dan memberi kesan kokoh. |
 | Sudut 8px | Lebih ramah dibanding sudut 0 dan tetap serius. Ini radius yang umum di aplikasi perbankan. |
 | Kategori di menu samping (drawer) dari tombol ≡ di kiri atas | Permintaan pemilik (pola menu aplikasi). Daftar vertikal tetap rapi walaupun jenisnya puluhan. Kategori aktif disorot navy muda, dan di bawah kotak cari muncul "Kategori: Jasa ×" untuk menghapus filter. |
