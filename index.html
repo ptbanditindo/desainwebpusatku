@@ -91,6 +91,15 @@
     </section>
 
     <section class="wrap block" id="jelajahi" tabindex="-1" aria-labelledby="results-title">
+      <!-- Kepala toko mitra (multi-toko): tampil saat pengunjung membuka satu toko -->
+      <div class="store-head" id="store-head" hidden>
+        <span class="store-head__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9l1.5-5h13L20 9M4 9h16M4 9a2.7 2.7 0 005.3 0 2.7 2.7 0 005.4 0A2.7 2.7 0 0020 9M5.5 12v8h13v-8M10 20v-5h4v5"/></svg></span>
+        <div>
+          <p class="store-head__name" id="store-name"></p>
+          <p class="store-head__meta" id="store-meta"></p>
+          <p class="store-head__desc" id="store-desc"></p>
+        </div>
+      </div>
       <div class="block__head">
         <h2 id="results-title">Semua item</h2>
         <p class="muted" id="results-count" aria-live="polite"></p>
@@ -127,12 +136,12 @@
         <nav class="footer__nav" id="footnav" aria-label="Tautan footer"></nav>
         <div class="footer__partner">
           <p class="footer__partner-title">Punya produk untuk dijual?</p>
-          <button class="btn btn--on-dark" type="button" id="partner-cta">Daftar sebagai mitra</button>
+          <button class="btn btn--on-dark" type="button" id="partner-cta">Buka toko sebagai mitra</button>
         </div>
       </div>
     </div>
     <div class="wrap footer__note">
-      <p class="muted small">Sebagian produk mitra berlabel Affiliate: pembelian dilakukan di situs mitra, dan pusatku.com mendapat komisi kecil tanpa biaya tambahan untuk Anda.</p>
+      <p class="muted small">Produk Mitra dijual oleh toko mitra dan dibayar lewat pusatku.com. Produk berlabel Affiliate dibeli di situs lain, dan pusatku.com mendapat komisi kecil tanpa biaya tambahan untuk Anda.</p>
     </div>
   </footer>
 
@@ -170,8 +179,8 @@
       <p class="auth__status" id="auth-status" role="status" aria-live="polite"></p>
 
       <p class="auth__switch">
-        <span id="auth-switch-text">Punya produk dan ingin dijual di pusatku.com?</span>
-        <button class="link-btn" type="button" id="auth-switch">Daftar sebagai mitra</button>
+        <span id="auth-switch-text">Punya produk dan ingin berjualan di pusatku.com?</span>
+        <button class="link-btn" type="button" id="auth-switch">Buka toko sebagai mitra</button>
       </p>
     </div>
   </dialog>

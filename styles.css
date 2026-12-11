@@ -302,7 +302,41 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed; }
 .badge--hemat { background: var(--hemat-bg); color: var(--hemat-ink); }
 .badge--best { background: var(--best-bg); color: var(--best-ink); }
 .card h3 { font-size: 17px; font-weight: 600; }
-.card__owner { font-size: 14px; color: var(--muted); margin-top: -6px; }
+/* Baris penjual: pembeda produk pusatku.com (lambang p navy) dan produk mitra (ikon toko abu) */
+.seller { display: flex; align-items: flex-start; gap: 6px; margin: -4px 0 0; font-size: 14px; line-height: 1.5; color: var(--muted); }
+.seller svg { flex: none; width: 16px; height: 16px; margin-top: 3px; }
+.seller strong { font-weight: 600; color: var(--ink); }
+.seller--own svg { color: var(--navy); }
+.seller--partner svg { color: var(--muted); }
+/* Nama toko mitra = tombol ke halaman toko; di atas tombol kartu yang diregangkan */
+.seller__store {
+  position: relative; z-index: 1; display: inline; padding: 0 2px;
+  border: 0; background: none; color: var(--navy); font: 600 14px var(--font);
+  text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px;
+}
+.seller__store:hover { text-decoration-thickness: 2px; }
+.seller__store:active { color: var(--navy-press); }
+/* Area sentuh 44px tanpa membesarkan teks */
+.seller__store::before { content: ""; position: absolute; inset: -12px -6px; }
+/* Kepala toko mitra */
+.store-head {
+  display: flex; align-items: flex-start; gap: 16px; margin-bottom: 20px; padding: 20px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+}
+.store-head__icon { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 56px; height: 56px; border-radius: 12px; background: var(--tint); color: var(--navy); }
+.store-head__name { margin: 0; font-size: 20px; font-weight: 700; }
+.store-head__meta { margin: 2px 0 0; font-size: 14px; color: var(--muted); }
+.store-head__desc { margin: 8px 0 0; font-size: 15px; color: var(--ink); max-width: 65ch; }
+.store-head__desc:empty { display: none; }
+/* Lambang p di pojok foto: tanda produk resmi pusatku.com (hiasan; teks setara ada di baris penjual) */
+.card__mark {
+  position: absolute; top: 10px; right: 10px; z-index: 0; pointer-events: none;
+  display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 8px; color: var(--navy);
+}
+.card__mark svg { width: 20px; height: 20px; }
+.card--pick .card__mark { top: 12px; right: 12px; }
+.card--soldout .card__mark { color: var(--muted); }
 .card__summary {
   margin: 0; font-size: 15px; color: var(--muted); flex: 1;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;

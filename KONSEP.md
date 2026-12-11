@@ -63,7 +63,7 @@ Jenis dibedakan lewat **teks label dan ikon**, bukan warna (tema satu warna navy
 |---|---|---|---|---|---|
 | `own` | Produk Digital | unduh | **Beli & unduh** | Checkout di toko.pusatku.com | Tampilkan harga |
 | `physical` | Produk Fisik | kotak paket | **Pesan & kirim** | fisik.pusatku.com | Sebutkan varian dan wilayah kirim |
-| `partner` | Produk Mitra | toko | **Beli produk mitra** | mitra.pusatku.com (pembeli membayar ke pusatku.com) | Kartu: "oleh [nama mitra]". Detail: "Produk ini milik [mitra]. Pembayaran dan bantuan lewat pusatku.com." |
+| `partner` | Produk Mitra (multi-toko) | toko | **Beli di toko mitra** | mitra.pusatku.com (pembeli membayar lewat pusatku.com, toko mitra mengirim) | Item menunjuk ke toko lewat `store`. Kartu: "Toko [nama] · Mitra", dan nama toko bisa diklik untuk membuka halaman toko (`?toko=id`) |
 | `service` | Jasa | kunci pas | **Tanya jasa ini** | Form / WhatsApp | Harga "mulai dari" |
 | `app` | Aplikasi | ponsel | **Satu tombol per platform**: Google Play, App Store, macOS, Windows, Linux, versi web | Toko aplikasi atau situs unduhan, tab baru | Diisi lewat `platforms: [{ os, url }]`. Platform tanpa url tampil "Segera hadir" |
 | `convert` | Convert Mata Uang | dua panah | **Ajukan penukaran** | convert.pusatku.com | Tampilkan kurs, biaya, dan jumlah diterima sebelum setuju |

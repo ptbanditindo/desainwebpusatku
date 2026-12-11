@@ -31,13 +31,14 @@ window.PUSATKU = {
     },
     // Pendaftaran mitra (mode kedua di jendela Masuk). Isi points hanya dengan hal yang benar-benar berlaku.
     partnerSignup: {
-      title: "Daftar sebagai mitra pusatku.com",
-      sub: "Untuk Anda yang punya produk dan ingin menjualnya lewat pusatku.com.",
+      title: "Buka toko di pusatku.com",
+      sub: "Untuk Anda yang punya produk dan ingin berjualan bersama pusatku.com.",
       points: [
-        "Produk Anda tampil di katalog Produk Mitra dengan nama Anda.",
-        "Pembayaran dan bantuan pembeli diurus oleh pusatku.com.",
-        "[ISI: cara bagi hasil atau komisi untuk mitra]",
-        "[ISI: apakah pendaftaran ditinjau dulu sebelum produk tampil]",
+        "Toko Anda punya halaman sendiri, dan produknya tampil di katalog Produk Mitra.",
+        "Pembeli membayar lewat pusatku.com. [ISI: kapan dana diteruskan ke toko]",
+        "Anda yang mengirim pesanan dan menjawab pertanyaan pembeli.",
+        "[ISI: besar komisi pusatku.com per penjualan]",
+        "[ISI: apakah pendaftaran toko ditinjau dulu sebelum tampil]",
       ],
     },
     // Info usaha di footer. Tambah baris sesuai kebutuhan (NPWP, alamat, email, jam layanan).
@@ -60,9 +61,9 @@ window.PUSATKU = {
   TYPES: {
     own:       { label: "Produk Digital", icon: "download",  actionLabel: "Beli & unduh",       external: false },
     physical:  { label: "Produk Fisik",   icon: "box",       actionLabel: "Pesan & kirim",      external: false },
-    // Produk Mitra: produk milik mitra yang dijual lewat pusatku.com (pembeli membayar ke pusatku.com).
-    // Isi kolom owner di item dengan nama mitra, tampil sebagai "oleh …".
-    partner:   { label: "Produk Mitra",   icon: "store",     actionLabel: "Beli produk mitra",  external: false },
+    // Produk Mitra (multi-toko): produk dari toko mitra di pusatku.com. Pembeli membayar lewat pusatku.com.
+    // Per item isi store (id toko di STORES). Tambahkan affiliate: true bila item hanya tautan ke situs lain.
+    partner:   { label: "Produk Mitra",   icon: "store",     actionLabel: "Beli di toko mitra", external: false },
     service:   { label: "Jasa",           icon: "tool",      actionLabel: "Tanya jasa ini",     external: false },
     // Aplikasi: tidak memakai url tunggal, tapi daftar platforms (lihat contoh di ITEMS)
     app:       { label: "Aplikasi",       icon: "phone",     actionLabel: "Unduh",              external: true  },
@@ -79,11 +80,19 @@ window.PUSATKU = {
 
   MODULES: [
     { id: "toko",        name: "Toko Digital", type: "own",       live: false, url: "https://toko.pusatku.com",        cta: "Buka toko",            desc: "Produk digital buatan saya. File dikirim otomatis setelah pembayaran." },
-    { id: "mitra",       name: "Produk Mitra", type: "partner",   live: false, url: "https://mitra.pusatku.com",       cta: "Lihat produk mitra",   desc: "Produk dari mitra pusatku.com. Pembayaran dan bantuan lewat pusatku.com." },
     { id: "fisik",       name: "Produk Fisik", type: "physical",  live: false, url: "https://fisik.pusatku.com",       cta: "Lihat produk fisik",   desc: "Barang yang dikirim ke alamat Anda." },
     { id: "jasa",        name: "Jasa",         type: "service",   live: false, url: "https://jasa.pusatku.com",        cta: "Lihat daftar jasa",    desc: "Pekerjaan yang bisa saya kerjakan untuk Anda. Mulai dengan konsultasi." },
     { id: "convert",     name: "Convert",      type: "convert",   live: false, url: "https://convert.pusatku.com",     cta: "Lihat layanan convert", desc: "Tukar mata uang. [ISI: mata uang yang dilayani, misalnya USD, SGD, dan MYR ke Rupiah]" },
     { id: "karya",       name: "Portofolio",   type: "portfolio", live: false, url: "https://karya.pusatku.com",       cta: "Lihat portofolio",     desc: "Hasil kerja sebelumnya." },
+    // Checkout produk mitra (multi-toko). live: true setelah sistem pesanan & pembayaran mitra siap.
+    { id: "mitra",       name: "Toko Mitra",   type: "partner",   live: false, url: "https://mitra.pusatku.com",       cta: "Lihat toko mitra",     desc: "Toko-toko mitra di pusatku.com." },
+  ],
+
+  // Toko mitra (multi-toko). Item mitra menunjuk ke sini lewat store: "id".
+  // CONTOH. Ganti dengan toko mitra asli.
+  STORES: [
+    { id: "toko-a", name: "[Nama toko mitra A]", desc: "[Satu kalimat tentang toko ini dan apa yang dijual]", city: "[Kota]" },
+    { id: "toko-b", name: "[Nama toko mitra B]", desc: "[Satu kalimat tentang toko ini dan apa yang dijual]", city: "[Kota]" },
   ],
 
   // CONTOH. Ganti dengan item asli.
@@ -107,8 +116,11 @@ window.PUSATKU = {
     { id: "fisik-1", image: "img/contoh/fisik-1.svg",type: "physical", title: "[Contoh produk fisik]", summary: "[Ringkasan produk, ukuran atau varian, dan wilayah pengiriman]", tags: ["fisik"], url: "" },
     { id: "convert-1", image: "img/contoh/convert-1.svg",type: "convert", title: "[Contoh: convert USD ke Rupiah]", summary: "[Mata uang yang dilayani, minimal nominal, dan lama proses]", tags: ["convert", "mata uang", "valas", "kurs", "tukar", "dolar", "usd", "rupiah"], url: "",
       description: "[Isi: mata uang yang dilayani, cara kurs ditentukan, biaya, minimal dan maksimal nominal, lama proses, dan cara pembayaran.]\n\n[Tampilkan kurs dan total yang diterima sebelum pelanggan setuju, dan sebutkan izin usaha bila ada.]" },
-    { id: "mitra-1", image: "img/contoh/mitra-1.svg", type: "partner", owner: "[Nama mitra]", title: "[Contoh produk mitra]", summary: "[Satu kalimat tentang produk mitra ini]", tags: ["mitra", "partner"], url: "https://mitra.pusatku.com/contoh",
-      description: "[Isi: apa produknya, siapa mitranya, dan apa yang didapat pembeli.]\n\n[Isi: siapa yang mengirim produk atau akses, dan berapa lama.]" },
+    // Produk mitra (multi-toko): store menunjuk ke STORES. Dibeli lewat pusatku.com.
+    { id: "mitra-1", image: "img/contoh/mitra-1.svg", type: "partner", store: "toko-a", title: "[Contoh produk mitra A]", summary: "[Satu kalimat tentang produk ini]", price: 75000, tags: ["mitra", "toko"], url: "https://mitra.pusatku.com/toko-a/contoh-1",
+      description: "[Isi: apa produknya dan apa yang didapat pembeli.]\n\n[Isi: siapa yang mengirim pesanan dan berapa lama.]" },
+    { id: "mitra-2", image: "img/contoh/mitra-1.svg", type: "partner", store: "toko-a", title: "[Contoh produk mitra A, kedua]", summary: "[Satu kalimat tentang produk ini]", price: 120000, priceWas: 150000, tags: ["mitra", "toko"], url: "https://mitra.pusatku.com/toko-a/contoh-2" },
+    { id: "mitra-3", image: "img/contoh/mitra-1.svg", type: "partner", store: "toko-b", title: "[Contoh produk mitra B]", summary: "[Satu kalimat tentang produk ini]", price: 45000, tags: ["mitra", "toko"], url: "https://mitra.pusatku.com/toko-b/contoh-1" },
     // Aplikasi: platforms berisi { os, url }. os: android, ios, macos, windows, linux, web.
     // url kosong = tombol platform itu tampil "Segera hadir". Hapus platform yang tidak ada.
     { id: "app-1", image: "img/contoh/app-1.svg", type: "app", title: "[Contoh aplikasi ponsel]", summary: "[Satu kalimat tentang fungsi aplikasi ini]", price: null, tags: ["aplikasi", "app", "android", "iphone"],
@@ -117,8 +129,8 @@ window.PUSATKU = {
     { id: "app-2", image: "img/contoh/app-2.svg", type: "app", title: "[Contoh aplikasi desktop]", summary: "[Satu kalimat tentang fungsi aplikasi ini]", tags: ["aplikasi", "app", "desktop", "mac", "windows", "linux"],
       platforms: [{ os: "macos", url: "" }, { os: "windows", url: "" }, { os: "linux", url: "" }, { os: "web", url: "" }],
       description: "[Isi: fungsi utama aplikasi, sistem operasi yang didukung, dan cara instalasi singkat.]" },
-    // Produk mitra lewat tautan affiliate: affiliate: true → pembeli dibawa ke situs mitra (tab baru),
-    // kartu diberi label "Affiliate", dan detail menampilkan keterangan komisi.
+    // Produk mitra lewat tautan affiliate (affiliate: true): pembeli dibawa ke situs lain (tab baru),
+    // kartu diberi label "Affiliate", dan detail menampilkan catatan komisi. owner = nama penyedia.
     // TODO: isi url affiliate asli. Selama kosong, tombolnya tampil "Segera hadir".
     { id: "aff-hosting", image: "img/contoh/aff-hosting.svg", type: "partner", affiliate: true, owner: "[Nama penyedia]", title: "Hosting yang saya pakai", summary: "Hosting untuk situs-situs pusatku.com.", tags: ["hosting", "website", "affiliate"], url: "" },
     { id: "aff-mic", image: "img/contoh/aff-mic.svg", type: "partner", affiliate: true, owner: "[Nama toko]", title: "Mic USB untuk rekam kelas", summary: "Mic yang saya pakai untuk merekam video kursus.", tags: ["gear", "audio", "affiliate"], url: "" },
