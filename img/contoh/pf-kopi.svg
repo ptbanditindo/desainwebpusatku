@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img" aria-label="Contoh gambar cangkir kopi untuk rebranding">
+<rect width="800" height="600" fill="#E6ECF3"/>
+<ellipse cx="400" cy="440" rx="170" ry="22" fill="#D3DDEA"/><path d="M290 230 H510 L490 410 Q486 430 466 430 H334 Q314 430 310 410 Z" fill="#153E75"/><path d="M510 270 Q570 270 566 320 Q562 370 500 368" fill="none" stroke="#153E75" stroke-width="16"/><rect x="340" y="300" width="120" height="50" rx="8" fill="#FFFFFF"/><circle cx="400" cy="325" r="14" fill="#153E75"/><path d="M360 200 Q346 175 360 150 Q374 125 360 100" fill="none" stroke="#7F8A9A" stroke-width="8" stroke-linecap="round"/><path d="M400 200 Q386 175 400 150 Q414 125 400 100" fill="none" stroke="#7F8A9A" stroke-width="8" stroke-linecap="round"/><path d="M440 200 Q426 175 440 150 Q454 125 440 100" fill="none" stroke="#7F8A9A" stroke-width="8" stroke-linecap="round"/>
+<g font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif">
+<rect x="24" y="24" width="96" height="32" rx="6" fill="#FFFFFF" stroke="#C9D3DF"/>
+<text x="72" y="45" text-anchor="middle" font-size="15" fill="#4A5563">Contoh</text>
+</g>
+</svg>

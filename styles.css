@@ -258,6 +258,9 @@ a.dir:hover .dir__cta { text-decoration: underline; }
 .card--soldout h3, .card--soldout .price { color: var(--muted); }
 .card--soldout .badge:not(.badge--status) { background: var(--line); color: var(--muted); }
 .card--soldout .card__img { filter: grayscale(1); opacity: .7; }
+/* Mode gelap: foto sedikit diredupkan supaya tidak silau di antara panel gelap */
+:root[data-theme="dark"] .card__img, :root[data-theme="dark"] .detail__img:not(.detail__img--empty) { filter: brightness(.85); }
+:root[data-theme="dark"] .card--soldout .card__img { filter: grayscale(1) brightness(.8); }
 .card--pick { padding: 24px; border-color: var(--edge); }
 .card--pick:hover { border-color: var(--navy); }
 .card--pick h3 { font-size: 19px; }

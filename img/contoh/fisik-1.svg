@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img" aria-label="Contoh gambar kotak paket">
+<rect width="800" height="600" fill="#E6ECF3"/>
+<path d="M260 230 L400 170 L540 230 L540 400 L400 460 L260 400 Z" fill="#FFFFFF" stroke="#C9D3DF" stroke-width="2"/><path d="M260 230 L400 290 L540 230" fill="none" stroke="#C9D3DF" stroke-width="2"/><path d="M400 290 V460" stroke="#C9D3DF" stroke-width="2"/><path d="M260 230 L400 290 V460 L260 400 Z" fill="#D3DDEA"/><path d="M330 200 L470 260 V300" fill="none" stroke="#153E75" stroke-width="14"/>
+<g font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif">
+<rect x="24" y="24" width="96" height="32" rx="6" fill="#FFFFFF" stroke="#C9D3DF"/>
+<text x="72" y="45" text-anchor="middle" font-size="15" fill="#4A5563">Contoh</text>
+</g>
+</svg>
