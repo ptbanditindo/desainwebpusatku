@@ -188,7 +188,7 @@
       <tbody>${list.map((p) => `<tr>
         <td><div class="table__prod">${p.image ? `<img src="${esc(p.image)}" alt="" width="56" height="42">` : `<span class="table__noimg" aria-hidden="true"></span>`}
           <div><p class="table__name">${esc(p.title)}</p><p class="line__meta">${esc(D.TYPES[p.type]?.label || p.type)}${subName(p) ? ` · ${esc(subName(p))}` : ""}${p.local ? " · baru (perangkat ini)" : ""}</p></div></div></td>
-        <td>${opts.affiliate ? `${esc(p.owner || "-")}${p.platform ? `<br><span class="line__meta">${esc(p.platform)}</span>` : ""}`
+        <td>${opts.affiliate ? `${esc(p.owner || "-")}${p.platform ? `<br><span class="line__meta">${esc(p.platform)}${p.fee ? ` · komisi ${p.fee}%` : ""}</span>` : ""}`
           : p.price != null ? `${p.priceFrom ? "mulai " : ""}${rupiah(p.price)}${p.priceWas ? `<br><s class="line__meta">${rupiah(p.priceWas)}</s>` : ""}` : `<span class="line__meta">Tanpa harga</span>`}</td>
         <td>${D.TYPES[p.type]?.archived ? `<span class="status">Arsip</span>` : `<span class="status ${p.status === "active" ? "status--done" : ""}">${PSTATUS[p.status]}</span>`}</td>
         <td class="table__act"><button class="btn btn--ghost btn--sm" type="button" data-edit="${esc(p.id)}">Ubah<span class="sr-only"> ${esc(p.title)}</span></button></td>
@@ -289,10 +289,13 @@
             <div><dt>Akun pengaju</dt><dd>${esc(x.account || "-")}</dd></div>
             ${x.category ? `<div><dt>Kategori</dt><dd>${esc(x.category)}</dd></div>` : ""}
             <div><dt>Tautan produk</dt><dd><ul class="pt-links">${x.links.map((u) => `<li><a href="${esc(u)}" target="_blank" rel="noopener nofollow">${esc(u)}<span class="sr-only"> (tab baru)</span></a></li>`).join("")}</ul></dd></div>
+            <div><dt>Tautan private affiliate</dt><dd>${x.privateLink ? `<a class="pt-links" href="${esc(x.privateLink)}" target="_blank" rel="noopener nofollow">${esc(x.privateLink)}<span class="sr-only"> (tab baru)</span></a>` : "Belum dikirim. Tanpa tautan ini, penjualan dari pusatku.com tidak tercatat sebagai komisi."}</dd></div>
+            <div><dt>Komisi</dt><dd>${x.fee ? `${x.fee}%` : "Belum diisi"}</dd></div>
             ${x.note ? `<div><dt>Pesan</dt><dd>${esc(x.note)}</dd></div>` : ""}
           </dl>
           ${x.status === "new" ? `<div class="buy-row"><button class="btn btn--primary" type="button" data-pt-ok="${esc(x.id)}">Terima<span class="sr-only"> ${esc(x.brand)}</span></button><button class="btn btn--ghost" type="button" data-pt-no="${esc(x.id)}">Tolak<span class="sr-only"> ${esc(x.brand)}</span></button></div>`
-            : x.status === "accepted" ? `<div class="buy-row">${x.links.map((u, i) => `<button class="btn btn--outline" type="button" data-pt-add="${esc(x.id)}" data-pt-link="${i}">Tambahkan sebagai affiliate${x.links.length > 1 ? ` (tautan ${i + 1})` : ""}</button>`).join("")}</div>` : ""}
+            : x.status === "accepted" ? `${x.privateLink ? "" : `<p class="gate__warn">Tautan private affiliate belum ada. Produk tetap bisa ditambahkan, tapi tombol beli memakai tautan produk biasa dan komisinya tidak tercatat.</p>`}
+              <div class="buy-row">${x.links.map((u, i) => `<button class="btn btn--outline" type="button" data-pt-add="${esc(x.id)}" data-pt-link="${i}">Tambahkan sebagai affiliate${x.links.length > 1 ? ` (produk ${i + 1})` : ""}</button>`).join("")}</div>` : ""}
         </li>`).join("")}</ul>` : empty("Kosong", partnerTab === "new" ? "Tidak ada pengajuan baru." : "Belum ada pengajuan di sini."));
     },
     iklan() {
@@ -411,7 +414,10 @@
             <div class="field"><label for="p-owner">Kreator atau penyedia</label><input id="p-owner" name="owner" value="${esc(p.owner)}" aria-describedby="p-owner-hint"><p class="field__hint" id="p-owner-hint">Opsional. Isi bila nama kreator aslinya diketahui.</p></div>
             <div class="field"><label for="p-platform">Platform</label><input id="p-platform" name="platform" value="${esc(p.platform)}"><p class="field__hint">Misalnya Lynk.id. Tampil di tombol "Beli di …".</p></div>
             <div class="field field--full"><label for="p-url">Tautan affiliate</label><input id="p-url" name="url" type="url" inputmode="url" value="${esc(p.url)}" aria-describedby="p-url-hint p-url-err">
-              <p class="field__hint" id="p-url-hint">Tautan affiliate Anda dari Lynk.id (diawali https://).</p><p class="field__err" id="p-url-err"></p></div>
+              <p class="field__hint" id="p-url-hint">Pakai tautan Private Affiliate (Copy URL di Lynk.id → Private Affiliates) supaya penjualan tercatat sebagai komisi pusatku.com.</p><p class="field__err" id="p-url-err"></p></div>
+            <input type="hidden" name="sourceUrl" value="${esc(p.sourceUrl || "")}">
+            ${p.sourceUrl ? `<p class="field field--full field__hint">Halaman produk asli: <a href="${esc(p.sourceUrl)}" target="_blank" rel="noopener nofollow">${esc(p.sourceUrl)}<span class="sr-only"> (tab baru)</span></a></p>` : ""}
+            <div class="field"><label for="p-fee">Komisi (%)</label><input id="p-fee" name="fee" inputmode="decimal" value="${esc(p.fee ?? "")}" aria-describedby="p-fee-hint"><p class="field__hint" id="p-fee-hint">Opsional, hanya terlihat di panel owner.</p></div>
             <div class="field"><label for="p-price">Harga (Rp)</label><input id="p-price" name="price" inputmode="numeric" value="${p.price ?? ""}" aria-describedby="p-price-hint p-price-err">
               <p class="field__hint" id="p-price-hint">Opsional. Kosong = tertulis "Harga di Lynk.id". Harga yang berlaku tetap harga di Lynk.id.</p><p class="field__err" id="p-price-err"></p></div>
             <div class="field"><label for="p-was">Harga sebelum diskon (Rp)</label><input id="p-was" name="priceWas" inputmode="numeric" value="${p.priceWas ?? ""}" aria-describedby="p-was-err"><p class="field__err" id="p-was-err"></p></div>
@@ -460,7 +466,7 @@
       sub: slug(v("subLabel")), subLabel: v("subLabel"),
       price: num("price"), priceWas: num("priceWas"), priceFrom: type === "service",
       owner: v("owner"), platform: v("platform"), url: v("url"),
-      ...(isAff ? { image: v("imageUrl") } : {}),
+      ...(isAff ? { image: v("imageUrl"), fee: v("fee") ? Number(v("fee").replace(",", ".")) || null : null, sourceUrl: v("sourceUrl") } : {}),
     });
     if (!editing) data.products.unshift(p);
     save();
@@ -551,9 +557,10 @@
     if (ptAdd) {
       const x = PK.partners.get().find((y) => y.id === ptAdd.dataset.ptAdd);
       if (!x) return;
-      const url = x.links[Number(ptAdd.dataset.ptLink) || 0];
-      // Kreator dari pengajuan; nama produk diisi owner setelah membuka tautannya
-      prefill = { owner: x.brand, url, subLabel: x.category, sub: x.category ? slug(x.category) : "", platform: /lynk\.id/i.test(url) ? "Lynk.id" : "" };
+      const productUrl = x.links[Number(ptAdd.dataset.ptLink) || 0];
+      // Tombol beli memakai tautan private affiliate (komisi tercatat di Lynk.id); halaman produk asli disimpan untuk dicek owner
+      const url = x.privateLink || productUrl;
+      prefill = { owner: x.brand, url, sourceUrl: productUrl, fee: x.fee ?? "", subLabel: x.category, sub: x.category ? slug(x.category) : "", platform: /lynk\.id/i.test(url) ? "Lynk.id" : "" };
       if (location.hash === "#affiliate") { route(); } else { location.hash = "affiliate"; }
       return;
     }

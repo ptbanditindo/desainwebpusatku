@@ -35,6 +35,12 @@ window.PUSATKU = {
     lynk: {
       dataUrl: "data/lynk-products.json",
     },
+    // Kerjasama: kreator menambahkan email ini sebagai Private Affiliate di toko Lynk.id mereka
+    // (Lynk.id → Private Affiliates → Add Private Affiliate), lalu mengirim URL uniknya lewat halaman Kerjasama.
+    partnership: {
+      affiliateEmail: "[ISI: email akun Lynk.id pusatku.com]",
+      commission: "[ISI: komisi minimal yang diminta, mis. 10%]",
+    },
     // Rekening Bersama otomatis (menu ≡ → Rekening Bersama, ?hal=rekber): untuk dua orang yang sudah sepakat
     // bertransaksi DI LUAR pusatku.com (media sosial, forum, grup jual beli). Tidak dipakai untuk iklan Marketplace.
     // Iklan Marketplace dikenakan biaya per hari selama tayang. feePerDay: angka rupiah, atau null selama belum ditentukan.
