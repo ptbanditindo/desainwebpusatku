@@ -56,30 +56,57 @@
       };
     } catch { return base; } // file tidak terbaca: katalog tetap jalan dengan contoh
   }
-  /* Produk affiliate yang ditambah owner di panel owner (tempel tautan affiliate Lynk.id).
-     Lynk.id Open API hanya membaca produk milik toko sendiri, jadi produk affiliate kreator lain masuk lewat sini.
-     Subkategori diketik bebas di panel; nama baru otomatis menjadi subkategori baru di menu ≡.
-     Bila ada produk asli (dari sini atau dari sinkron Lynk.id), contoh Affiliate di data.js disembunyikan. */
-  function withOwnerAffiliates(base) {
-    const mine = (PK.panel.get("admin")?.products || [])
-      .filter((p) => p.type === "affiliate" && p.local && p.status === "active" && p.url)
-      .map((p) => ({
-        id: p.id, type: "affiliate", sub: p.sub || "", title: p.title,
-        summary: (p.desc || "").split("\n")[0].slice(0, 140), description: p.desc || "",
-        price: p.price ?? null, priceWas: p.priceWas ?? null, image: p.image || "",
-        url: p.url, owner: p.owner, platform: p.platform || "Lynk.id", source: "owner",
-      }));
-    const real = [...base.ITEMS.filter((it) => it.type === "affiliate" && it.source), ...mine];
-    if (!real.length) return base;
-    const subs = [...(base.TYPES.affiliate.subs || []).filter((x) => real.some((it) => it.sub === x.id))];
-    for (const p of PK.panel.get("admin").products) {
-      if (p.type === "affiliate" && p.sub && p.subLabel && !subs.some((x) => x.id === p.sub)) subs.push({ id: p.sub, label: p.subLabel });
-    }
-    return {
-      ...base,
-      TYPES: { ...base.TYPES, affiliate: { ...base.TYPES.affiliate, subs } },
-      ITEMS: [...base.ITEMS.filter((it) => it.type !== "affiliate"), ...real],
+  /* Isi katalog mengikuti panel owner: perubahan owner (nama, harga, subkategori, sembunyikan) dan produk baru
+     yang ditambah di panel langsung berlaku di katalog. Tanpa data panel, katalog memakai data.js apa adanya.
+     Affiliate: begitu ada produk asli (panel atau sinkron Lynk.id), contoh Affiliate di data.js disembunyikan. */
+  function withOwnerProducts(base) {
+    const panel = PK.panel.get("admin")?.products;
+    if (!panel?.length) return base;
+    const byId = new Map(panel.map((p) => [p.id, p]));
+    const apply = (p, it = {}) => {
+      const service = p.type === "service" && p.priceFrom;
+      return {
+        ...it, id: p.id, type: p.type, title: p.title,
+        sub: p.sub || "", subLabel: p.subLabel || "",
+        description: p.desc || it.description || "",
+        summary: p.desc && p.desc !== (it.description || it.summary) ? p.desc.split("\n")[0].slice(0, 140) : it.summary || "",
+        price: service ? null : p.price ?? null, priceFrom: service ? p.price : it.priceFrom ?? null, priceWas: p.priceWas ?? null,
+        image: p.image || it.image || "", url: p.url || it.url || "",
+        owner: p.owner ?? it.owner, platform: p.platform || it.platform,
+        status: p.status === "soldout" ? "soldout" : it.status === "soldout" ? undefined : it.status,
+        ...(p.local ? { source: "owner" } : {}),
+      };
     };
+    let items = base.ITEMS
+      .filter((it) => byId.get(it.id)?.status !== "hidden")
+      .map((it) => (byId.has(it.id) && !it.source ? apply(byId.get(it.id), it) : it));
+    const added = panel.filter((p) => p.local && p.status !== "hidden" && (p.type !== "affiliate" || p.url)).map((p) => apply(p));
+    items = [...items, ...added];
+    if (items.some((it) => it.type === "affiliate" && it.source)) {
+      items = items.filter((it) => it.type !== "affiliate" || it.source); // contoh Affiliate disembunyikan
+    }
+    return { ...base, ITEMS: items };
+  }
+  /* Subkategori mengikuti isi katalog: tiap kategori hanya menampilkan subkategori yang dipakai produknya.
+     Nama diambil dari produk (subLabel), lalu dari daftar di data.js/Lynk.id, lalu dari id-nya. Urutan: yang sudah
+     dikenal dulu, lalu yang baru sesuai urutan kemunculan. Subkategori tanpa produk hilang sendiri. */
+  function withAutoSubs(base) {
+    const TYPES = {};
+    for (const [t, def] of Object.entries(base.TYPES)) {
+      const known = def.subs || [];
+      const found = new Map();
+      for (const it of base.ITEMS) {
+        if (it.type !== t || !it.sub || found.has(it.sub)) continue;
+        const label = it.subLabel || known.find((x) => x.id === it.sub)?.label || it.sub.replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase());
+        found.set(it.sub, label);
+      }
+      const subs = [
+        ...known.filter((x) => found.has(x.id)).map((x) => ({ ...x, label: found.get(x.id) || x.label })),
+        ...[...found].filter(([id]) => !known.some((x) => x.id === id)).map(([id, label]) => ({ id, label })),
+      ];
+      TYPES[t] = { ...def, subs };
+    }
+    return { ...base, TYPES };
   }
   async function loadData() {
     const base = window.PUSATKU;
@@ -1121,13 +1148,20 @@
     return f ? rupiah(f * days) : `[ISI] × ${days} hari`;
   };
   const adFeeDay = () => (D.site.marketplace?.feePerDay ? rupiah(D.site.marketplace.feePerDay) : "[ISI]");
-  const adAttrsHTML = (sub) => (AD_FIELDS[sub] || []).map((label, i) => `
+  // Kategori iklan diketik bebas: nama yang cocok dengan daftar memakai id-nya (mis. "Mobil" → mobil), nama baru jadi id baru
+  const slugify = (t) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const adSubId = (label) => {
+    const all = [...(window.PUSATKU.TYPES.classified?.subs || []), ...(D.TYPES.classified?.subs || [])];
+    return all.find((x) => x.label.toLowerCase() === label.trim().toLowerCase())?.id || slugify(label);
+  };
+  const adAttrsHTML = (sub) => (AD_FIELDS[sub] || AD_FIELDS.lainnya).map((label, i) => `
     <div class="field"><label for="ad-attr-${i}">${esc(label)}</label><input id="ad-attr-${i}" name="attr-${i}" data-attr-label="${esc(label)}"></div>`).join("");
   function renderAds() {
     document.title = "Iklan saya · pusatku.com";
     const head = pageHead("Iklan saya");
     if (!session) { $("page").innerHTML = head + loginHTML("Masuk untuk memasang dan mengelola iklan Anda di Marketplace pusatku.com."); return; }
-    const subs = D.TYPES.classified?.subs || [];
+    const subs = [...(window.PUSATKU.TYPES.classified?.subs || []), ...(D.TYPES.classified?.subs || [])]
+      .filter((x, i, all) => all.findIndex((y) => y.id === x.id) === i);
     const mine = PK.ads.get().filter((a) => a.ownerRole === session.role).reverse();
     const durations = D.site.marketplace?.durations || [7];
     $("page").innerHTML = head + `
@@ -1145,7 +1179,7 @@
               }[st]();
               return `<li class="box order">
               <div class="order__head"><span class="order__seller">${icon("megaphone")}${esc(a.title)}</span><span class="status ${st === "live" ? "status--done" : st === "review" || st === "unpaid" ? "status--unpaid" : ""}">${esc(PK.ADS_STATUS[st])}</span></div>
-              <p class="line__meta">${esc(subs.find((x) => x.id === a.sub)?.label || "")} · ${esc(a.location)} · ${rupiah(a.price)}${esc(a.priceUnit || "")}</p>
+              <p class="line__meta">${esc(a.subLabel || subs.find((x) => x.id === a.sub)?.label || "")} · ${esc(a.location)} · ${rupiah(a.price)}${esc(a.priceUnit || "")}</p>
               <p class="line__meta">${note}</p>
               <div class="buy-row">
                 ${st === "unpaid" ? `<button class="btn btn--primary" type="button" data-ad-pay="${esc(a.id)}">Tandai biaya iklan dibayar (pratinjau)</button>` : ""}
@@ -1158,7 +1192,10 @@
         </div>
         <form class="box summary" id="ad-form" novalidate aria-labelledby="ad-form-title">
           <p class="box__title" id="ad-form-title">${icon("megaphone")}<span>Pasang iklan</span></p>
-          <div class="field"><label for="ad-sub">Kategori</label><select id="ad-sub" name="sub">${subs.map((x) => `<option value="${x.id}">${esc(x.label)}</option>`).join("")}</select></div>
+          <div class="field"><label for="ad-sub">Kategori</label>
+            <input id="ad-sub" name="subLabel" list="ad-sub-list" value="${esc(subs[0]?.label || "")}" autocomplete="off" aria-describedby="ad-sub-hint ad-sub-err">
+            <datalist id="ad-sub-list">${subs.map((x) => `<option value="${esc(x.label)}">`).join("")}</datalist>
+            <p class="field__hint" id="ad-sub-hint">Pilih yang ada atau ketik kategori baru.</p><p class="field__err" id="ad-sub-err"></p></div>
           <div class="field"><label for="ad-title">Judul iklan</label><input id="ad-title" name="title" aria-describedby="ad-title-hint ad-title-err">
             <p class="field__hint" id="ad-title-hint">Mis. merek, tipe, dan tahun, atau luas dan lokasi.</p><p class="field__err" id="ad-title-err"></p></div>
           <div class="field"><label for="ad-price">Harga (Rp)</label><input id="ad-price" name="price" inputmode="numeric" aria-describedby="ad-price-err"><p class="field__err" id="ad-price-err"></p></div>
@@ -1166,7 +1203,7 @@
           <label class="check field"><input type="checkbox" name="negotiable"><span>Harga bisa nego</span></label>
           <div class="field"><label for="ad-loc">Lokasi</label><input id="ad-loc" name="location" autocomplete="address-level2" aria-describedby="ad-loc-hint ad-loc-err">
             <p class="field__hint" id="ad-loc-hint">Kota dan kecamatan saja, bukan alamat lengkap.</p><p class="field__err" id="ad-loc-err"></p></div>
-          <div id="ad-attrs" class="form-stack">${adAttrsHTML(subs[0]?.id)}</div>
+          <div id="ad-attrs" class="form-stack">${adAttrsHTML(adSubId(subs[0]?.label || ""))}</div>
           <div class="field"><label for="ad-desc">Deskripsi</label><textarea id="ad-desc" name="description" rows="4"></textarea></div>
           <div class="field"><label for="ad-days">Durasi tayang</label><select id="ad-days" name="days">${durations.map((d, i) => `<option value="${d}" ${i === 1 ? "selected" : ""}>${d} hari</option>`).join("")}</select>
             <p class="field__hint">Biaya iklan ${esc(adFeeDay())} per hari, dibayar sebelum iklan ditinjau.</p></div>
@@ -1181,14 +1218,14 @@
   function submitAd(f) {
     const v = (n) => (f.elements[n]?.value || "").trim();
     const price = Number(v("price").replace(/\D/g, ""));
-    const errs = { "ad-title": !v("title") && "Judul iklan wajib diisi.", "ad-price": !price && "Harga wajib diisi dengan angka.", "ad-loc": !v("location") && "Lokasi wajib diisi." };
+    const errs = { "ad-sub": !v("subLabel") && "Kategori wajib diisi.", "ad-title": !v("title") && "Judul iklan wajib diisi.", "ad-price": !price && "Harga wajib diisi dengan angka.", "ad-loc": !v("location") && "Lokasi wajib diisi." };
     for (const [id, msg] of Object.entries(errs)) { $(`${id}-err`).textContent = msg || ""; $(id).setAttribute("aria-invalid", String(!!msg)); }
     const bad = Object.entries(errs).find(([, m]) => m);
     if (bad) return $(bad[0]).focus();
     const attrs = [...f.querySelectorAll("[data-attr-label]")].filter((i) => i.value.trim()).map((i) => [i.dataset.attrLabel, i.value.trim()]);
     const all = PK.ads.get();
     all.push({ id: PK.newId("AD"), created: Date.now(), status: "unpaid", days: Number(v("days")) || 7, ownerRole: session.role, owner: session.name,
-      sub: v("sub"), title: v("title"), summary: v("description").split("\n")[0].slice(0, 120), description: v("description") || v("title"),
+      sub: adSubId(v("subLabel")), subLabel: v("subLabel"), title: v("title"), summary: v("description").split("\n")[0].slice(0, 120), description: v("description") || v("title"),
       price, priceUnit: v("priceUnit"), negotiable: !!f.elements.negotiable.checked, location: v("location"), attrs, image: "", demo: true });
     PK.ads.set(all);
     renderAds();
@@ -1408,7 +1445,7 @@
   });
   // Ganti kategori iklan: kolom detail menyesuaikan (mis. Tahun & Kilometer untuk mobil, Luas untuk tanah)
   $("page").addEventListener("change", (e) => {
-    if (e.target.id === "ad-sub") $("ad-attrs").innerHTML = adAttrsHTML(e.target.value);
+    if (e.target.id === "ad-sub") $("ad-attrs").innerHTML = adAttrsHTML(adSubId(e.target.value));
     if (e.target.id === "ad-days") $("ad-fee").textContent = adFee(Number(e.target.value));
   });
   $("page").addEventListener("submit", (e) => {
@@ -1430,10 +1467,11 @@
     }
     // Jumlah di menu kategori tidak menghitung item habis (karena tidak tampil saat menjelajah)
     D = await withLynk(D);
-    D = withOwnerAffiliates(D);
+    D = withOwnerProducts(D);
     // Iklan Marketplace dari pengguna yang sudah disetujui owner ikut tampil di katalog
     const userAds = PK.ads.get().filter((a) => PK.adStatus(a) === "live").map((a) => ({ ...a, type: "classified" }));
     if (userAds.length) D = { ...D, ITEMS: [...D.ITEMS, ...userAds] };
+    D = withAutoSubs(D);
     countByType = D.ITEMS.filter((it) => !isSoldOut(it))
       .reduce((acc, it) => ((acc[it.type] = (acc[it.type] || 0) + 1), acc), {});
     moduleByType = Object.fromEntries(D.MODULES.map((m) => [m.type, m]));

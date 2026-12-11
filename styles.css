@@ -865,3 +865,10 @@ fieldset.field { border: 0; margin: 0; padding: 0; min-width: 0; }
 .tips > p:not(.tips__title) { margin: 0 0 6px; }
 .table__caption { text-align: left; padding: 10px 12px; font-weight: 600; caption-side: top; }
 .modal__delete { margin-right: auto; }
+/* Panel owner: daftar subkategori (ganti nama) */
+.subs + .subs { margin-top: 12px; }
+.subs__list { display: flex; flex-direction: column; gap: 8px; }
+.subs__row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.subs__row input { flex: 1 1 200px; min-width: 0; height: var(--tap); padding: 0 12px; border: 1px solid var(--edge); border-radius: var(--radius); background: var(--surface); color: var(--ink); font: 15px var(--font); }
+.subs__row input:focus { outline: 2px solid var(--navy); outline-offset: 0; border-color: var(--navy); }
+.subs__n { font-size: 14px; color: var(--muted); white-space: nowrap; }

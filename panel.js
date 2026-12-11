@@ -176,10 +176,11 @@
   const subName = (p) => p.subLabel || D.TYPES[p.type]?.subs?.find((x) => x.id === p.sub)?.label || "";
   // Subkategori affiliate diketik bebas: nama baru = subkategori baru. id = versi huruf kecil tanpa spasi
   const slug = (t) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-  const affiliateSubLabels = () => [...new Set([
-    ...(D.TYPES.affiliate?.subs || []).map((x) => x.label),
-    ...data.products.filter((x) => x.type === "affiliate" && x.subLabel).map((x) => x.subLabel),
-  ])];
+  // Saran subkategori per kategori: yang sedang dipakai produk di panel, lalu daftar contoh di data.js
+  const typeSubLabels = (type) => [...new Set([
+    ...data.products.filter((x) => x.type === type && x.sub).map(subName),
+    ...(D.TYPES[type]?.subs || []).map((x) => x.label),
+  ].filter(Boolean))];
   function productTable(list, opts = {}) {
     if (!list.length) return empty("Belum ada produk", "Tekan Tambah produk untuk mulai.");
     return `<div class="table-wrap"><table class="table">
@@ -272,7 +273,7 @@
       const user = PK.ads.get().slice().reverse();
       const samples = D.ITEMS.filter((it) => D.TYPES[it.type]?.classified).map((it) => ({ ...it, status: "live", sample: true }));
       const by = (st) => [...user.filter((a) => PK.adStatus(a) === st), ...(st === "live" ? samples : [])];
-      const subName = (a) => D.TYPES.classified?.subs?.find((x) => x.id === a.sub)?.label || "";
+      const subName = (a) => a.subLabel || D.TYPES.classified?.subs?.find((x) => x.id === a.sub)?.label || "";
       const tabs = Object.entries(PK.ADS_STATUS).map(([k, t]) => [k, t, by(k).length]);
       const list = by(adTab);
       $("panel-main").innerHTML = head("Iklan marketplace", "Iklan berbayar per hari. Setelah dibayar, iklan menunggu tinjauan Anda dan masa tayangnya dimulai saat disetujui. Tolak iklan yang melanggar aturan atau terlihat seperti penipuan (mis. harga jauh di bawah pasaran, pengiklan bukan pemilik barang).") + tabsHTML(tabs, adTab, "data-adtab") +
@@ -333,7 +334,31 @@
     sectionTypes = types;
     const list = data.products.filter((p) => types.includes(p.type));
     $("panel-main").innerHTML = head(title, esc(sub), `<button class="btn btn--primary" type="button" id="add-product">Tambah ${opts.affiliate ? "affiliate" : "produk"}</button>`)
-      + `<p class="detail__added" id="product-msg" role="status"></p>` + productTable(list, opts);
+      + `<p class="detail__added" id="product-msg" role="status"></p>` + productTable(list, opts) + subsManagerHTML(types);
+  }
+  /* Subkategori mengikuti isi: daftar ini dibentuk dari produk. Ganti nama = semua produk di subkategori itu ikut berganti.
+     Subkategori hilang sendiri bila tidak ada produk yang memakainya. */
+  function subsManagerHTML(types) {
+    const groups = types.map((t) => {
+      const counts = new Map();
+      for (const p of data.products) if (p.type === t && p.sub) counts.set(p.sub, { label: subName(p), n: (counts.get(p.sub)?.n || 0) + 1 });
+      return [t, [...counts]];
+    }).filter(([, subs]) => subs.length);
+    if (!groups.length) return "";
+    return `<section class="panel__block" aria-labelledby="subs-title">
+      <h2 class="panel__h2" id="subs-title">Subkategori</h2>
+      <p class="muted panel__sub">Dibentuk dari produk Anda. Ganti nama di sini untuk mengubah semua produk di subkategori itu sekaligus.</p>
+      ${groups.map(([t, subs]) => `<div class="box subs">
+        ${types.length > 1 ? `<p class="box__title">${esc(D.TYPES[t]?.label || t)}</p>` : ""}
+        <ul class="subs__list">${subs.map(([id, x]) => `<li>
+          <form class="subs__row" data-rename-type="${esc(t)}" data-rename-sub="${esc(id)}" novalidate>
+            <label class="sr-only" for="sub-${esc(t)}-${esc(id)}">Nama subkategori ${esc(x.label)}</label>
+            <input id="sub-${esc(t)}-${esc(id)}" name="label" value="${esc(x.label)}">
+            <span class="subs__n">${x.n} produk</span>
+            <button class="btn btn--ghost btn--sm" type="submit">Ganti nama<span class="sr-only"> ${esc(x.label)}</span></button>
+          </form></li>`).join("")}</ul>
+      </div>`).join("")}
+    </section>`;
   }
 
   /* ---------- Formulir produk (dialog) ---------- */
@@ -352,13 +377,10 @@
           <div class="field field--full"><label for="p-title">Nama ${p.type === "affiliate" ? "rekomendasi" : "produk"}</label>
             <input id="p-title" name="title" value="${esc(p.title)}" aria-describedby="p-title-err"><p class="field__err" id="p-title-err"></p></div>
           ${sectionTypes.length > 1 ? `<div class="field"><label for="p-type">Jenis</label><select id="p-type" name="type">${sectionTypes.map((t) => opt(t, D.TYPES[t]?.label || t, p.type)).join("")}</select></div>` : `<input type="hidden" name="type" value="${esc(p.type)}">`}
-          ${p.type === "affiliate" ? `<div class="field"><label for="p-sub">Subkategori</label>
+          <div class="field"><label for="p-sub">Subkategori</label>
             <input id="p-sub" name="subLabel" list="p-sub-list" value="${esc(subName(p))}" autocomplete="off" aria-describedby="p-sub-hint">
-            <datalist id="p-sub-list">${affiliateSubLabels().map((t) => `<option value="${esc(t)}">`).join("")}</datalist>
-            <p class="field__hint" id="p-sub-hint">Pilih yang ada atau ketik nama baru, mis. "Kelas online". Nama baru otomatis jadi subkategori baru.</p></div>`
-          : D.TYPES[p.type]?.subs?.length ? `<div class="field"><label for="p-sub">Subkategori</label><select id="p-sub" name="sub">
-            <option value="">Tanpa subkategori</option>${D.TYPES[p.type].subs.map((x) => opt(x.id, x.label, p.sub)).join("")}</select>
-            <p class="field__hint">Tampil di menu ≡ kategori ${esc(D.TYPES[p.type].label)}.</p></div>` : ""}
+            <datalist id="p-sub-list">${typeSubLabels(p.type).map((t) => `<option value="${esc(t)}">`).join("")}</datalist>
+            <p class="field__hint" id="p-sub-hint">Pilih yang ada atau ketik nama baru. Nama baru otomatis jadi subkategori baru di menu ≡ ${esc(D.TYPES[p.type]?.label || "")}. Kosongkan bila tanpa subkategori.</p></div>
           ${p.type === "affiliate" ? `
             <div class="field"><label for="p-owner">Kreator atau penyedia</label><input id="p-owner" name="owner" value="${esc(p.owner)}" aria-describedby="p-owner-hint"><p class="field__hint" id="p-owner-hint">Opsional. Isi bila nama kreator aslinya diketahui.</p></div>
             <div class="field"><label for="p-platform">Platform</label><input id="p-platform" name="platform" value="${esc(p.platform)}"><p class="field__hint">Misalnya Lynk.id. Tampil di tombol "Beli di …".</p></div>
@@ -409,7 +431,7 @@
     const isAff = type === "affiliate";
     Object.assign(p, {
       type, title: v("title"), desc: v("desc"), status: v("status"),
-      sub: isAff ? slug(v("subLabel")) : v("sub"), subLabel: isAff ? v("subLabel") : "",
+      sub: slug(v("subLabel")), subLabel: v("subLabel"),
       price: num("price"), priceWas: num("priceWas"), priceFrom: type === "service",
       owner: v("owner"), platform: v("platform"), url: v("url"),
       ...(isAff ? { image: v("imageUrl") } : {}),
@@ -418,9 +440,7 @@
     save();
     $("form-dialog").close();
     route();
-    $("product-msg").textContent = isAff
-      ? `${p.title} tersimpan${p.status === "active" ? " dan tampil di katalog" : ""}.`
-      : `${p.title} tersimpan di perangkat ini (pratinjau). Produk belum tampil di katalog sampai backend tersambung.`;
+    $("product-msg").textContent = `${p.title} tersimpan${p.status === "hidden" ? " (disembunyikan dari katalog)" : " dan tampil di katalog"}.`;
     $("panel-main").querySelector(`[data-edit="${CSS.escape(p.id)}"]`)?.focus();
   }
   $("form-dialog").addEventListener("click", (e) => {
@@ -451,6 +471,20 @@
     $("p-type").focus();
   });
   $("form-dialog").addEventListener("submit", (e) => { e.preventDefault(); submitProduct(e.target); });
+  $("panel-main").addEventListener("submit", (e) => {
+    const f = e.target.closest("[data-rename-sub]");
+    if (!f) return;
+    e.preventDefault();
+    const label = f.elements.label.value.trim();
+    const { renameType: type, renameSub: old } = f.dataset;
+    if (!label) return f.elements.label.focus();
+    let n = 0;
+    for (const p of data.products) if (p.type === type && p.sub === old) { p.subLabel = label; p.sub = slug(label); n++; }
+    save();
+    route();
+    $("product-msg").textContent = `Subkategori diganti menjadi "${label}" untuk ${n} produk.`;
+    $(`sub-${type}-${slug(label)}`)?.focus();
+  });
   $("form-dialog").addEventListener("close", () => { if (formOpener?.isConnected) formOpener.focus(); });
 
   /* ---------- Aksi di isi panel ---------- */
