@@ -126,9 +126,9 @@ window.PUSATKU = {
                         { id: "belajar", label: "Belajar & bacaan" }, { id: "keamanan", label: "VPN & keamanan" }] },
     service:   { label: "Jasa",           icon: "tool",      actionLabel: "Tanya jasa ini",     external: false, archived: true,
                  subs: [{ id: "website", label: "Website" }, { id: "desain", label: "Desain & branding" }, { id: "konsultasi", label: "Konsultasi" }] },
-    // Topup & Pulsa: dijual sendiri, diproses lewat Digiflazz (lihat site.topup). Detail item berisi formulir:
+    // Topup, Pulsa & Game: dijual sendiri, diproses lewat Digiflazz (lihat site.topup). Detail item berisi formulir:
     // nomor/ID tujuan + pilihan nominal. Harga [ISI] sampai daftar harga Digiflazz tersambung.
-    topup:     { label: "Topup & Pulsa",  icon: "wallet",    actionLabel: "Beli",               external: false,
+    topup:     { label: "Topup, Pulsa & Game",  icon: "wallet",    actionLabel: "Beli",               external: false,
                  subs: [] }, // dibuat otomatis dari data/topup-katalog.json (dev/topup_katalog.py)
     // Aplikasi: tidak memakai url tunggal, tapi daftar platforms (lihat contoh di ITEMS)
     app:       { label: "Aplikasi",       icon: "phone",     actionLabel: "Unduh",              external: true  },
