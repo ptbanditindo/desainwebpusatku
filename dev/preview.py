@@ -63,7 +63,51 @@ class Handler(SimpleHTTPRequestHandler):
                 return self._json({"role": self.role, "ports": {str(p): r for p, r in PORTS.items()}, "data": store})
         return super().do_GET()
 
+    # Katalog Affiliate Products Lynk.id: halaman admin Lynk.id (milik owner, sudah login) mengirim data produk
+    # ke sini supaya bisa dijadikan spreadsheet. Hanya menerima dari https://lynk.id; disimpan di data/lynk-katalog/
+    # (diabaikan git: data produk kreator lain tidak masuk repo publik).
+    def _katalog_cors(self):
+        origin = self.headers.get("Origin", "")
+        if origin == "https://lynk.id":
+            self.send_header("Access-Control-Allow-Origin", origin)
+            self.send_header("Access-Control-Allow-Methods", "POST, OPTIONS")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type")
+            self.send_header("Access-Control-Allow-Private-Network", "true")
+
+    def do_OPTIONS(self):
+        if self.path.split("?")[0] != "/__lynk/katalog":
+            return self._json({"error": "not found"}, 404)
+        self.send_response(204)
+        self._katalog_cors()
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+    def _save_katalog(self):
+        if self.headers.get("Origin") != "https://lynk.id":
+            return self._json({"error": "origin"}, 403)
+        length = int(self.headers.get("Content-Length") or 0)
+        if length > 20_000_000:
+            return self._json({"error": "too large"}, 413)
+        try:
+            body = json.loads(self.rfile.read(length) or b"{}")
+        except ValueError:
+            return self._json({"error": "invalid json"}, 400)
+        name = "".join(c for c in str(body.get("name", "katalog")) if c.isalnum() or c in "-_")[:40] or "katalog"
+        rows = body.get("rows") or []
+        out = ROOT / "data" / "lynk-katalog"
+        out.mkdir(parents=True, exist_ok=True)
+        (out / f"{name}.json").write_text(json.dumps(rows, ensure_ascii=False), encoding="utf-8")
+        body_out = json.dumps({"ok": True, "saved": len(rows), "file": f"data/lynk-katalog/{name}.json"}).encode("utf-8")
+        self.send_response(200)
+        self._katalog_cors()
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body_out)))
+        self.end_headers()
+        self.wfile.write(body_out)
+
     def do_POST(self):
+        if self.path.split("?")[0] == "/__lynk/katalog":
+            return self._save_katalog()
         # Sinkron Lynk.id: hanya dari port owner. Menjalankan skrip di server; balasan tanpa kunci.
         if self.path.split("?")[0] != "/__lynk/sync":
             return self._json({"error": "not found"}, 404)

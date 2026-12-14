@@ -11,3 +11,5 @@ dev/preview-data.json
 !.env.example
 # Hasil sinkron produk Lynk.id (dibuat ulang oleh dev/lynk_sync.py)
 data/lynk-products.json
+# Ekspor katalog Affiliate Products Lynk.id (data kreator lain, hanya untuk dipakai lokal)
+data/lynk-katalog/

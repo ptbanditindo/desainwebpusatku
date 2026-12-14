@@ -47,11 +47,25 @@
     status: it.status === "soldout" ? "soldout" : "active",
     owner: it.owner || "", platform: it.platform || "", url: it.url || "",
   });
+  // Data panel mengikuti data.js: produk baru di data.js ikut masuk, dan kategori (type) produk bawaan
+  // selalu dari data.js. Produk bawaan yang dihapus owner dicatat di removed supaya tidak muncul lagi.
   function loadData() {
+    const fromData = D.ITEMS.filter((it) => !D.TYPES[it.type]?.classified);
     let d = PK.panel.get(WHO);
-    if (d) return d;
-    d = { products: D.ITEMS.filter((it) => !D.TYPES[it.type]?.classified).map(toProduct) };
-    PK.panel.set(WHO, d);
+    if (!d) {
+      d = { products: fromData.map(toProduct), removed: [] };
+      PK.panel.set(WHO, d);
+      return d;
+    }
+    const removed = new Set(d.removed || []);
+    const have = new Map(d.products.map((p) => [p.id, p]));
+    let changed = false;
+    for (const it of fromData) {
+      const p = have.get(it.id);
+      if (!p && !removed.has(it.id)) { d.products.push(toProduct(it)); changed = true; }
+      else if (p && !p.local && p.type !== it.type) { p.type = it.type; changed = true; }
+    }
+    if (changed) PK.panel.set(WHO, d);
     return d;
   }
   let data;
@@ -508,6 +522,7 @@
     if (e.target.closest("[data-delete]") && editing && confirm(`Hapus "${editing.title}"? Produk ini juga hilang dari katalog.`)) {
       const title = editing.title;
       data.products = data.products.filter((x) => x !== editing);
+      if (!editing.local) data.removed = [...new Set([...(data.removed || []), editing.id])];
       save();
       formOpener = null;
       $("form-dialog").close();

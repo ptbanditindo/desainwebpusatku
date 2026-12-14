@@ -60,13 +60,16 @@
      yang ditambah di panel langsung berlaku di katalog. Tanpa data panel, katalog memakai data.js apa adanya.
      Affiliate: begitu ada produk asli (panel atau sinkron Lynk.id), contoh Affiliate di data.js disembunyikan. */
   function withOwnerProducts(base) {
-    const panel = PK.panel.get("admin")?.products;
+    const store = PK.panel.get("admin");
+    const panel = store?.products;
     if (!panel?.length) return base;
     const byId = new Map(panel.map((p) => [p.id, p]));
+    const removed = new Set(store.removed || []); // produk bawaan yang dihapus owner di panel
     const apply = (p, it = {}) => {
       const service = p.type === "service" && p.priceFrom;
       return {
-        ...it, id: p.id, type: p.type, title: p.title,
+        // Kategori produk bawaan selalu dari data.js (salinan lama di panel tidak menimpanya)
+        ...it, id: p.id, type: p.local ? p.type : it.type || p.type, title: p.title,
         sub: p.sub || "", subLabel: p.subLabel || "",
         description: p.desc || it.description || "",
         summary: p.desc && p.desc !== (it.description || it.summary) ? p.desc.split("\n")[0].slice(0, 140) : it.summary || "",
@@ -78,7 +81,7 @@
       };
     };
     let items = base.ITEMS
-      .filter((it) => byId.get(it.id)?.status !== "hidden")
+      .filter((it) => byId.get(it.id)?.status !== "hidden" && !removed.has(it.id))
       .map((it) => (byId.has(it.id) && !it.source ? apply(byId.get(it.id), it) : it));
     const added = panel.filter((p) => p.local && p.status !== "hidden" && (p.type !== "affiliate" || p.url)).map((p) => apply(p));
     items = [...items, ...added];
@@ -147,6 +150,7 @@
     if (it.priceFrom != null) return `<span class="price"><small>mulai dari</small>${rupiah(it.priceFrom)}</span>`;
     if (isAffiliate(it)) return `<span class="price--none">Harga di ${esc(it.platform || "situs penyedia")}</span>`;
     if (it.platforms?.length) return `<span class="price--none">${esc(it.platforms.map((p) => PLATFORMS[p.os]?.short || p.os).join(" · "))}</span>`;
+    if (it.priceNote) return `<span class="price--none">${esc(it.priceNote)}</span>`;
     return `<span></span>`;
   }
 
@@ -516,6 +520,8 @@
       // Rekening Bersama: layanan, bukan kategori item. Membuka halamannya sendiri (?hal=rekber)
       `<li><a class="chip" href="?hal=rekber" ${state.page === "rekber" ? 'aria-current="true"' : ""}>${icon("shield")}<span>Rekening Bersama</span></a></li>`;
 
+    renderCatSelect(all);
+
     const parts = [];
     if (state.special) parts.push(SPECIAL[state.special].pill);
     if (state.type !== "all") parts.push(typeLabel());
@@ -525,6 +531,21 @@
       $("clear-filter").textContent = label;
       $("clear-filter").setAttribute("aria-label", `Hapus filter ${label}`);
     }
+  }
+
+  /* ---------- Pilihan kategori di sebelah kotak cari ----------
+     Nilai: "all", "<tipe>", atau "<tipe>|<sub>". Setiap kategori menjadi optgroup:
+     "Semua <kategori>" lalu subkategori yang punya item (sama dengan panel sub di menu ≡). */
+  function renderCatSelect(all) {
+    const opt = (v, label, n) => `<option value="${esc(v)}">${esc(label)}${n != null ? ` (${n})` : ""}</option>`;
+    $("cat").innerHTML = opt("all", "Semua kategori") + all.map(([k, t, n]) => {
+      const items = D.ITEMS.filter((it) => it.type === k && !isSoldOut(it));
+      const subs = (t.subs || []).map((x) => [x, items.filter((it) => it.sub === x.id).length]).filter(([, c]) => c);
+      // Semua kategori jadi optgroup (judul tebal), juga yang tanpa subkategori, supaya seragam
+      return `<optgroup label="${esc(t.label)}">${opt(k, `Semua ${t.label.toLowerCase()}`, n)}${subs.map(([x, c]) => opt(`${k}|${x.id}`, x.label, c)).join("")}</optgroup>`;
+    }).join("");
+    const cur = state.type === "all" ? "all" : state.sub ? `${state.type}|${state.sub}` : state.type;
+    $("cat").value = [...$("cat").options].some((o) => o.value === cur) ? cur : "all";
   }
 
   /* ---------- Panel subkategori (subs di TYPES; Affiliate: dibuat otomatis dari jenis produk Lynk.id) ---------- */
@@ -777,7 +798,12 @@
   $("clear-filter").addEventListener("click", () => {
     state.type = "all"; state.special = null; state.sub = null; state.shown = PAGE_SIZE; render(); $("q").focus();
   });
-  $("change-filter").addEventListener("click", () => { if (D) openDrawer(); });
+  // Ganti kategori dari pilihan di sebelah kotak cari; kata kunci pencarian tetap dipakai
+  $("cat").addEventListener("change", (e) => {
+    const [type, sub] = e.target.value.split("|");
+    state.type = type; state.sub = sub || null; state.special = null; state.shown = PAGE_SIZE;
+    render();
+  });
   $("more").addEventListener("click", () => { state.shown += PAGE_SIZE; render(); });
   $("reset").addEventListener("click", () => { clearAll(); render(); $("q").focus(); });
   $("retry").addEventListener("click", init);

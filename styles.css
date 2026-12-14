@@ -182,7 +182,7 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed; }
 .hero__title { font-size: 20px; font-weight: 600; color: var(--ink); }
 .hero__title label { cursor: text; }
 .hero__hint { margin: 2px 0 12px; color: var(--muted); font-size: 14px; }
-.finder { display: flex; gap: 8px; max-width: 640px; }
+.finder { display: flex; gap: 8px; max-width: 720px; }
 .search { flex: 1; min-width: 0; }
 .search__box {
   display: flex; align-items: center; gap: 4px;
@@ -198,6 +198,16 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed; }
 .search input::placeholder { color: var(--muted); }
 .search kbd { font: 12px var(--font); border: 1px solid var(--edge); border-radius: 4px; padding: 2px 7px; color: var(--muted); }
 @media (max-width: 600px) { .search kbd { display: none; } }
+/* Pilihan kategori di sebelah kotak cari; di HP turun ke baris sendiri selebar layar */
+.finder { flex-wrap: wrap; }
+.cat-select {
+  flex: 0 1 230px; min-width: 0; height: var(--ctl); padding: 0 12px;
+  background: var(--surface); color: var(--ink); font: 16px var(--font);
+  border: 1px solid var(--edge); border-radius: var(--radius); cursor: pointer;
+}
+.cat-select:hover { border-color: var(--ink); }
+.cat-select:focus-visible { border-color: var(--navy); box-shadow: 0 0 0 3px var(--tint); outline: 1px solid var(--navy); }
+@media (max-width: 600px) { .cat-select { flex: 1 1 100%; } }
 
 /* Tombol ikon (≡ dan ×) */
 .icon-btn {

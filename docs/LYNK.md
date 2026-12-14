@@ -171,14 +171,71 @@ Cara kerja saat owner meminta AI/agen mencarikan produk dari katalog *Affiliate 
 3. **Owner memilih dan menyetujui.** Baru setelah itu agen menekan **Add** di Lynk.id, satu per satu sesuai daftar yang disetujui.
 4. Masukkan ke panel owner → Affiliate (nama, tautan, harga, gambar, subkategori, nama kreator).
 
-**Kriteria prospek bagus**
-- Komisi tinggi dalam rupiah **dan** persen (mis. di atas 30%), atau label *Top Product* (sudah terbukti laku).
-- Kreator jelas dan terpercaya; deskripsi menjelaskan isi, cara akses, dan ketentuan refund.
-- Harga wajar untuk isinya; cocok dengan pembaca pusatku.com (kelas online, template, bisnis, keterampilan).
-- **Tolak**: produk meragukan (mis. film/konten bajakan, harga tidak masuk akal, judul menyesatkan, janji penghasilan berlebihan tanpa penjelasan).
+**Prinsip owner: isi produk lebih penting daripada komisi.**
+Komisi kecil tidak apa-apa asal isinya benar-benar "daging" (bermanfaat dan layak dijual).
+Komisi hanya dipakai untuk menangkap tanda scam (komisi 90 sampai 100% dari harga).
+
+**Status setiap produk**: *Lolos*, *Cek dulu*, atau *Ditolak*, selalu dengan kolom *Alasan*.
+Produk *Lolos* tetap menunggu keputusan owner sebelum menekan *Add*.
+
+**Tahap 1: saringan otomatis dari data katalog** (untuk ribuan produk)
+- Data yang tersedia per produk: judul, nama dan username penjual, harga, komisi, label *Top Product*,
+  total penjualan (`total_sales`, dalam rupiah), tautan produk, gambar.
+- Perkiraan jumlah terjual = total penjualan ÷ harga sekarang (perkiraan, bisa meleset karena diskon atau perubahan harga).
+- Tanda isi kemungkinan bagus: dibeli banyak orang (jumlah terjual, bukan sekadar rupiah), penjual punya beberapa produk
+  yang sama-sama laku, judul menyebut apa yang didapat (e-book, template, kelas video, jumlah modul).
+- Harga wajar untuk produk digital (patokan awal Rp 10 ribu sampai Rp 10 juta; owner bisa mengubah).
+
+**Tahap 2: baca halaman produk** (hanya untuk daftar pendek, pelan dengan jeda)
+- Deskripsi menjelaskan isi secara rinci (daftar materi, jumlah halaman/video, contoh isi), bukan hanya promosi.
+- Ada profil pembuat yang jelas; ada testimoni atau ulasan bila ditampilkan; ada aturan refund atau garansi.
+- Tidak ada janji berlebihan ("pasti kaya", "100 juta dalam 3 bulan") dan tidak mengarahkan bayar di luar Lynk.id.
+- Hasil: nilai 1 sampai 5 dan catatan singkat. Penilaian hanya dari halaman penjualan, bukan isi setelah dibeli.
+
+**Hanya produk pengetahuan dan ilmu**
+- *Ambil*: kelas online / e-course, e-book / panduan, webinar / workshop (tanggal belum lewat), bimbingan / mentoring,
+  template / prompt / preset (boleh tanpa tutorial).
+- *Cek dulu*: membership / komunitas (ada yang berisi materi, ada yang hanya grup chat).
+- *Tidak diambil*: barang fisik; **aplikasi premium, akun langganan, dan sejenisnya** (mis. Zoom Pro, Lynk.id PRO,
+  akses Gemini/ChatGPT, Canva, Netflix); bank konten dan produk "hak jual kembali"; jasa.
+- Data katalog tidak menyebut jenis produk: jenis ditebak dari judul, dan dari halaman produk bila ragu.
+
+**Cari penjual terpercaya dulu, baru produknya**
+- Syarat penjual: punya **minimal 5 produk**, beberapa sudah laku, produknya rapi (harga wajar, judul jelas, tanpa scam
+  atau bajakan), profilnya jelas, dan produknya pengetahuan atau ilmu.
+- "5 produk" saja bukan tanda terpercaya: di urutan komisi tertinggi, penjual dengan produk terbanyak justru spam
+  (puluhan produk berharga ratusan juta dengan 0 penjualan).
+- Nama penjual ("by ...") ada di kartu produk; username ada di tautan produk (`/<username>/<kode>`).
+  Dari username, buka profil `lynk.id/<username>` untuk melihat semua produknya.
+- Hasil hitungan 1.000 produk teratas (Top Product, Desember 2026): 607 penjual; 68% hanya punya 1 produk di daftar itu,
+  dan hanya 26 penjual (4%) yang punya 5 produk atau lebih.
+
+**Produk bagus dengan 0 penjualan: periksa penjualnya**
+- Produk yang isinya terlihat daging tetapi belum terjual **tidak langsung ditolak**.
+- Buka profil penjual (`lynk.id/<username>`) dan lihat **seluruh produknya**.
+- Bila produk-produk di profil itu isinya daging (deskripsi rinci, konsisten, pembuat jelas, tidak ada tanda scam),
+  **produk itu diambil** (status *Lolos*, alasan "penjual terpercaya, belum ada penjualan").
+- Produk lain dari penjual yang sama ikut dinilai, karena penjual yang bagus kemungkinan punya produk bagus lain.
+- Bila profilnya meragukan (produk asal-asalan, harga tidak wajar, banyak judul kosong), produk itu *Ditolak*.
+
+**Tanda scam atau tidak wajar** (*Ditolak*)
+- Harga tidak masuk akal untuk produk digital (contoh di katalog: film Rp 6,6 triliun, stiker Rp 1 miliar).
+- Komisi 90 sampai 100% dari harga (umpan agar muncul di urutan komisi tertinggi).
+- Judul mengajak keluar dari Lynk.id ("link di deskripsi", nomor WhatsApp).
+- Judul tidak jelas (tautan Canva, "Produk tidak tersedia", "Produk lain").
+- Penjual dengan puluhan produk asal-asalan berharga tinggi dan 0 penjualan.
+
+**Konten bermasalah**
+- *Ditolak*: bajakan (film, buku terkenal, karakter milik pihak lain), judi, konten dewasa, pinjol.
+- *Ditolak* untuk affiliate: barang fisik besar (tanah, rumah, mobil, ruko); tempatnya di Marketplace.
+- *Ditolak*: sudah kedaluwarsa ("Batch ... TUTUP", tanggal acara sudah lewat).
+- *Cek dulu*: janji uang berisiko (robot trading, sinyal/indikator, "pasti cuan"),
+  dan produk "hak jual kembali" yang dijual ulang banyak penjual (isinya sering sama).
 
 **Anti duplikat** (sudah dijalankan otomatis di panel owner dan katalog)
 - Produk dianggap sama bila judulnya sama (tanpa beda huruf besar/tanda baca) atau halaman produknya sama (tanpa parameter `utm_*`).
+- Saat menyaring katalog: judul hampir sama dari penjual yang sama (mis. dua versi webinar yang sama) disimpan satu saja,
+  yaitu yang penjualannya paling besar.
 - Panel owner menolak menyimpan produk duplikat dan menyebut produk yang sudah ada; katalog hanya menampilkan satu.
 - Di Kerjasama, tautan yang sudah ada di katalog diberi tanda "sudah ada di katalog".
 - Sebelum menekan *Add* di Lynk.id, agen memeriksa daftar block di *My Lynk* dan katalog pusatku.com.

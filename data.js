@@ -78,11 +78,15 @@ window.PUSATKU = {
     // Affiliate (fokus utama): produk dari toko Lynk.id Anda (lihat site.lynk) plus tautan affiliate manual. Khusus owner.
     // Produknya ditambah owner di panel owner → Affiliate. Subkategori dibuat otomatis dari produk yang ada.
     affiliate: { label: "Affiliate",      icon: "link",      actionLabel: "Kunjungi situsnya",  external: true, ownerOnly: true,
-                 subs: [] },
+                 // Label baku untuk jenis yang sering dipakai (dipindah dari Produk Digital); jenis lain tetap dibuat otomatis.
+                 subs: [{ id: "template", label: "Template & spreadsheet" }, { id: "ebook", label: "E-book & panduan" }, { id: "aset", label: "Preset, font & aset desain" }] },
     // archived: true → kategori diarsipkan: tidak tampil di situs (menu, katalog, pencarian, seksi Diskon/Terlaris),
     // tapi data dan item-nya tetap disimpan. Hapus baris archived untuk menampilkannya lagi.
-    own:       { label: "Produk Digital", icon: "download",  actionLabel: "Beli & unduh",       external: false, archived: true,
-                 subs: [{ id: "template", label: "Template & spreadsheet" }, { id: "ebook", label: "E-book & panduan" }, { id: "aset", label: "Preset, font & aset desain" }] },
+    // Produk Digital: akun & langganan aplikasi yang dijual sendiri oleh pusatku.com.
+    own:       { label: "Produk Digital", icon: "download",  actionLabel: "Beli",               external: false,
+                 subs: [{ id: "streaming", label: "Film & serial" }, { id: "musik", label: "Musik & audio" },
+                        { id: "ai", label: "AI & produktivitas" }, { id: "desain", label: "Foto, video & desain" },
+                        { id: "belajar", label: "Belajar & bacaan" }, { id: "keamanan", label: "VPN & keamanan" }] },
     service:   { label: "Jasa",           icon: "tool",      actionLabel: "Tanya jasa ini",     external: false, archived: true,
                  subs: [{ id: "website", label: "Website" }, { id: "desain", label: "Desain & branding" }, { id: "konsultasi", label: "Konsultasi" }] },
     // Aplikasi: tidak memakai url tunggal, tapi daftar platforms (lihat contoh di ITEMS)
@@ -124,13 +128,14 @@ window.PUSATKU = {
   //   Kosong = memakai summary.
   // status: "soldout" → tidak tampil saat menjelajah, hanya muncul (abu) bila dicari.
   ITEMS: [
-    { id: "notion-keuangan", sub: "template", image: "img/contoh/notion-keuangan.svg",type: "own", title: "Template Notion keuangan pribadi", summary: "Dashboard untuk mencatat pemasukan, pengeluaran, dan target tabungan.", price: 49000, priceWas: 69000, tags: ["notion", "template", "keuangan"], url: "https://toko.pusatku.com/notion-keuangan",
+    // Contoh Affiliate (template, e-book, preset): disembunyikan otomatis begitu ada produk affiliate asli.
+    { id: "notion-keuangan", sub: "template", image: "img/contoh/notion-keuangan.svg",type: "affiliate", title: "Template Notion keuangan pribadi", summary: "Dashboard untuk mencatat pemasukan, pengeluaran, dan target tabungan.", price: 49000, priceWas: 69000, tags: ["notion", "template", "keuangan"], url: "https://toko.pusatku.com/notion-keuangan",
       description: "[Contoh deskripsi lengkap] Dashboard Notion untuk mencatat pemasukan, pengeluaran, dan target tabungan bulanan.\n\n[Isi: apa saja yang didapat, cara memakai, dan syarat seperti akun Notion gratis.]" },
-    { id: "ebook-canva", sub: "ebook", image: "img/contoh/ebook-canva.svg",type: "own", title: "E-book desain konten dengan Canva", summary: "Panduan membuat konten feed yang konsisten, lengkap dengan file contoh.", price: 39000, tags: ["ebook", "canva", "desain"], url: "https://toko.pusatku.com/ebook-canva", bestseller: true },
-    { id: "preset-lightroom", sub: "aset", image: "img/contoh/preset-lightroom.svg",type: "own", title: "Preset Lightroom warm film", summary: "Preset untuk foto produk dan lifestyle, versi desktop dan mobile.", price: 29000, priceWas: 39000, tags: ["preset", "foto"], url: "https://toko.pusatku.com/preset-warm" },
-    { id: "sheet-stok", sub: "template", image: "img/contoh/sheet-stok.svg",type: "own", title: "Spreadsheet stok gudang sederhana", summary: "Catat stok masuk dan keluar, dengan peringatan saat stok menipis.", price: 35000, tags: ["spreadsheet", "umkm"], url: "https://toko.pusatku.com/sheet-stok", bestseller: true },
+    { id: "ebook-canva", sub: "ebook", image: "img/contoh/ebook-canva.svg",type: "affiliate", title: "E-book desain konten dengan Canva", summary: "Panduan membuat konten feed yang konsisten, lengkap dengan file contoh.", price: 39000, tags: ["ebook", "canva", "desain"], url: "https://toko.pusatku.com/ebook-canva", bestseller: true },
+    { id: "preset-lightroom", sub: "aset", image: "img/contoh/preset-lightroom.svg",type: "affiliate", title: "Preset Lightroom warm film", summary: "Preset untuk foto produk dan lifestyle, versi desktop dan mobile.", price: 29000, priceWas: 39000, tags: ["preset", "foto"], url: "https://toko.pusatku.com/preset-warm" },
+    { id: "sheet-stok", sub: "template", image: "img/contoh/sheet-stok.svg",type: "affiliate", title: "Spreadsheet stok gudang sederhana", summary: "Catat stok masuk dan keluar, dengan peringatan saat stok menipis.", price: 35000, tags: ["spreadsheet", "umkm"], url: "https://toko.pusatku.com/sheet-stok", bestseller: true },
     // Contoh item habis: tidak tampil saat menjelajah, hanya muncul (abu) bila dicari "font"
-    { id: "font-pack", sub: "aset", image: "img/contoh/font-pack.svg", type: "own", title: "Bundle font display", summary: "Font dengan lisensi komersial untuk logo dan kemasan.", price: 99000, status: "soldout", tags: ["font", "desain"], url: "https://toko.pusatku.com/font-display" },
+    { id: "font-pack", sub: "aset", image: "img/contoh/font-pack.svg", type: "affiliate", title: "Bundle font display", summary: "Font dengan lisensi komersial untuk logo dan kemasan.", price: 99000, status: "soldout", tags: ["font", "desain"], url: "https://toko.pusatku.com/font-display" },
     { id: "jasa-landing", sub: "website", image: "img/contoh/jasa-landing.svg",type: "service", title: "Pembuatan landing page", summary: "Satu halaman jualan yang rapi dibuka di HP.", priceFrom: 1500000, tags: ["website", "landing page"], url: "https://jasa.pusatku.com/landing-page", bestseller: true },
     { id: "jasa-logo", sub: "desain", image: "img/contoh/jasa-logo.svg",type: "service", title: "Desain logo dan identitas", summary: "Logo, palet warna, dan panduan singkat pemakaian merek.", priceFrom: 800000, tags: ["logo", "branding", "desain"], url: "https://jasa.pusatku.com/logo" },
     { id: "jasa-konsul", sub: "konsultasi", image: "img/contoh/jasa-konsul.svg",type: "service", title: "Konsultasi jualan digital 60 menit", summary: "Membahas produk, harga, dan saluran jualan Anda lewat video call.", priceFrom: 250000, tags: ["konsultasi"], url: "https://jasa.pusatku.com/konsultasi" },
@@ -167,5 +172,43 @@ window.PUSATKU = {
       title: "[Contoh: rumah kontrakan, jumlah kamar]", summary: "[Luas, jumlah kamar, dan lingkungan]", price: 15000000, priceUnit: "/tahun",
       attrs: [["Kamar tidur", "[Jumlah]"], ["Kamar mandi", "[Jumlah]"], ["Minimal sewa", "[mis. 1 tahun]"]],
       description: "[Ceritakan kondisi rumah, lingkungan, dan syarat sewa.]", tags: ["kontrakan", "sewa", "rumah"] },
+
+    // Akun & langganan aplikasi yang dijual sendiri oleh pusatku.com (Produk Digital).
+    // Harga, durasi, jenis akun, cara kirim, dan garansi masih [ISI]: isi per item, lalu tambahkan price dan url.
+    // Tanpa logo merek: nama layanan hanya untuk menjelaskan produk.
+    ...[
+      ["streaming", "Amazon Prime Video"], ["streaming", "Apple TV+"], ["streaming", "Bstation VIP"],
+      ["streaming", "Crunchyroll (1 bulan)"], ["streaming", "Disney+"], ["streaming", "DramaBox VIP"],
+      ["streaming", "HBO Max"], ["streaming", "iQIYI"], ["streaming", "Loklok VIP"], ["streaming", "Mola TV"],
+      ["streaming", "Netflix Premium"], ["streaming", "ShortMax VIP"], ["streaming", "Vidio Platinum"],
+      ["streaming", "Vision+ Premium"], ["streaming", "Viu Premium"], ["streaming", "Web Drama China"],
+      ["streaming", "WeTV Premium"], ["streaming", "Youku VIP"],
+      ["musik", "Apple Music"], ["musik", "Audible Premium"], ["musik", "Spotify Premium"], ["musik", "YouTube Premium"],
+      ["ai", "ChatGPT"], ["ai", "Claude Pro"], ["ai", "DeepL Pro"], ["ai", "Dropbox Plus"], ["ai", "Gamma Pro"],
+      ["ai", "Gemini"], ["ai", "Google One"], ["ai", "Grammarly Premium"], ["ai", "iCloud+"],
+      ["ai", "Microsoft 365"], ["ai", "Notion Plus"], ["ai", "Perplexity Pro"], ["ai", "QuillBot Premium"],
+      ["ai", "Zoom Meeting Pro"],
+      ["desain", "Alight Motion"], ["desain", "Canva Premium"], ["desain", "CapCut Pro"], ["desain", "Facetune VIP"],
+      ["desain", "ibis Paint X"], ["desain", "Lightroom Premium"], ["desain", "Meitu VIP"], ["desain", "Picsart Gold"],
+      ["desain", "Picsart Pro (7 hari)"], ["desain", "Prequel Gold"], ["desain", "Remini Pro"], ["desain", "VSCO Premium"],
+      ["desain", "Wink"],
+      ["belajar", "Busuu Premium"], ["belajar", "Cake Plus"], ["belajar", "Coursera Plus"], ["belajar", "Duolingo"],
+      ["belajar", "ELSA Speak"], ["belajar", "JSTOR Access"], ["belajar", "Medium Membership"], ["belajar", "Scribd Premium"],
+      ["belajar", "Skillshare"], ["belajar", "Udemy Personal Plan"], ["belajar", "Wattpad Premium"],
+      ["keamanan", "1Password"], ["keamanan", "AdGuard Premium"], ["keamanan", "NordVPN"], ["keamanan", "Proton VPN"],
+      ["keamanan", "VPN Premium"],
+    ].map(([sub, name]) => ({ sub, name, id: "lg-" + name.toLowerCase().replace(/\+/g, "-plus").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") }))
+     .map(({ sub, name, id }) => ({
+      id, type: "own", sub, title: name, price: null, priceNote: "Harga [ISI]", url: "",
+      // Sampul buatan pusatku.com (img/produk/, dibuat dari nama & subkategori), bukan logo merek.
+      image: `img/produk/${id}.svg`, imageAlt: `Sampul produk ${name}`,
+      summary: "[ISI: paket dan durasi, mis. 1 bulan]",
+      tags: ["akun", "langganan", "premium", ...name.toLowerCase().split(/[^a-z0-9+]+/).filter(Boolean)],
+      description: `[ISI: paket dan durasi, mis. 1 bulan atau 1 tahun.]\n\n`
+        + `[ISI: jenis akun: dibuat atas email pembeli, atau akun yang disediakan penjual.]\n\n`
+        + `[ISI: cara pengiriman dan lama proses setelah pembayaran.]\n\n`
+        + `[ISI: garansi: berapa lama, dan apa yang dilakukan bila akun bermasalah.]\n\n`
+        + `pusatku.com bukan bagian dari ${name}. Nama layanan dipakai hanya untuk menjelaskan produk.`,
+    })),
   ],
 };
