@@ -403,6 +403,7 @@
         ${it.platforms?.length && it.price == null ? "" : `<div class="detail__buy">${priceHTML(it)}</div>`}
         ${actionButtonHTML(it)}
         ${chatButtonHTML(it)}
+        ${pairsHTML(it)}
       </div>`;
     if (!$("detail").open) $("detail").showModal();
     $("detail").scrollTop = 0;
@@ -410,6 +411,37 @@
     if (push) syncURL();
   }
   // Seri (Part 1, 2, 3, …): tampilkan semua bagian supaya pembeli tidak hanya membeli sebagian
+  /* "Cocok dipakai bersama": produk Affiliate yang cocok dengan akun/langganan ini (kata kunci di it.pairs,
+     lihat PUSATKU_PAIRS di data.js). Paling banyak 4, yang paling banyak cocok dulu, lalu yang terlaris. */
+  function pairsFor(it) {
+    if (!it.pairs?.length) return [];
+    const res = it.pairs.map((k) => new RegExp(`(^|[^a-z0-9])${k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^a-z0-9])`, "i"));
+    return D.ITEMS
+      .filter((x) => isAffiliate(x) && !isSoldOut(x))
+      .map((x) => {
+        const text = [x.title, x.summary, x.subLabel, x.sub, ...(x.tags || [])].join(" ").toLowerCase();
+        return [x, res.filter((r) => r.test(text)).length];
+      })
+      .filter(([, n]) => n > 0)
+      .sort((a, b) => b[1] - a[1] || (b[0].bestseller ? 1 : 0) - (a[0].bestseller ? 1 : 0))
+      .slice(0, 4).map(([x]) => x);
+  }
+  function pairsHTML(it) {
+    const list = pairsFor(it);
+    if (!list.length) return "";
+    return `<section class="pairs" aria-labelledby="pairs-title">
+      <h3 class="pairs__title" id="pairs-title">Cocok dipakai bersama</h3>
+      <p class="pairs__hint">Produk dari kreator lain yang membantu Anda memakai ${esc(it.title)}.</p>
+      <ul class="pairs__list">${list.map((x) => `<li>
+        <button class="pair" type="button" data-open-item="${esc(x.id)}">
+          ${x.image ? `<img class="pair__img" src="${esc(x.image)}" alt="" width="96" height="72" loading="lazy">` : `<span class="pair__img" aria-hidden="true"></span>`}
+          <span class="pair__body"><span class="pair__name">${esc(x.title)}</span>
+          <span class="pair__meta">${x.price != null ? esc(rupiah(x.price)) : ""}${x.platform ? ` · Dari ${esc(x.platform)}` : ""}</span></span>
+        </button></li>`).join("")}
+      </ul>
+    </section>`;
+  }
+
   function seriesHTML(it) {
     const ser = PK.seriesParts(it, D.ITEMS);
     if (!ser || ser.parts.length < 2) return "";

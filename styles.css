@@ -868,6 +868,22 @@ fieldset.field { border: 0; margin: 0; padding: 0; min-width: 0; }
 .report { display: flex; flex-direction: column; gap: 14px; }
 .report__item { margin: 0; font-weight: 600; }
 /* Seri (Part 1, 2, 3, …) di detail produk */
+/* "Cocok dipakai bersama" di detail Produk Digital: produk Affiliate pasangan */
+.pairs { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
+.pairs__title { margin: 0; font-size: 16px; font-weight: 600; color: var(--ink); }
+.pairs__hint { margin: 2px 0 10px; font-size: 14px; color: var(--muted); }
+.pairs__list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 8px; }
+.pair {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: var(--tap); padding: 8px;
+  border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink);
+  font: 14px var(--font); text-align: left; cursor: pointer;
+}
+.pair:hover { border-color: var(--ink); }
+.pair:active { background: var(--tint); }
+.pair__img { flex: none; width: 64px; height: 48px; object-fit: cover; border-radius: 6px; background: var(--canvas); }
+.pair__body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pair__name { font-weight: 500; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.pair__meta { font-size: 13px; color: var(--muted); }
 .series { padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--canvas); }
 .series__title { margin: 0 0 6px; font-weight: 600; font-size: 15px; }
 .series__list { margin: 0; padding-left: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; font-size: 15px; }

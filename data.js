@@ -8,6 +8,33 @@
  * Ganti dengan data asli, lalu set site.draft ke false.
  */
 
+// Pasangan affiliate untuk Produk Digital (akun & langganan): kata kunci yang dicari di produk Affiliate
+// (judul, tag, subkategori, ringkasan). Detail produk menampilkan "Cocok dipakai bersama" bila ada yang cocok.
+// Layanan tanpa kata kunci (streaming, musik, VPN) tidak menampilkan bagian itu.
+const PUSATKU_PAIRS = {
+  "Canva Premium": ["canva", "template", "desain", "konten", "instagram", "feed"],
+  "CapCut Pro": ["capcut", "edit video", "video", "konten", "reels", "tiktok"],
+  "Alight Motion": ["alight motion", "animasi", "edit video", "motion"],
+  "Lightroom Premium": ["lightroom", "preset", "luts", "foto"],
+  "VSCO Premium": ["vsco", "preset", "luts", "foto"],
+  "Picsart Gold": ["picsart", "edit foto", "desain"], "Picsart Pro (7 hari)": ["picsart", "edit foto", "desain"],
+  "Meitu VIP": ["edit foto", "foto"], "Facetune VIP": ["edit foto", "foto"], "Prequel Gold": ["edit foto", "preset", "foto"],
+  "Remini Pro": ["edit foto", "foto"], "Wink": ["edit video", "video"],
+  "ibis Paint X": ["menggambar", "gambar", "ilustrasi", "brush", "procreate"],
+  "ChatGPT": ["prompt", "chatgpt", "ai"], "Claude Pro": ["prompt", "claude", "ai"], "Gemini": ["prompt", "gemini", "ai"],
+  "Perplexity Pro": ["riset", "prompt", "ai"], "Gamma Pro": ["presentasi", "ppt", "slide", "ai"],
+  "Grammarly Premium": ["menulis", "skripsi", "essay", "bahasa inggris"], "QuillBot Premium": ["skripsi", "parafrase", "menulis", "essay"],
+  "DeepL Pro": ["terjemah", "bahasa inggris", "bahasa"],
+  "Microsoft 365": ["excel", "spreadsheet", "word", "powerpoint", "ppt"], "Google One": ["spreadsheet", "google sheet"],
+  "Notion Plus": ["notion", "planner", "tracker"], "Zoom Meeting Pro": ["webinar", "mengajar", "kelas online"],
+  "Duolingo": ["bahasa", "english", "inggris", "jepang", "korea"], "ELSA Speak": ["english", "inggris", "speaking", "bahasa"],
+  "Cake Plus": ["english", "inggris", "korea", "bahasa"], "Busuu Premium": ["bahasa", "english", "inggris"],
+  "Coursera Plus": ["kelas online", "course", "belajar"], "Udemy Personal Plan": ["kelas online", "course", "belajar"],
+  "Skillshare": ["kelas online", "course", "desain"],
+  "Medium Membership": ["menulis", "blog"], "Scribd Premium": ["ebook", "buku"], "Wattpad Premium": ["menulis", "novel", "cerita"],
+  "JSTOR Access": ["skripsi", "riset", "jurnal"],
+};
+
 window.PUSATKU = {
   site: {
     name: "pusatku.com",
@@ -202,6 +229,7 @@ window.PUSATKU = {
       id, type: "own", sub, title: name, price: null, priceNote: "Harga [ISI]", url: "",
       // Sampul buatan pusatku.com (img/produk/, dibuat dari nama & subkategori), bukan logo merek.
       image: `img/produk/${id}.svg`, imageAlt: `Sampul produk ${name}`,
+      pairs: PUSATKU_PAIRS[name] || [],
       summary: "[ISI: paket dan durasi, mis. 1 bulan]",
       tags: ["akun", "langganan", "premium", ...name.toLowerCase().split(/[^a-z0-9+]+/).filter(Boolean)],
       description: `[ISI: paket dan durasi, mis. 1 bulan atau 1 tahun.]\n\n`
