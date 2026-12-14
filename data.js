@@ -69,6 +69,16 @@ window.PUSATKU = {
       affiliateEmail: "pusatkusolusiglobal@gmail.com",
       minFee: { digital: 30, physical: 1 }, // persen
     },
+    // Topup & Pulsa lewat Digiflazz (api.digiflazz.com). Kunci API HANYA di server (.env), tidak pernah di situs.
+    // Alur: pembeli bayar lewat payment gateway → server memproses topup ke Digiflazz → Sukses / Pending / Gagal (refund).
+    topup: {
+      provider: "Digiflazz",
+      // Katalog produk (dibuat dev/topup_katalog.py dari katalog lengkap Digiflazz): satu kartu per brand per kategori.
+      dataUrl: "data/topup-katalog.json",
+      payment: "[ISI: payment gateway, mis. Midtrans / Xendit / Tripay / Duitku]",
+      markup: "[ISI: keuntungan per produk, mis. Rp1.000 atau 2%]",
+      refund: "[ISI: cara refund bila topup gagal, mis. dikembalikan ke metode bayar dalam 1x24 jam]",
+    },
     // Rekening Bersama otomatis (menu ≡ → Rekening Bersama, ?hal=rekber): untuk dua orang yang sudah sepakat
     // bertransaksi DI LUAR pusatku.com (media sosial, forum, grup jual beli). Tidak dipakai untuk iklan Marketplace.
     // Iklan Marketplace dikenakan biaya per hari selama tayang. feePerDay: angka rupiah, atau null selama belum ditentukan.
@@ -116,6 +126,10 @@ window.PUSATKU = {
                         { id: "belajar", label: "Belajar & bacaan" }, { id: "keamanan", label: "VPN & keamanan" }] },
     service:   { label: "Jasa",           icon: "tool",      actionLabel: "Tanya jasa ini",     external: false, archived: true,
                  subs: [{ id: "website", label: "Website" }, { id: "desain", label: "Desain & branding" }, { id: "konsultasi", label: "Konsultasi" }] },
+    // Topup & Pulsa: dijual sendiri, diproses lewat Digiflazz (lihat site.topup). Detail item berisi formulir:
+    // nomor/ID tujuan + pilihan nominal. Harga [ISI] sampai daftar harga Digiflazz tersambung.
+    topup:     { label: "Topup & Pulsa",  icon: "wallet",    actionLabel: "Beli",               external: false,
+                 subs: [] }, // dibuat otomatis dari data/topup-katalog.json (dev/topup_katalog.py)
     // Aplikasi: tidak memakai url tunggal, tapi daftar platforms (lihat contoh di ITEMS)
     app:       { label: "Aplikasi",       icon: "phone",     actionLabel: "Unduh",              external: true  },
     // ownerOnly: hanya disediakan pusatku.com.

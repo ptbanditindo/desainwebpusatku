@@ -13,3 +13,7 @@ dev/preview-data.json
 data/lynk-products.json
 # Ekspor katalog Affiliate Products Lynk.id (data kreator lain, hanya untuk dipakai lokal)
 data/lynk-katalog/
+data/digiflazz-harga.json
+data/digiflazz-transaksi.json
+data/digiflazz/
+__pycache__/

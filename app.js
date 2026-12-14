@@ -400,8 +400,8 @@
         ${it.attrs?.length ? `<dl class="attrs">${it.attrs.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>` : ""}
         <div class="detail__desc">${desc.split(/\n{2,}/).map((p) => `<p>${esc(p)}</p>`).join("")}</div>
         ${seriesHTML(it)}
-        ${it.platforms?.length && it.price == null ? "" : `<div class="detail__buy">${priceHTML(it)}</div>`}
-        ${actionButtonHTML(it)}
+        ${it.topup ? topupFormHTML(it) : `${it.platforms?.length && it.price == null ? "" : `<div class="detail__buy">${priceHTML(it)}</div>`}
+        ${actionButtonHTML(it)}`}
         ${chatButtonHTML(it)}
         ${pairsHTML(it)}
       </div>`;
@@ -411,6 +411,136 @@
     if (push) syncURL();
   }
   // Seri (Part 1, 2, 3, …): tampilkan semua bagian supaya pembeli tidak hanya membeli sebagian
+  /* ---------- Topup & Pulsa (Digiflazz): formulir di detail ----------
+     Katalog dari data/topup-katalog.json: satu kartu per brand; it.topup.groups = [{t: jenis, p: [{l, d, s, i}]}].
+     Setiap produk tampil satu kali; seller cadangan diatur di server (dev/digiflazz.py, fungsi beli).
+     Pembayaran belum tersambung: tombol "Segera hadir" sampai payment gateway + server Digiflazz siap. */
+  const onlyDigits = (s) => String(s || "").replace(/\D/g, "").replace(/^62/, "0");
+  const TOPUP_INPUT = {
+    phone: [{ id: "no", label: "Nomor HP tujuan", type: "tel", hint: "Contoh: 081234567890" }],
+    pln: [{ id: "no", label: "Nomor meter / ID pelanggan PLN", hint: "11 sampai 12 angka di meteran atau struk" }],
+    customer: [{ id: "no", label: "Nomor pelanggan", hint: "Lihat di kartu, tagihan, atau aplikasi layanannya" }],
+    email: [{ id: "no", label: "Email atau nomor HP penerima", type: "text", hint: "Kode voucher dikirim ke sini" }],
+    account: [{ id: "no", label: "Username atau tautan akun", type: "text", hint: "Pastikan akunnya publik" }],
+    game: [{ id: "uid", label: "User ID / Player ID", hint: "Angka di profil game" }],
+  };
+  // Game yang butuh kolom tambahan
+  const GAME_FIELDS = {
+    "MOBILE LEGENDS": [{ id: "uid", label: "User ID", hint: "Angka di profil game, mis. 12345678" }, { id: "zone", label: "Zone ID", hint: "Angka dalam kurung di sebelah User ID" }],
+    "GENSHIN IMPACT": [{ id: "uid", label: "UID", hint: "9 angka di pojok kanan bawah layar game" }, { id: "server", label: "Server", options: ["Asia", "America", "Europe", "TW, HK, MO"] }],
+    "HONKAI STAR RAIL": [{ id: "uid", label: "UID", hint: "Angka di profil game" }, { id: "server", label: "Server", options: ["Asia", "America", "Europe", "TW, HK, MO"] }],
+  };
+  function operatorOf(num) {
+    const n = onlyDigits(num);
+    if (n.length < 4) return null;
+    return D.ITEMS.find((x) => x.type === "topup" && x.sub === "pulsa" && x.topup?.prefixes?.includes(n.slice(0, 4))) || null;
+  }
+  // Sampul sementara untuk brand tanpa gambar: warna per subkategori + nama brand
+  const COVER_BG = { pulsa: "#153E75", data: "#153E75", emoney: "#1D4A5C", game: "#2E3A6E", voucher: "#5A3E2B", tv: "#1D4A5C", pln: "#5A4A12" };
+  function topupCover(title, sub) {
+    const words = title.split(" "), lines = [];
+    for (const w of words) { const l = lines.at(-1); if (l && (l + " " + w).length <= 14) lines[lines.length - 1] = l + " " + w; else lines.push(w); }
+    const shown = lines.slice(0, 3), size = shown.some((l) => l.length > 11) ? 64 : 76;
+    const y0 = 300 - ((shown.length - 1) * (size + 10)) / 2 + size / 3;
+    const xml = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600"><rect width="800" height="600" fill="${COVER_BG[sub] || "#2B3542"}"/>`
+      + shown.map((l, i) => `<text x="400" y="${y0 + i * (size + 10)}" text-anchor="middle" font-family="system-ui,Segoe UI,Roboto,Arial,sans-serif" font-size="${size}" font-weight="700" fill="#FFFFFF">${xml(l)}</text>`).join("")
+      + `</svg>`;
+    return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  }
+  async function withTopup(base) {
+    const url = base.site.topup?.dataUrl;
+    if (!url) return base;
+    try {
+      const res = await fetch(url, { cache: "no-cache" });
+      if (!res.ok) return base;
+      const cat = await res.json();
+      if (!cat.items?.length) return base;
+      const items = cat.items.map((x) => ({
+        id: x.id, type: "topup", sub: x.sub, subLabel: x.subLabel, title: x.title, summary: x.summary,
+        image: x.image || topupCover(x.title, x.sub), imageAlt: `Sampul ${x.title}`,
+        price: null, priceNote: "Harga [ISI]", url: "",
+        tags: [...(x.tags || []), ...x.groups.flatMap((g) => g.p.map((p) => p.l))],
+        topup: { input: x.input, brand: x.tags?.[1], prefixes: x.prefixes, operator: x.operator, groups: x.groups },
+      }));
+      return {
+        ...base,
+        TYPES: { ...base.TYPES, topup: { ...base.TYPES.topup, subs: cat.subs || [] } },
+        ITEMS: [...base.ITEMS.filter((it) => it.type !== "topup"), ...items],
+      };
+    } catch (err) {
+      console.warn("pusatku: katalog topup gagal dimuat", err);
+      return base;
+    }
+  }
+  function topupFields(it) {
+    const t = it.topup;
+    const fields = t.input === "game" ? GAME_FIELDS[(t.brand || "").toUpperCase()] || TOPUP_INPUT.game : TOPUP_INPUT[t.input] || TOPUP_INPUT.customer;
+    return fields.map((f) => f.options
+      ? `<div class="field"><label for="tp-${esc(f.id)}">${esc(f.label)}</label>
+          <select id="tp-${esc(f.id)}" name="${esc(f.id)}" required><option value="">Pilih ${esc(f.label.toLowerCase())}</option>${f.options.map((o) => `<option>${esc(o)}</option>`).join("")}</select></div>`
+      : `<div class="field"><label for="tp-${esc(f.id)}">${esc(f.id === "no" && t.operator ? `Nomor HP ${t.operator}` : f.label)}</label>
+          <input id="tp-${esc(f.id)}" name="${esc(f.id)}" ${f.type === "tel" ? 'type="tel" autocomplete="tel"' : f.type === "text" ? 'type="text"' : 'inputmode="numeric"'} required aria-describedby="tp-${esc(f.id)}-msg">
+          <p class="field__hint" id="tp-${esc(f.id)}-msg" aria-live="polite">${esc(f.hint || "")}</p></div>`).join("");
+  }
+  function denomsHTML(it, gi, q = "") {
+    const g = it.topup.groups[gi];
+    const nq = norm(q.trim());
+    const list = g.p.map((p, i) => [p, i]).filter(([p]) => !nq || norm(p.l + " " + (p.d || "")).includes(nq));
+    if (!list.length) return `<p class="detail__note">Tidak ada pilihan yang cocok dengan "${esc(q)}".</p>`;
+    return list.map(([p, i]) => `<label class="denom">
+        <input type="radio" name="denom" value="${gi}:${i}" required>
+        <span class="denom__name">${esc(p.l)}</span>
+        ${p.d ? `<span class="denom__desc">${esc(p.d)}</span>` : ""}
+        <span class="denom__price">Harga [ISI]</span></label>`).join("");
+  }
+  function topupFormHTML(it) {
+    const groups = it.topup.groups;
+    const total = groups.reduce((n, g) => n + g.p.length, 0);
+    return `<form class="topup" id="topup-form" novalidate data-topup="${esc(it.id)}">
+      ${topupFields(it)}
+      ${groups.length > 1 ? `<div class="field"><label for="tp-group">Jenis</label>
+        <select id="tp-group" name="group">${groups.map((g, i) => `<option value="${i}">${esc(g.t)} (${g.p.length})</option>`).join("")}</select></div>` : ""}
+      <fieldset class="denoms"><legend>Pilih ${it.sub === "pulsa" || it.sub === "emoney" || it.sub === "pln" ? "nominal" : "produk"}</legend>
+        ${total > 24 ? `<div class="field denoms__find"><label class="sr-only" for="tp-find">Cari pilihan</label>
+          <input id="tp-find" type="search" placeholder="Cari, mis. 50.000 atau 10 GB" autocomplete="off"></div>` : ""}
+        <div class="denoms__grid" id="tp-denoms">${denomsHTML(it, 0)}</div>
+      </fieldset>
+      <p class="topup__sum" id="topup-sum" aria-live="polite">Pilih ${it.sub === "pulsa" ? "nominal" : "produk"} untuk melihat total.</p>
+      <p class="detail__note">Pembayaran (QRIS, transfer bank, e-wallet) belum tersambung. Setelah tersambung, pesanan diproses otomatis setelah pembayaran berhasil.</p>
+      <button class="btn btn--wide" type="button" disabled>Segera hadir</button>
+    </form>`;
+  }
+  // Cek operator dari awalan nomor, ganti jenis, cari pilihan, dan ringkasan pilihan
+  $("detail-body").addEventListener("input", (e) => {
+    const form = e.target.closest("#topup-form");
+    if (!form) return;
+    const it = D.ITEMS.find((x) => x.id === form.dataset.topup);
+    if (!it) return;
+    const gi = +($("tp-group")?.value || 0);
+    if (e.target.id === "tp-group" || e.target.id === "tp-find") {
+      $("tp-denoms").innerHTML = denomsHTML(it, gi, $("tp-find")?.value || "");
+      $("topup-sum").textContent = "Pilih produk untuk melihat total.";
+      return;
+    }
+    if (e.target.id === "tp-no" && it.topup.prefixes) {
+      const n = onlyDigits(e.target.value);
+      const op = operatorOf(n);
+      const msg = $("tp-no-msg");
+      if (n.length < 4) msg.textContent = "Contoh: 081234567890";
+      else if (it.topup.prefixes.includes(n.slice(0, 4))) msg.textContent = n.length < 10 ? "Nomor belum lengkap." : `Nomor ${it.topup.operator}.`;
+      else if (op && op.topup.operator !== it.topup.operator) {
+        const twin = D.ITEMS.find((x) => x.type === "topup" && x.sub === it.sub && x.topup?.operator === op.topup.operator);
+        msg.innerHTML = `Nomor ini sepertinya ${esc(op.topup.operator)}, bukan ${esc(it.topup.operator)}.${twin ? ` <button class="link-btn" type="button" data-open-item="${esc(twin.id)}">Buka ${esc(twin.title)}</button>` : ""}`;
+      } else msg.textContent = "Awalan nomor tidak dikenali. Periksa lagi nomornya.";
+    }
+    if (e.target.name === "denom") {
+      const [g, i] = e.target.value.split(":").map(Number);
+      const p = it.topup.groups[g].p[i];
+      $("topup-sum").textContent = `${p.l} · Harga [ISI]`;
+    }
+  });
+
   /* "Cocok dipakai bersama": produk Affiliate yang cocok dengan akun/langganan ini (kata kunci di it.pairs,
      lihat PUSATKU_PAIRS di data.js). Paling banyak 4, yang paling banyak cocok dulu, lalu yang terlaris. */
   function pairsFor(it) {
@@ -524,6 +654,7 @@
     percent: '<path d="M18 6L6 18"/><circle cx="7.5" cy="7.5" r="2.5"/><circle cx="16.5" cy="16.5" r="2.5"/>',
     eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
     phone: '<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/>',
+    wallet: '<rect x="3.5" y="6" width="17" height="13" rx="2"/><path d="M3.5 10h17M15.5 14.5h2"/>',
     laptop: '<rect x="5" y="5" width="14" height="10" rx="1.5"/><path d="M3 19h18"/>',
     globe: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.6 2.5 14.4 0 17M12 3.5c-2.5 2.6-2.5 14.4 0 17"/>',
     user: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20a7.5 7.5 0 0115 0"/>',
@@ -1653,6 +1784,7 @@
     }
     // Jumlah di menu kategori tidak menghitung item habis (karena tidak tampil saat menjelajah)
     D = await withLynk(D);
+    D = await withTopup(D);
     D = withOwnerProducts(D);
     // Iklan Marketplace dari pengguna yang sudah disetujui owner ikut tampil di katalog
     const userAds = PK.ads.get().filter((a) => PK.adStatus(a) === "live").map((a) => ({ ...a, type: "classified" }));

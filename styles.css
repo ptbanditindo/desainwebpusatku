@@ -868,6 +868,26 @@ fieldset.field { border: 0; margin: 0; padding: 0; min-width: 0; }
 .report { display: flex; flex-direction: column; gap: 14px; }
 .report__item { margin: 0; font-weight: 600; }
 /* Seri (Part 1, 2, 3, …) di detail produk */
+/* Topup & Pulsa: formulir di detail (nomor/ID + pilihan nominal) */
+.topup { display: flex; flex-direction: column; gap: 14px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+.denoms { margin: 0; padding: 0; border: 0; min-width: 0; }
+.denoms legend { padding: 0; margin-bottom: 8px; font-size: 14px; font-weight: 500; }
+.denoms__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr)); gap: 8px; }
+.denom {
+  position: relative; display: flex; flex-direction: column; gap: 2px; min-height: 64px; padding: 10px 12px;
+  border: 1px solid var(--edge); border-radius: var(--radius); background: var(--surface); cursor: pointer;
+}
+.denom:hover { border-color: var(--ink); }
+.denom input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.denom:has(input:checked) { border: 2px solid var(--navy); background: var(--tint); padding: 9px 11px; }
+.denom:has(input:focus-visible) { outline: 2px solid var(--navy); outline-offset: 2px; }
+.denom__name { font-weight: 600; color: var(--ink); }
+.denom__price { font-size: 13px; color: var(--muted); }
+.denom__desc { font-size: 13px; color: var(--ink); opacity: .8; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.denoms__find { margin-bottom: 8px; }
+.denoms__grid { max-height: 420px; overflow-y: auto; padding: 2px; }
+.topup__sum { margin: 0; font-weight: 500; }
+
 /* "Cocok dipakai bersama" di detail Produk Digital: produk Affiliate pasangan */
 .pairs { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
 .pairs__title { margin: 0; font-size: 16px; font-weight: 600; color: var(--ink); }
