@@ -449,15 +449,36 @@
     if (n.length < 4) return null;
     return D.ITEMS.find((x) => x.type === "topup" && x.sub === "pulsa" && x.topup?.prefixes?.includes(n.slice(0, 4))) || null;
   }
-  // Sampul sementara untuk brand tanpa gambar: warna per subkategori + nama brand
-  const COVER_BG = { pulsa: "#153E75", data: "#153E75", emoney: "#1D4A5C", game: "#2E3A6E", voucher: "#5A3E2B", tv: "#1D4A5C", pln: "#5A4A12" };
+  // Sampul untuk brand tanpa logo resmi: warna + ikon jenis produk + nama brand; topup negara memakai benderanya
+  const COVER_BG = { pulsa: "#153E75", data: "#153E75", emoney: "#1D4A5C", game: "#2E3A6E", voucher: "#5A3E2B", tv: "#1D4A5C",
+    pln: "#5A4A12", gas: "#5A3E2B", esim: "#153E75", bundling: "#2E3A6E", "luar-negeri": "#2B3542" };
+  // Ikon putih (koordinat 24x24), digambar besar di atas nama
+  const COVER_GLYPH = {
+    game: '<path d="M7 8h10a5 5 0 0 1 5 5v1.5a2.5 2.5 0 0 1-4.4 1.6L16 14H8l-1.6 2.1A2.5 2.5 0 0 1 2 14.5V13a5 5 0 0 1 5-5z"/><path fill="COLOR" d="M6 11h1.5V9.5h1V11H10v1H8.5v1.5h-1V12H6zM15.5 10.5a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8zM17.6 12.4a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8z"/>',
+    voucher: '<path d="M3 7h18v3.2a1.8 1.8 0 0 0 0 3.6V17H3v-3.2a1.8 1.8 0 0 0 0-3.6z"/><path fill="COLOR" d="M9.5 8.5h1v1h-1zm0 2.5h1v1h-1zm0 2.5h1v1h-1z"/>',
+    tv: '<path d="M3 6h18v11H3z"/><path d="M9 19h6v1.5H9z"/><path fill="COLOR" d="M5 8h14v7H5z"/>',
+    esim: '<path d="M7 3h7l4 4v14H7z"/><path fill="COLOR" d="M9.5 11h6v6.5h-6z"/>',
+    gas: '<path d="M12 3c3 4 6 6.5 6 10.5A6 6 0 0 1 6 13.5C6 10 8.5 8 9.5 5.5 11 8 12 9 12 11c1-1.5 1-4.5 0-8z"/>',
+    bundling: '<path d="M4 8l8-4 8 4v9l-8 4-8-4z"/><path fill="COLOR" d="M12 12.2L5 8.7v.9l7 3.5 7-3.5v-.9z"/>',
+    default: '<path d="M4 6h16v13H4z"/><path fill="COLOR" d="M4 9h16v1.5H4zM15 13.5h3v1.5h-3z"/>',
+  };
+  const FLAGS = {
+    china: '<rect width="800" height="600" fill="#DE2910"/><path fill="#FFDE00" d="M160 90l23.5 72.4H260l-61.7 44.8 23.6 72.4L160 234.8l-61.6 44.8 23.5-72.4-61.6-44.8h76.1z"/>',
+    vietnam: '<rect width="800" height="600" fill="#DA251D"/><path fill="#FFFF00" d="M400 150l35.3 108.6h114.2l-92.4 67.1 35.3 108.6L400 367.2l-92.4 67.1 35.3-108.6-92.4-67.1h114.2z"/>',
+    thailand: '<rect width="800" height="600" fill="#A51931"/><rect y="100" width="800" height="400" fill="#F4F5F8"/><rect y="200" width="800" height="200" fill="#2D2A4A"/>',
+  };
   function topupCover(title, sub) {
-    const words = title.split(" "), lines = [];
-    for (const w of words) { const l = lines.at(-1); if (l && (l + " " + w).length <= 14) lines[lines.length - 1] = l + " " + w; else lines.push(w); }
-    const shown = lines.slice(0, 3), size = shown.some((l) => l.length > 11) ? 64 : 76;
-    const y0 = 300 - ((shown.length - 1) * (size + 10)) / 2 + size / 3;
     const xml = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600"><rect width="800" height="600" fill="${COVER_BG[sub] || "#2B3542"}"/>`
+    const country = Object.keys(FLAGS).find((c) => sub === "luar-negeri" && title.toLowerCase().startsWith(c));
+    if (country) return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">${FLAGS[country]}</svg>`);
+    const words = title.split(" "), lines = [];
+    for (const w of words) { const l = lines.at(-1); if (l && (l + " " + w).length <= 16) lines[lines.length - 1] = l + " " + w; else lines.push(w); }
+    const shown = lines.slice(0, 2), size = shown.some((l) => l.length > 12) ? 52 : 62;
+    const bg = COVER_BG[sub] || "#2B3542";
+    const glyph = (COVER_GLYPH[sub] || COVER_GLYPH.default).replaceAll("COLOR", bg);
+    const y0 = shown.length > 1 ? 410 : 440;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600"><rect width="800" height="600" fill="${bg}"/>`
+      + `<g transform="translate(316 90) scale(7)" fill="#FFFFFF">${glyph}</g>`
       + shown.map((l, i) => `<text x="400" y="${y0 + i * (size + 10)}" text-anchor="middle" font-family="system-ui,Segoe UI,Roboto,Arial,sans-serif" font-size="${size}" font-weight="700" fill="#FFFFFF">${xml(l)}</text>`).join("")
       + `</svg>`;
     return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
