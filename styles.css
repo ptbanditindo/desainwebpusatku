@@ -885,6 +885,10 @@ fieldset.field { border: 0; margin: 0; padding: 0; min-width: 0; }
 .denom__price { font-size: 13px; color: var(--muted); }
 .denom__desc { font-size: 13px; color: var(--ink); opacity: .8; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .denoms__find { margin-bottom: 8px; }
+.denom--off { background: var(--canvas); cursor: not-allowed; border-style: dashed; }
+.denom--off:hover { border-color: var(--edge); }
+.denom--off input { cursor: not-allowed; }
+.denom--off .denom__name { color: var(--muted); }
 .denoms__grid { max-height: 420px; overflow-y: auto; padding: 2px; }
 .topup__sum { margin: 0; font-weight: 500; }
 

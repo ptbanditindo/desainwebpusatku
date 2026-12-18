@@ -459,7 +459,7 @@
       const items = cat.items.map((x) => ({
         id: x.id, type: "topup", sub: x.sub, subLabel: x.subLabel, title: x.title, summary: x.summary,
         image: x.image || topupCover(x.title, x.sub), imageAlt: `Sampul ${x.title}`,
-        price: null, priceNote: "Harga [ISI]", url: "",
+        price: null, priceNote: x.unavailable ? "Belum tersedia" : "Harga [ISI]", url: "",
         tags: [...(x.tags || []), ...x.groups.flatMap((g) => g.p.map((p) => p.l))],
         topup: { input: x.input, brand: x.tags?.[1], prefixes: x.prefixes, operator: x.operator, groups: x.groups },
       }));
@@ -488,11 +488,12 @@
     const nq = norm(q.trim());
     const list = g.p.map((p, i) => [p, i]).filter(([p]) => !nq || norm(p.l + " " + (p.d || "")).includes(nq));
     if (!list.length) return `<p class="detail__note">Tidak ada pilihan yang cocok dengan "${esc(q)}".</p>`;
-    return list.map(([p, i]) => `<label class="denom">
-        <input type="radio" name="denom" value="${gi}:${i}" required>
+    // Produk tanpa seller aktif (s = 0) tetap tampil, tapi tidak bisa dipilih
+    return list.map(([p, i]) => `<label class="denom${p.s ? "" : " denom--off"}">
+        <input type="radio" name="denom" value="${gi}:${i}" required${p.s ? "" : " disabled"}>
         <span class="denom__name">${esc(p.l)}</span>
         ${p.d ? `<span class="denom__desc">${esc(p.d)}</span>` : ""}
-        <span class="denom__price">Harga [ISI]</span></label>`).join("");
+        <span class="denom__price">${p.s ? "Harga [ISI]" : "Belum tersedia"}</span></label>`).join("");
   }
   function topupFormHTML(it) {
     const groups = it.topup.groups;

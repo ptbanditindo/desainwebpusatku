@@ -60,6 +60,9 @@ IMAGE = {("Pulsa", "TELKOMSEL"): "tp-pulsa-telkomsel", ("Pulsa", "INDOSAT"): "tp
          ("Games", "GENSHIN IMPACT"): "tp-game-genshin", ("Games", "HONOR OF KINGS"): "tp-game-hok"}
 
 
+IMAGE_CI = {(c, b.upper()): v for (c, b), v in IMAGE.items()}
+
+
 def slug(s):
     return re.sub(r"[^a-z0-9]+", "-", str(s).lower()).strip("-")
 
@@ -90,7 +93,8 @@ def num_key(name):
 
 
 def main():
-    rows = [r for r in json.load(open(SRC, encoding="utf-8"))["rows"] if (r[5] or 0) > 0]
+    # Semua produk ikut (keputusan owner). Produk tanpa seller aktif (s = 0) tampil "Belum tersedia" dan tidak bisa dipilih.
+    rows = json.load(open(SRC, encoding="utf-8"))["rows"]
     cards = {}
     for cat, brand, jenis, nama, desc, sellers, _, pid in rows:
         if cat not in CAT:
@@ -98,7 +102,7 @@ def main():
         key = (cat, brand)
         c = cards.setdefault(key, {"types": {}})
         c["types"].setdefault(jenis or "Umum", []).append(
-            {"l": short_label(nama, brand), **({"d": desc} if buyer_desc(desc, nama) else {}), "s": sellers, "i": pid})
+            {"l": short_label(nama, brand), **({"d": desc} if buyer_desc(desc, nama) else {}), "s": sellers or 0, "i": pid})
     items = []
     for (cat, brand), c in cards.items():
         sub, sublabel, inp = CAT[cat]
@@ -108,13 +112,18 @@ def main():
         types = sorted(c["types"].items(), key=lambda kv: (kv[0] != "Umum", -len(kv[1]), kv[0]))
         groups = [{"t": t, "p": sorted(ps, key=lambda p: num_key(p["l"]))} for t, ps in types]
         total = sum(len(g["p"]) for g in groups)
+        ready = sum(1 for g in groups for p in g["p"] if p["s"] > 0)
+        summary = (f"{total} pilihan {sublabel.lower()} {nice(brand)}." if total > 1 else f"{sublabel} {nice(brand)}.")
+        if ready == 0:
+            summary = f"{sublabel} {nice(brand)}: belum tersedia (belum ada seller aktif)."
+        elif ready < total:
+            summary = f"{ready} dari {total} pilihan {sublabel.lower()} {nice(brand)} tersedia."
         it = {
             "id": f"tp-{slug(cat)}-{slug(brand)}", "sub": sub, "subLabel": sublabel, "title": title,
-            "summary": f"{total} pilihan {sublabel.lower()} {nice(brand)}." if total > 1 else f"{sublabel} {nice(brand)}.",
-            "input": inp, "groups": groups,
+            "summary": summary, "input": inp, "groups": groups, **({"unavailable": True} if ready == 0 else {}),
             "tags": [cat.lower(), brand.lower(), *[g["t"].lower() for g in groups[:12]]],
         }
-        if key := IMAGE.get((cat, brand)):
+        if key := IMAGE_CI.get((cat, brand.upper())):
             it["image"] = f"img/produk/{key}.svg"
         if inp == "phone" and brand in PREFIX:
             it["prefixes"] = PREFIX[brand]
