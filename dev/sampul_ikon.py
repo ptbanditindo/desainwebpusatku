@@ -30,8 +30,36 @@ def edge(img):
     return "#%02X%02X%02X" % avg, spread
 
 
+def logo_image_cover(img, title):
+    """Logo gambar dari situs resmi (sering memanjang dan/atau transparan): proporsi asli dipertahankan,
+    diletakkan di tengah area 560x360; latar gelap untuk logo terang, putih untuk logo gelap."""
+    bbox = img.getchannel("A").getbbox()
+    if bbox:
+        img = img.crop(bbox)
+    w, h = img.size
+    scale = min(560 / w, 360 / h)
+    tw, th = max(1, round(w * scale)), max(1, round(h * scale))
+    small = img.resize((min(tw, 640), min(th, 420)), Image.LANCZOS)
+    sw, sh = small.size
+    opaque = [p for p in (small.getpixel((x, y)) for x in range(0, sw, 2) for y in range(0, sh, 2)) if p[3] > 128]
+    light = opaque and sum(0.2126 * p[0] + 0.7152 * p[1] + 0.0722 * p[2] for p in opaque) / len(opaque) > 150
+    bg = "#1B2633" if light else "#FFFFFF"
+    buf = io.BytesIO()
+    small.save(buf, "WEBP", quality=85, method=6)
+    b64 = base64.b64encode(buf.getvalue()).decode()
+    esc = title.replace("&", "&amp;").replace("<", "&lt;").replace('"', "&quot;")
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img" aria-label="{esc}">\n'
+            f'<rect width="800" height="600" fill="{bg}"/>\n'
+            f'<image href="data:image/webp;base64,{b64}" x="{(800 - tw) / 2:.0f}" y="{(600 - th) / 2:.0f}" width="{tw}" height="{th}"/>\n</svg>\n')
+
+
 def cover(png, title):
     img = Image.open(png).convert("RGBA")
+    w, h = img.size
+    transparent = img.getchannel("A").getextrema()[0] < 250
+    # Bukan ikon aplikasi kotak (logo memanjang atau berlatar transparan): pertahankan proporsinya
+    if transparent or not 0.85 <= w / h <= 1.18:
+        return logo_image_cover(img, title)
     bg, spread = edge(img)
     small = img.resize((192, 192), Image.LANCZOS)
     buf = io.BytesIO()
