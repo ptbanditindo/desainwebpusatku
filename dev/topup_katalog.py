@@ -125,6 +125,8 @@ def main():
         }
         if key := IMAGE_CI.get((cat, brand.upper())):
             it["image"] = f"img/produk/{key}.svg"
+        elif (ROOT / "img" / "produk" / f"{it['id']}.svg").exists():  # sampul dari dev/sampul_ikon.py
+            it["image"] = f"img/produk/{it['id']}.svg"
         if inp == "phone" and brand in PREFIX:
             it["prefixes"] = PREFIX[brand]
             it["operator"] = nice(brand)

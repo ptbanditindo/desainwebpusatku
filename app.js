@@ -1,5 +1,6 @@
 (() => {
   const PAGE_SIZE = 9;
+  const TILE_PAGE = 60; // Topup, Pulsa & Game: ubin kecil, banyak sekaligus (ratusan brand game, voucher, dst.)
   const $ = (id) => document.getElementById(id);
   const esc = (s = "") =>
     String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -369,6 +370,19 @@
   }
 
   // Seluruh kartu bisa diklik: tombol judul diregangkan menutupi kartu (pola "stretched link")
+  // Ubin kecil untuk Topup, Pulsa & Game: sampul + nama + jumlah pilihan (klik = detail, sama seperti kartu)
+  function tileHTML(it) {
+    const groups = it.topup?.groups || [];
+    const total = groups.reduce((n, g) => n + g.p.length, 0);
+    const ready = groups.reduce((n, g) => n + g.p.filter((p) => p.s).length, 0);
+    const meta = !ready ? "Belum tersedia" : `${ready} pilihan`;
+    return `<article class="tile${ready ? "" : " tile--off"}">
+      ${it.image ? `<img class="tile__img" src="${esc(it.image)}" alt="" width="160" height="120" loading="lazy" decoding="async">` : ""}
+      <h3 class="tile__name"><button class="card__open" type="button" data-item="${esc(it.id)}">${esc(it.title)}</button></h3>
+      <p class="tile__meta">${esc(meta)}${ready && ready < total ? ` <span class="sr-only">dari ${total}</span>` : ""}</p>
+    </article>`;
+  }
+
   function cardHTML(it, pick = false) {
     const soldout = isSoldOut(it);
     return `<article class="card${pick ? " card--pick" : ""}${soldout ? " card--soldout" : ""}">
@@ -811,12 +825,16 @@
       .filter(Boolean).join(": ");
     $("results-title").textContent = q ? `Hasil untuk “${q}”` : title || "Item lainnya";
     $("results-count").textContent = `${list.length} item`;
-    $("results").innerHTML = list.slice(0, state.shown).map((it) => cardHTML(it)).join("");
+    // Kategori Topup, Pulsa & Game tampil sebagai ubin kecil (ikon + nama), banyak sekaligus
+    const tiles = state.type === "topup";
+    const shown = tiles ? Math.max(state.shown, TILE_PAGE) : state.shown;
+    $("results").classList.toggle("grid--tiles", tiles);
+    $("results").innerHTML = list.slice(0, shown).map((it) => (tiles ? tileHTML(it) : cardHTML(it))).join("");
     showState(list.length ? null : "empty");
 
-    const rest = list.length - state.shown;
+    const rest = list.length - shown;
     $("more").hidden = rest <= 0;
-    $("more").textContent = `Tampilkan ${Math.min(rest, PAGE_SIZE)} item lagi`;
+    $("more").textContent = `Tampilkan ${Math.min(rest, tiles ? TILE_PAGE : PAGE_SIZE)} item lagi`;
 
     renderChips();
     syncURL();
@@ -968,7 +986,10 @@
     state.type = type; state.sub = sub || null; state.special = null; state.shown = PAGE_SIZE;
     render();
   });
-  $("more").addEventListener("click", () => { state.shown += PAGE_SIZE; render(); });
+  $("more").addEventListener("click", () => {
+    state.shown = state.type === "topup" ? Math.max(state.shown, TILE_PAGE) + TILE_PAGE : state.shown + PAGE_SIZE;
+    render();
+  });
   $("reset").addEventListener("click", () => { clearAll(); render(); $("q").focus(); });
   $("retry").addEventListener("click", init);
   document.addEventListener("keydown", (e) => {
