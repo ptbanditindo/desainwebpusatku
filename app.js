@@ -498,13 +498,19 @@
           <p class="field__hint" id="tp-${esc(f.id)}-msg" aria-live="polite">${esc(f.hint || "")}</p></div>`).join("");
   }
   function denomsHTML(it, gi, q = "") {
-    const g = it.topup.groups[gi];
+    const groups = it.topup.groups;
     const nq = norm(q.trim());
-    const list = g.p.map((p, i) => [p, i]).filter(([p]) => !nq || norm(p.l + " " + (p.d || "")).includes(nq));
+    // Tanpa kata cari: pilihan dari jenis yang dipilih. Dengan kata cari: dicari di SEMUA jenis (nama jenis ikut tampil),
+    // supaya produk di jenis lain tetap ketemu. Kata cari dipecah per kata: "freedom 15 gb" cocok dengan "Freedom Internet 15 GB".
+    const words = nq.split(/\s+/).filter(Boolean);
+    const match = (p) => { const h = norm(p.l + " " + (p.d || "")); return words.every((w) => h.includes(w)); };
+    const list = (nq ? groups.map((g, k) => [g, k]) : [[groups[gi], gi]])
+      .flatMap(([g, k]) => g.p.map((p, i) => [p, i, k]).filter(([p]) => !nq || match(p)));
     if (!list.length) return `<p class="detail__note">Tidak ada pilihan yang cocok dengan "${esc(q)}".</p>`;
     // Produk tanpa seller aktif (s = 0) tetap tampil, tapi tidak bisa dipilih
-    return list.map(([p, i]) => `<label class="denom${p.s ? "" : " denom--off"}">
-        <input type="radio" name="denom" value="${gi}:${i}" required${p.s ? "" : " disabled"}>
+    return list.map(([p, i, k]) => `<label class="denom${p.s ? "" : " denom--off"}">
+        <input type="radio" name="denom" value="${k}:${i}" required${p.s ? "" : " disabled"}>
+        ${nq && groups.length > 1 ? `<span class="denom__group">${esc(groups[k].t)}</span>` : ""}
         <span class="denom__name">${esc(p.l)}</span>
         ${p.d ? `<span class="denom__desc">${esc(p.d)}</span>` : ""}
         <span class="denom__price">${p.s ? "Harga [ISI]" : "Belum tersedia"}</span></label>`).join("");
@@ -518,7 +524,7 @@
         <select id="tp-group" name="group">${groups.map((g, i) => `<option value="${i}">${esc(g.t)} (${g.p.length})</option>`).join("")}</select></div>` : ""}
       <fieldset class="denoms"><legend>Pilih ${it.sub === "pulsa" || it.sub === "emoney" || it.sub === "pln" ? "nominal" : "produk"}</legend>
         ${total > 24 ? `<div class="field denoms__find"><label class="sr-only" for="tp-find">Cari pilihan</label>
-          <input id="tp-find" type="search" placeholder="Cari, mis. 50.000 atau 10 GB" autocomplete="off"></div>` : ""}
+          <input id="tp-find" type="search" placeholder="Cari di semua jenis, mis. 50.000 atau 10 GB" autocomplete="off"></div>` : ""}
         <div class="denoms__grid" id="tp-denoms">${denomsHTML(it, 0)}</div>
       </fieldset>
       <p class="topup__sum" id="topup-sum" aria-live="polite">Pilih ${it.sub === "pulsa" ? "nominal" : "produk"} untuk melihat total.</p>
