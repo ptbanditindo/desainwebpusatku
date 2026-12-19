@@ -215,15 +215,19 @@
     if (!list.length && opts.filtered) return empty("Tidak ada pesanan di sini", "Tidak ada pesanan dengan status ini. Pilih status lain di atas.");
     if (!list.length) return empty("Belum ada pesanan", "Pesanan produk pusatku.com akan muncul di sini. Coba buat pesanan dari beranda sebagai pembeli untuk melihat alurnya.");
     return `<ul class="orders">${list.map((o) => {
-      const canShip = o.status === "process";
+      const tp = o.items.find((i) => i.topup)?.topup;
+      const df = o.digiflazz || {};
+      const canShip = o.status === "process" && !tp;
       return `<li class="box order">
         <div class="order__head"><span class="order__seller">${esc(o.id)}${o.demo ? ` <span class="chat__tag">Contoh</span>` : ""}</span>${statusTag(o)}</div>
         <p class="line__meta">${esc(PK.dateID(o.created, true))} · Pembeli: ${esc(o.buyer || "-")}</p>
         <ul class="order__items">${o.items.map((i) => `<li>${esc(i.title)} <span class="line__meta">× ${i.qty}</span></li>`).join("")}</ul>
+        ${tp ? `<p class="line__meta">Tujuan ${esc(tp.no || "-")}${tp.test ? " · mode uji" : ""} · Digiflazz: ${esc(df.status || "belum dikirim")}${df.sn ? ` · SN ${esc(df.sn)}` : ""}${df.message && df.status !== "Sukses" ? ` · ${esc(df.message)}` : ""}</p>` : ""}
         <div class="order__foot"><span>Total <strong>${rupiah(PK.orderTotal(o))}</strong> · Dana: ${o.status === "unpaid" ? "belum dibayar" : PK.isEscrowHeld(o) ? "ditahan pusatku.com" : o.status === "done" ? "diteruskan" : "-"}</span></div>
         ${canShip ? `<div class="buy-row"><button class="btn btn--primary" type="button" data-deliver="${esc(o.id)}">Kirim file / akses ke pembeli</button>
             <button class="btn btn--ghost" type="button" aria-disabled="true">Unggah file <span class="soon">Segera hadir</span></button></div>`
           : o.status === "unpaid" ? `<p class="line__meta">Menunggu pembeli membayar.</p>`
+          : o.status === "fail" ? `<p class="line__meta">Gagal di semua seller. Kembalikan dana pembeli lewat dashboard Tripay, lalu kabari lewat chat.</p>`
           : o.status === "ship" ? `<p class="line__meta">${o.auto ? "Link akses terkirim otomatis setelah pembayaran." : "File sudah diserahkan."} Menunggu pembeli menekan Pesanan diterima.</p>` : ""}
       </li>`;
     }).join("")}</ul>`;

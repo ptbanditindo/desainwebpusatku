@@ -333,6 +333,7 @@
     if (e.target.closest("[data-report-close]") || e.target === $("report")) $("report").close();
   });
   $("report").addEventListener("submit", (e) => { e.preventDefault(); submitReport(e.target); });
+  $("detail-body").addEventListener("submit", (e) => { if (e.target.id === "topup-form") { e.preventDefault(); submitTopup(e.target); } });
   $("report").addEventListener("close", () => { if (reportOpener?.isConnected) reportOpener.focus({ preventScroll: true }); reportOpener = null; });
 
   function labelsHTML(it) {
@@ -422,6 +423,7 @@
     if (!$("detail").open) $("detail").showModal();
     $("detail").scrollTop = 0;
     state.item = id;
+    if (it.topup) loadTopupPrices(it);
     if (push) syncURL();
   }
   // Seri (Part 1, 2, 3, …): tampilkan semua bagian supaya pembeli tidak hanya membeli sebagian
@@ -566,12 +568,13 @@
       .flatMap(([g, k]) => g.p.map((p, i) => [p, i, k]).filter(([p]) => !nq || match(p)));
     if (!list.length) return `<p class="detail__note">Tidak ada pilihan yang cocok dengan "${esc(q)}".</p>`;
     // Produk tanpa seller aktif (s = 0) tetap tampil, tapi tidak bisa dipilih
-    return list.map(([p, i, k]) => `<label class="denom${p.s ? "" : " denom--off"}">
-        <input type="radio" name="denom" value="${k}:${i}" required${p.s ? "" : " disabled"}>
+    const on = (p) => p.s && (!tpPrices || tpPrices[p.i]);
+    return list.map(([p, i, k]) => `<label class="denom${on(p) ? "" : " denom--off"}">
+        <input type="radio" name="denom" value="${k}:${i}" required${on(p) ? "" : " disabled"}>
         ${nq && groups.length > 1 ? `<span class="denom__group">${esc(groups[k].t)}</span>` : ""}
         <span class="denom__name">${esc(p.l)}</span>
         ${p.d ? `<span class="denom__desc">${esc(p.d)}</span>` : ""}
-        <span class="denom__price">${p.s ? "Harga [ISI]" : "Belum tersedia"}</span></label>`).join("");
+        <span class="denom__price">${!p.s ? "Belum tersedia" : tpPrices ? (tpPrices[p.i] ? rupiah(tpPrices[p.i]) : "Belum tersedia") : "Harga [ISI]"}</span></label>`).join("");
   }
   function topupFormHTML(it) {
     const groups = it.topup.groups;
@@ -586,8 +589,9 @@
         <div class="denoms__grid" id="tp-denoms">${denomsHTML(it, 0)}</div>
       </fieldset>
       <p class="topup__sum" id="topup-sum" aria-live="polite">Pilih ${it.sub === "pulsa" ? "nominal" : "produk"} untuk melihat total.</p>
-      <p class="detail__note">Pembayaran (QRIS, transfer bank, e-wallet) belum tersambung. Setelah tersambung, pesanan diproses otomatis setelah pembayaran berhasil.</p>
-      <button class="btn btn--wide" type="button" disabled>Segera hadir</button>
+      <p class="detail__note" id="tp-note">Memuat harga…</p>
+      <p class="field__hint" id="tp-err" role="alert"></p>
+      <button class="btn btn--primary btn--wide" type="submit" id="tp-buy" disabled>Beli</button>
     </form>`;
   }
   // Cek operator dari awalan nomor, ganti jenis, cari pilihan, dan ringkasan pilihan
@@ -616,9 +620,70 @@
     if (e.target.name === "denom") {
       const [g, i] = e.target.value.split(":").map(Number);
       const p = it.topup.groups[g].p[i];
-      $("topup-sum").textContent = `${p.l} · Harga [ISI]`;
+      $("topup-sum").textContent = `${p.l} · ${tpPrices?.[p.i] ? rupiah(tpPrices[p.i]) : "Harga [ISI]"}`;
     }
+    if ($("tp-buy") && tpPrices) $("tp-buy").disabled = !form.querySelector("input[name='denom']:checked");
   });
+
+  /* Beli topup: harga & mode dari server (dev/preview.py → dev/topup_order.py). Tanpa server: harga [ISI], tombol mati.
+     Mode uji = produk uji resmi Digiflazz (tidak ada pulsa sungguhan), sampai daftar harga diambil dengan Production Key. */
+  let tpPrices = null;
+  let tpMode = null;
+  async function loadTopupPrices(it) {
+    tpPrices = null;
+    try {
+      const r = await fetch(`/__topup/harga?card=${encodeURIComponent(it.id)}`, { cache: "no-store" });
+      if (!r.ok) throw new Error();
+      const j = await r.json();
+      if (state.item !== it.id || !$("topup-form")) return;
+      tpPrices = j.prices || {};
+      tpMode = j.mode;
+      $("tp-denoms").innerHTML = denomsHTML(it, +($("tp-group")?.value || 0), $("tp-find")?.value || "");
+      $("tp-note").textContent = j.mode === "uji"
+        ? "Mode uji Digiflazz: tidak ada pulsa sungguhan yang dikirim. Pakai nomor uji 087800001230 (berhasil), 087800001232 (gagal), atau 087800001233 (tertunda)."
+        : "Diproses otomatis setelah pembayaran berhasil. Riwayat dan nomor SN/token ada di Pesanan saya.";
+    } catch {
+      if ($("tp-note")) $("tp-note").textContent = "Pembelian online belum tersambung.";
+      if ($("tp-buy")) { $("tp-buy").disabled = true; $("tp-buy").textContent = "Segera hadir"; }
+    }
+  }
+  async function submitTopup(form) {
+    const it = D.ITEMS.find((x) => x.id === form.dataset.topup);
+    const err = (t) => { $("tp-err").textContent = t; };
+    err("");
+    if (!session) { closeDetail(); return openAuth(); }
+    const picked = form.querySelector("input[name='denom']:checked");
+    if (!picked) return err("Pilih produk dulu.");
+    const target = {};
+    for (const el of form.querySelectorAll("#tp-no, #tp-uid, #tp-zone, #tp-server")) {
+      if (!el.value.trim()) { el.focus(); return err(`${form.querySelector(`label[for='${el.id}']`)?.textContent || "Kolom"} belum diisi.`); }
+      target[el.name] = el.name === "no" && it.topup.input === "phone" ? onlyDigits(el.value) : el.value.trim();
+    }
+    const [g, i] = picked.value.split(":").map(Number);
+    const p = it.topup.groups[g].p[i];
+    const btn = $("tp-buy");
+    btn.disabled = true;
+    try {
+      const r = await fetch("/__topup/pesan", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ card: it.id, pid: p.i, target }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || "Pesanan belum bisa dibuat.");
+      const now = Date.now();
+      const o = {
+        id: PK.newOrderId(), created: now, store: "own", storeName: sellerName("own"), buyer: session.name, demo: true,
+        items: [{ id: it.id, title: `${it.title} ${p.l}`, price: j.price, qty: 1, image: it.image || "",
+          topup: { pid: p.i, label: p.l, group: j.group, target: j.target, no: j.customer_no, test: j.test } }],
+        pay: "qris", status: "unpaid", history: [{ status: "unpaid", at: now }],
+      };
+      const all = PK.orders.get();
+      all.push(o);
+      PK.orders.set(all);
+      closeDetail();
+      location.href = `?hal=pesanan&id=${o.id}`;
+    } catch (e) {
+      err(e.message);
+      btn.disabled = false;
+    }
+  }
 
   /* "Cocok dipakai bersama": produk Affiliate yang cocok dengan akun/langganan ini (kata kunci di it.pairs,
      lihat PUSATKU_PAIRS di data.js). Paling banyak 4, yang paling banyak cocok dulu, lalu yang terlaris. */
@@ -1099,6 +1164,7 @@
     const shopOn = D.ITEMS.some(canCart) || PK.orders.get().length > 0;
     $("cart-btn").hidden = !shopOn;
     $("acc-orders").hidden = !shopOn;
+    $("acc-akses-row").hidden = !shopOn;
     const unread = 0; // nanti: jumlah balasan admin yang belum dibaca
     $("inbox-count").hidden = !unread;
     $("inbox-count").textContent = unread;
@@ -1169,7 +1235,6 @@
     $("login-btn").focus();
   });
   const openAdminChat = (itemId = null) => openChat(itemId);
-  $("acc-chat-admin").addEventListener("click", () => { closePop(false); openAdminChat(); });
 
   /* ---------- Alur beli (versi desain): keranjang → checkout → pesanan ----------
      Hanya tampil selama site.draft. Data keranjang & pesanan disimpan di perangkat (shared.js).
@@ -1331,8 +1396,9 @@
     document.title = "Rincian pesanan · pusatku.com";
     if (!session) { $("page").innerHTML = head + loginHTML("Masuk untuk melihat pesanan Anda."); return; }
     if (!o) { $("page").innerHTML = head + emptyHTML("Pesanan tidak ditemukan", "Pesanan ini tidak ada di akun Anda.", "?hal=pesanan", "Lihat semua pesanan"); return; }
-    const steps = ["Pesanan dibuat", "Dibayar", "Siap diunduh", "Selesai"];
-    const at = PK.STATUS[o.status].step;
+    const tp = o.items.find((i) => i.topup)?.topup;
+    const steps = tp ? ["Pesanan dibuat", "Dibayar", "Diproses", "Berhasil"] : ["Pesanan dibuat", "Dibayar", "Siap diunduh", "Selesai"];
+    const at = tp && o.status === "process" ? 2 : PK.STATUS[o.status].step;
     const seller = esc(o.storeName);
     const total = PK.orderTotal(o);
     const own = o.items.some(hasAkses);
@@ -1361,18 +1427,20 @@
           <button class="btn btn--outline" type="button" aria-disabled="true">Tulis ulasan <span class="soon">Segera hadir</span></button></div>`,
       cancel: `<div class="box box--tint"><p class="box__title">Pesanan dibatalkan</p><p>Pesanan ini tidak dilanjutkan dan tidak ada dana yang ditarik.</p></div>`,
     }[o.status];
+    const tpAction = tp && topupActionHTML(o, tp);
     $("page").innerHTML = head + `
       <p class="order__id">No. pesanan <strong>${esc(o.id)}</strong> · ${esc(PK.dateID(o.created, true))}${o.demo ? ` <span class="chat__tag">Contoh</span>` : ""}</p>
-      ${o.status === "cancel" ? "" : `<ol class="steps">${steps.map((s, i) => `<li class="${i <= at ? "is-done" : ""}" ${i === at ? 'aria-current="step"' : ""}><span class="steps__dot" aria-hidden="true">${i <= at ? "✓" : i + 1}</span><span>${esc(s)}</span></li>`).join("")}</ol>`}
+      ${o.status === "cancel" || o.status === "fail" ? "" : `<ol class="steps">${steps.map((s, i) => `<li class="${i <= at ? "is-done" : ""}" ${i === at ? 'aria-current="step"' : ""}><span class="steps__dot" aria-hidden="true">${i <= at ? "✓" : i + 1}</span><span>${esc(s)}</span></li>`).join("")}</ol>`}
       <div class="page__grid">
         <div class="page__main">
-          ${action}
+          ${tpAction || action}
           ${own && (o.status === "ship" || o.status === "done") ? `<section class="box akses" id="akses" aria-labelledby="akses-t" aria-busy="true">
             <p class="box__title" id="akses-t">${icon("download")}<span>Link akses produk</span></p>
             <p class="line__meta">Memuat link akses…</p></section>` : ""}
           <section class="box" aria-label="Produk">
             <p class="box__title">${sellerIcon(o.store)}<span>${seller}</span></p>
             <ul class="lines">${o.items.map((i) => `<li class="line">${thumb(i.image)}<div class="line__body"><a class="line__title" href="./?item=${esc(i.id)}">${esc(i.title)}</a>
+              ${i.topup ? `<p class="line__meta">Tujuan: ${esc(i.topup.no || "")}${i.topup.target?.server ? ` · Server ${esc(i.topup.target.server)}` : ""}${i.topup.test ? ` · <span class="chat__tag">Mode uji</span>` : ""}</p>` : ""}
               <div class="line__row"><span></span><strong class="line__price">${rupiah(i.price * i.qty)}</strong></div></div></li>`).join("")}</ul>
             <button class="btn btn--chat" type="button" data-chat="${esc(o.items[0].id)}">${icon("chat")}<span>Chat admin pusatku.com</span></button>
           </section>
@@ -1388,6 +1456,49 @@
       </div>`;
     loadAkses(o);
     if (o.status === "unpaid") loadBayar(o);
+    if (tp && o.status === "process") pollTopup(o.id);
+  }
+
+  /* ---------- Topup: status pembelian ke Digiflazz, SN/token ---------- */
+  function topupActionHTML(o, tp) {
+    const r = o.digiflazz || {};
+    const isPln = /pln/i.test(o.items[0].id);
+    const snLabel = isPln ? "Token listrik" : "Nomor SN / referensi";
+    if (o.status === "process") return `<div class="box box--tint">
+        <p class="box__title">Sedang diproses</p>
+        <p>${r.status === "Pending" ? "Operator sedang memproses. Biasanya selesai dalam beberapa menit." : r.status === "Error" ? "Pengiriman ke operator tertunda. Kami coba lagi otomatis; bila lama, tekan Chat admin." : "Pembayaran diterima. Pesanan sedang dikirim ke operator."}</p>
+        <div class="buy-row"><button class="btn btn--outline" type="button" data-act="tp-status">Cek status</button></div>
+        <p class="summary__note" id="tp-status-msg" role="status">Halaman ini diperbarui otomatis.</p></div>`;
+    if (o.status === "done") return `<div class="box box--tint">
+        <p class="box__title">Berhasil</p>
+        <p>${esc(o.items[0].title)} sudah dikirim ke ${esc(tp.no || "")}.</p>
+        ${r.sn ? `<dl class="sum"><div><dt>${snLabel}</dt><dd><strong class="paycode" id="tp-sn">${esc(r.sn)}</strong></dd></div></dl>
+          <button class="btn btn--outline btn--sm paycopy" type="button" data-act="tp-sn-copy">Salin ${isPln ? "token" : "SN"}</button>
+          <p class="summary__note" id="tp-status-msg" role="status">${isPln ? "Masukkan token ini di meteran listrik." : "Simpan nomor SN sebagai bukti bila perlu menghubungi operator."}</p>` : ""}
+      </div>`;
+    if (o.status === "fail") return `<div class="box box--tint">
+        <p class="box__title">Gagal diproses</p>
+        <p>${esc(r.message || "Operator menolak transaksi ini.")} Dana Anda dikembalikan oleh admin pusatku.com. Tekan Chat admin untuk mempercepat.</p></div>`;
+    return null;
+  }
+  let tpPoll = null;
+  function pollTopup(id, n = 0) {
+    clearTimeout(tpPoll);
+    if (n > 20) return;
+    tpPoll = setTimeout(async () => {
+      if (new URLSearchParams(location.search).get("id") !== id) return;
+      try {
+        const r = await fetch("/__topup/cek", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ order: id }) });
+        const j = await r.json();
+        if (!r.ok) return;
+        const before = PK.orders.get().find((x) => x.id === id);
+        if (JSON.stringify(before?.digiflazz) !== JSON.stringify(j.order.digiflazz) || before?.status !== j.order.status) {
+          PK.orders.update(id, (o) => Object.assign(o, j.order));
+          renderOrder(id);
+          renderSession();
+        } else if (j.order.status === "process") pollTopup(id, n + 1);
+      } catch { pollTopup(id, n + 1); }
+    }, n < 5 ? 2000 : 10000);
   }
 
   /* ---------- Pembayaran Tripay (server: dev/preview.py → dev/tripay.py; kunci hanya di server) ---------- */
@@ -1487,6 +1598,49 @@
       if (btn) btn.disabled = false;
     }
   }
+  /* ---------- Akses produk (?hal=akses): semua produk yang sudah dibeli di akun ini, dengan link aksesnya ----------
+     Nanti di server asli: hanya pesanan milik akun yang sedang masuk. */
+  async function renderAksesPage() {
+    document.title = "Akses produk · pusatku.com";
+    const head = pageHead("Akses produk");
+    if (!session) { $("page").innerHTML = head + loginHTML("Masuk untuk membuka produk yang sudah Anda beli."); return; }
+    const paid = PK.orders.get().filter((o) => ["process", "ship", "done"].includes(o.status) && o.items.some(hasAkses)).reverse();
+    if (!paid.length) {
+      $("page").innerHTML = head + emptyHTML("Belum ada produk", "Produk yang sudah Anda bayar muncul di sini, lengkap dengan link aksesnya.", "./", "Cari produk");
+      return;
+    }
+    $("page").innerHTML = head + `<p class="line__meta" role="status">Memuat akses produk…</p>`;
+    const safe = (u) => /^https:\/\//i.test(u);
+    const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return ""; } };
+    const res = await Promise.all(paid.map((o) => o.status === "process"
+      ? Promise.resolve({ o, items: null })
+      : fetch(`/__akses?order=${encodeURIComponent(o.id)}`, { cache: "no-store" }).then((r) => r.ok ? r.json() : Promise.reject())
+        .then((j) => ({ o, items: j.items })).catch(() => ({ o, items: [], error: true }))));
+    if (state.page !== "akses") return;
+    const cards = res.flatMap(({ o, items, error }) => o.items.filter(hasAkses).map((it) => {
+      const got = items?.find((x) => x.id === it.id);
+      const links = (got?.links || []).filter(safe);
+      const badge = o.status === "process" ? `<span class="status status--process">Disiapkan</span>`
+        : links.length ? `<span class="status status--done">Akses aktif</span>` : `<span class="status">Lewat chat</span>`;
+      const body = o.status === "process" ? `<p class="line__meta">Pembayaran sudah diterima. Link akses sedang disiapkan admin.</p>`
+        : error ? `<p class="line__meta">Link belum bisa dimuat. Coba muat ulang halaman, atau tekan Chat admin.</p>`
+        : links.length ? `<ul class="akses-card__links">${links.map((u, n) => `<li class="akses-link">
+            <span class="akses-link__text"><span class="akses-link__name">Link akses${links.length > 1 ? ` ${n + 1}` : ""}</span><span class="line__meta">${esc(host(u))}</span></span>
+            <a class="btn btn--primary btn--sm" href="${esc(u)}" target="_blank" rel="noopener noreferrer">Buka<span class="sr-only"> link akses ${esc(it.title)}${links.length > 1 ? ` ${n + 1}` : ""} (tab baru)</span></a></li>`).join("")}</ul>`
+        : `<p class="line__meta">Link produk ini dikirim admin lewat chat.</p>`;
+      return `<li class="box akses-card">
+          <div class="akses-card__head">${thumb(it.image)}
+            <div class="akses-card__title"><p class="akses__name">${esc(it.title)}</p>
+              <p class="line__meta">No. pesanan <a href="?hal=pesanan&amp;id=${esc(o.id)}">${esc(o.id)}</a> · ${esc(PK.dateID(o.created))}</p></div>
+            ${badge}</div>
+          ${body}
+        </li>`;
+    }));
+    $("page").innerHTML = head + `<p class="page__lead">${cards.length} produk yang sudah Anda beli. Link tetap tersimpan di sini selama akun Anda aktif.</p>
+      <ul class="akses-cards">${cards.join("")}</ul>
+      <p class="summary__note">Buka dengan akun Google Anda, lalu simpan ke Drive sendiri (Tambahkan ke Drive / Buat salinan) supaya tidak hilang. Link untuk pemakaian Anda, jangan dibagikan.</p>`;
+  }
+
   // Produk sendiri (paket produk digital, id ps-…): link akses dikirim otomatis, diambil dari server setelah lunas
   const hasAkses = (i) => /^ps-/.test(i.id);
   async function loadAkses(o) {
@@ -1504,7 +1658,8 @@
           ? `<div class="akses__links">${links.map((u, n) => `<a class="btn btn--outline btn--sm" href="${esc(u)}" target="_blank" rel="noopener noreferrer">Buka link${links.length > 1 ? ` ${n + 1}` : ""}<span class="sr-only"> ${esc(i.title)} (tab baru)</span></a>`).join("")}</div>`
           : `<p class="line__meta">Link produk ini dikirim admin lewat chat.</p>`}</li>`;
       }).join("")}</ul>
-        <p class="summary__note">Buka dengan akun Google Anda, lalu simpan ke Drive Anda sendiri (Tambahkan ke Drive / Buat salinan) supaya tidak hilang. Link ini untuk pemakaian Anda, jangan dibagikan.</p>`;
+        <p class="summary__note">Buka dengan akun Google Anda, lalu simpan ke Drive Anda sendiri (Tambahkan ke Drive / Buat salinan) supaya tidak hilang. Link ini untuk pemakaian Anda, jangan dibagikan.</p>
+        <a class="link-btn" href="?hal=akses">Semua produk yang sudah dibeli ada di Akses produk</a>`;
     } catch {
       box.innerHTML = title + `<p>Link akses belum bisa dimuat. Tekan Chat admin pusatku.com, link dikirim lewat chat.</p>`;
     }
@@ -1512,6 +1667,11 @@
   }
   function orderAction(act) {
     const id = new URLSearchParams(location.search).get("id");
+    if (act === "tp-status") { $("tp-status-msg") && ($("tp-status-msg").textContent = "Mengecek…"); return pollTopup(id, 0); }
+    if (act === "tp-sn-copy") {
+      const sn = $("tp-sn")?.textContent || "";
+      return (navigator.clipboard?.writeText(sn) || Promise.reject()).then(() => { $("tp-status-msg").textContent = "Disalin."; }, () => { $("tp-status-msg").textContent = "Salin manual: " + sn; });
+    }
     if (act.startsWith("tp-")) return tripayAction(act, id);
     if (act === "complain") {
       const o = PK.orders.get().find((x) => x.id === id);
@@ -1881,7 +2041,7 @@
     t?.setAttribute("tabindex", "-1"); t?.focus();
   }
 
-  const PAGES = { keranjang: renderCart, checkout: renderCheckout, pesanan: renderOrders, iklan: renderAds, rekber: renderRekber, kerjasama: renderPartner };
+  const PAGES = { keranjang: renderCart, checkout: renderCheckout, pesanan: renderOrders, akses: renderAksesPage, iklan: renderAds, rekber: renderRekber, kerjasama: renderPartner };
   function renderPage() { PAGES[state.page]?.(); }
   function showPage(name) {
     state.page = name;

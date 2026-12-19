@@ -17,6 +17,8 @@ link di data/produk-saya/akses.json (dibuat dev/produk_akses.py, diabaikan git),
 Link hanya diberikan lewat GET /__akses?order=<no> untuk pesanan yang sudah dibayar; tidak pernah ada di file situs.
 Pembayaran Tripay (dev/tripay.py, kunci di .env): GET /__bayar/channel, POST /__bayar {order, method},
 POST /__bayar/cek {order}, POST /__tripay/callback (dari Tripay; perlu alamat publik, jadi di localhost status dicek manual).
+Topup (dev/topup_order.py): GET /__topup/harga?card=<id>, POST /__topup/cek {order}, POST /__digiflazz/webhook.
+Setelah lunas, server membeli ke Digiflazz di latar (seller cadangan bila gagal); hasil (status, SN/token) di pesanan.
 Hanya mendengarkan di 127.0.0.1. Hapus dev/preview-data.json untuk mulai dari kosong.
 """
 import json
@@ -32,6 +34,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import tripay  # noqa: E402
+import digiflazz  # noqa: E402
+import topup_order  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA_FILE = Path(__file__).with_name("preview-data.json")
@@ -62,7 +66,11 @@ def akses():
 
 
 def server_price(item):
-    """Harga dihitung server dari katalog, bukan dari browser. Produk sendiri: data/produk-saya.json."""
+    """Harga dihitung server dari katalog, bukan dari browser. Produk sendiri: data/produk-saya.json.
+    Topup: dari daftar harga Digiflazz + margin (dev/topup_order.py)."""
+    if isinstance(item.get("topup"), dict):
+        q = topup_order.quote(item.get("id"), item["topup"].get("pid"))
+        return q["price"] if q else None
     try:
         cat = json.loads((ROOT / "data" / "produk-saya.json").read_text(encoding="utf-8"))["items"]
     except (OSError, ValueError, KeyError):
@@ -88,10 +96,23 @@ def apply_tripay(o, data):
 def guard_paid(old, new):
     """Bila Tripay tersambung, status "sudah dibayar" hanya dari Tripay: browser tidak bisa menandai lunas sendiri,
     dan data pembayaran di server tidak bisa ditimpa browser. True = data browser dikoreksi."""
-    if not tripay.ready() or not isinstance(new, list):
+    if not isinstance(new, list):
         return False
     before = {o.get("id"): o for o in old or [] if isinstance(o, dict)}
     fixed = False
+    for o in new:
+        prev = before.get(o.get("id")) if isinstance(o, dict) else None
+        # Hasil pembelian topup dan statusnya hanya diubah server
+        if prev and is_topup(prev) and prev.get("status") != "unpaid":
+            for k in ("digiflazz", "status", "history"):
+                if prev.get(k) != o.get(k):
+                    o[k] = prev.get(k)
+                    fixed = True
+        elif isinstance(o, dict) and not prev and o.get("digiflazz"):
+            o.pop("digiflazz")
+            fixed = True
+    if not tripay.ready():
+        return fixed
     for o in new:
         prev = before.get(o.get("id")) if isinstance(o, dict) else None
         if not prev:
@@ -106,6 +127,63 @@ def guard_paid(old, new):
         if prev.get("status") == "unpaid" and o.get("status") not in ("unpaid", "cancel"):
             o["status"], o["history"], fixed = "unpaid", prev.get("history", []), True
     return fixed
+
+
+def is_topup(o):
+    return any(isinstance(i.get("topup"), dict) for i in o.get("items") or [])
+
+
+def after_paid(orders):
+    """Dijalankan setiap data pesanan berubah: kirim link produk sendiri, beli topup yang sudah lunas."""
+    changed = auto_deliver(orders)
+    for o in orders if isinstance(orders, list) else []:
+        if o.get("status") == "process" and is_topup(o) and not o.get("digiflazz"):
+            item = next(i for i in o["items"] if isinstance(i.get("topup"), dict))
+            q = topup_order.quote(item.get("id"), item["topup"].get("pid"))
+            o["digiflazz"] = {"status": "Mengirim", "ref": o["id"], "test": bool(q and q["test"]), "at": int(time.time() * 1000)}
+            threading.Thread(target=run_topup, args=(o["id"], item, q), daemon=True).start()
+            changed = True
+    return changed
+
+
+def _topup_result(o, d, sku=None):
+    """Simpan jawaban Digiflazz di pesanan: Sukses → selesai, Gagal → gagal (dana dikembalikan admin), Pending → tunggu."""
+    st = d.get("status") or "Gagal"
+    res = o.setdefault("digiflazz", {})
+    res.update({"status": st, "sn": d.get("sn") or res.get("sn") or "", "message": d.get("message") or "",
+                "rc": d.get("rc"), "at": int(time.time() * 1000)})
+    if d.get("ref_id_dipakai") or d.get("ref_id"):
+        res["ref"] = d.get("ref_id_dipakai") or d.get("ref_id")
+    if sku or d.get("sku_dipakai"):
+        res["sku"] = sku or d.get("sku_dipakai")
+    now = int(time.time() * 1000)
+    if st == "Sukses" and o.get("status") == "process":
+        o["status"] = "done"
+        o.setdefault("history", []).append({"status": "done", "at": now})
+    elif st == "Gagal" and o.get("status") == "process":
+        o["status"] = "fail"
+        o.setdefault("history", []).append({"status": "fail", "at": now})
+
+
+def run_topup(order_id, item, q):
+    """Di latar: beli ke Digiflazz (seller cadangan bila Gagal). Kunci dibaca dev/digiflazz.py dari .env."""
+    if not q:
+        d = {"status": "Gagal", "message": "Produk ini belum tersedia di Digiflazz."}
+    else:
+        try:
+            d = digiflazz.beli(q["skus"], topup_order.customer_no(item["topup"].get("target")), order_id, testing=q["test"])
+        except SystemExit as err:  # dev/digiflazz.py memakai SystemExit untuk pesan tanpa kunci
+            d = {"status": "Error", "message": str(err)}
+        except Exception as err:  # noqa: BLE001 - jaringan/JSON: pesanan tetap Diproses, bisa dicek ulang
+            d = {"status": "Error", "message": f"Gagal menghubungi Digiflazz: {err.__class__.__name__}"}
+    with lock:
+        o = next((x for x in store.get("pusatku-orders") or [] if x.get("id") == order_id), None)
+        if o:
+            if d.get("status") == "Error":
+                o.setdefault("digiflazz", {}).update({"status": "Error", "message": d["message"], "at": int(time.time() * 1000)})
+            else:
+                _topup_result(o, d)
+            DATA_FILE.write_text(json.dumps(store, ensure_ascii=False), encoding="utf-8")
 
 
 def auto_deliver(orders):
@@ -156,6 +234,9 @@ class Handler(SimpleHTTPRequestHandler):
             return self._akses()
         if self.path.split("?")[0] == "/__bayar/channel":
             return self._channels()
+        if self.path.split("?")[0] == "/__topup/harga":
+            cid = (parse_qs(urlparse(self.path).query).get("card") or [""])[0]
+            return self._json({"mode": topup_order.mode(), "prices": topup_order.prices(cid)})
         # File rahasia (link akses, daftar paket) tidak pernah disajikan sebagai file statis
         clean = "/" + posixpath.normpath(unquote(urlparse(self.path).path)).lstrip("/").lower()
         if any(clean == d or clean.startswith(d + "/") for d in SECRET_PATHS):
@@ -254,7 +335,7 @@ class Handler(SimpleHTTPRequestHandler):
         with lock:
             o = self._find_order(o["id"])
             apply_tripay(o, t)
-            auto_deliver(store.get("pusatku-orders"))
+            after_paid(store.get("pusatku-orders"))
             self._save()
             return self._json({"order": o})
 
@@ -281,9 +362,85 @@ class Handler(SimpleHTTPRequestHandler):
                 apply_tripay(o, data)
             elif str(data.get("status")).upper() == "PAID":
                 mark_paid(o)  # dibayar lewat transaksi lama: tetap dianggap lunas
-            auto_deliver(store.get("pusatku-orders"))
+            after_paid(store.get("pusatku-orders"))
             self._save()
         return self._json({"success": True})
+
+    # ---------- Topup (Digiflazz) ----------
+    def _topup_pesan(self):
+        """Periksa pesanan topup sebelum dibuat: produk tersedia, harga dari server, nomor tujuan wajar."""
+        try:
+            body = json.loads(self._body() or b"{}")
+        except ValueError:
+            return self._json({"error": "invalid json"}, 400)
+        c, p = topup_order.product(str(body.get("card") or ""), str(body.get("pid") or ""))
+        q = topup_order.quote(c and c["id"], p and p["i"]) if p else None
+        if not q:
+            return self._json({"error": "Produk ini belum tersedia."}, 400)
+        target = {k: str(v)[:64] for k, v in (body.get("target") or {}).items() if k in ("no", "uid", "zone", "server")}
+        err = None if q["test"] else topup_order.valid_target(c, target)
+        if err:
+            return self._json({"error": err}, 400)
+        return self._json({"price": q["price"], "test": q["test"], "target": target,
+                           "customer_no": topup_order.customer_no(target), "label": p.get("l"), "group": p.get("group")})
+
+    def _topup_cek(self):
+        """Cek ulang status pembelian topup (Pending/Error). Digiflazz: kirim ulang dengan ref_id yang sama, maks. 1x/menit."""
+        try:
+            body = json.loads(self._body() or b"{}")
+        except ValueError:
+            return self._json({"error": "invalid json"}, 400)
+        with lock:
+            o = self._find_order(str(body.get("order") or ""))
+            if not o:
+                return self._json({"error": "Pesanan tidak ditemukan."}, 404)
+            res = dict(o.get("digiflazz") or {})
+        recheck = res.get("status") in ("Pending", "Error") and time.time() * 1000 - (res.get("checked") or 0) > 60_000
+        if recheck:
+            with lock:
+                o["digiflazz"]["checked"] = int(time.time() * 1000)
+            item = next(i for i in o["items"] if isinstance(i.get("topup"), dict))
+            if res.get("status") == "Error" or not res.get("sku"):
+                with lock:
+                    o["digiflazz"]["status"] = "Mengirim"
+                q = topup_order.quote(item.get("id"), item["topup"].get("pid"))
+                run_topup(o["id"], item, q)
+            else:
+                try:
+                    d = digiflazz.topup(res["sku"], topup_order.customer_no(item["topup"].get("target")), res["ref"],
+                                        testing=bool(res.get("test")))
+                    with lock:
+                        _topup_result(o, d or {})
+                except (SystemExit, Exception):  # noqa: BLE001
+                    pass
+        with lock:
+            self._save()
+            return self._json({"order": self._find_order(o["id"])})
+
+    def _digiflazz_webhook(self):
+        """Webhook Digiflazz (status Pending berubah). Tanda tangan: X-Hub-Signature = sha1=HMAC-SHA1(body, secret)."""
+        import hashlib
+        import hmac
+        try:
+            raw = self._body(1_000_000)
+        except ValueError:
+            return self._json({"error": "too large"}, 413)
+        secret = digiflazz.env("DIGIFLAZZ_WEBHOOK_SECRET")
+        sig = self.headers.get("X-Hub-Signature", "")
+        good = "sha1=" + hmac.new(secret.encode(), raw, hashlib.sha1).hexdigest() if secret else ""
+        if not secret or not hmac.compare_digest(good, sig):
+            return self._json({"error": "tanda tangan tidak cocok"}, 403)
+        try:
+            d = (json.loads(raw) or {}).get("data") or {}
+        except ValueError:
+            return self._json({"error": "invalid json"}, 400)
+        with lock:
+            o = next((x for x in store.get("pusatku-orders") or []
+                      if (x.get("digiflazz") or {}).get("ref") == d.get("ref_id")), None)
+            if o:
+                _topup_result(o, d)
+                self._save()
+        return self._json({"ok": True})
 
     # Katalog Affiliate Products Lynk.id: halaman admin Lynk.id (milik owner, sudah login) mengirim data produk
     # ke sini supaya bisa dijadikan spreadsheet. Hanya menerima dari https://lynk.id; disimpan di data/lynk-katalog/
@@ -337,6 +494,12 @@ class Handler(SimpleHTTPRequestHandler):
             return self._cek()
         if path == "/__tripay/callback":
             return self._callback()
+        if path == "/__topup/pesan":
+            return self._topup_pesan()
+        if path == "/__topup/cek":
+            return self._topup_cek()
+        if path == "/__digiflazz/webhook":
+            return self._digiflazz_webhook()
         # Sinkron Lynk.id: hanya dari port owner. Menjalankan skrip di server; balasan tanpa kunci.
         if self.path.split("?")[0] != "/__lynk/sync":
             return self._json({"error": "not found"}, 404)
@@ -376,13 +539,13 @@ class Handler(SimpleHTTPRequestHandler):
                 store.pop(key, None)
             else:
                 store[key] = body["value"]
-            changed = key == "pusatku-orders" and (auto_deliver(store.get(key)) or guarded)
+            changed = key == "pusatku-orders" and (after_paid(store.get(key)) or guarded)
             DATA_FILE.write_text(json.dumps(store, ensure_ascii=False), encoding="utf-8")
         # Server mengubah data (pesanan terkirim otomatis): kirim balik supaya halaman langsung memperbarui
         return self._json({"ok": True, **({"value": store[key]} if changed else {})})
 
     def log_message(self, fmt, *args):
-        if self.path.startswith(("/__preview", "/__akses", "/__bayar")):
+        if self.path.startswith(("/__preview", "/__akses", "/__bayar", "/__topup")):
             return  # sinkronisasi terlalu sering untuk dicatat
         super().log_message(fmt, *args)
 

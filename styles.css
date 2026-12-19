@@ -672,6 +672,14 @@ fieldset.box { padding-top: 12px; }
 .paysteps summary { cursor: pointer; font-weight: 600; min-height: var(--tap); display: flex; align-items: center; }
 .paysteps__title { margin: 8px 0 4px; font-weight: 600; }
 .paysteps__list { margin: 0 0 8px; padding-left: 20px; }
+.akses-cards { list-style: none; margin: 0 0 16px; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.akses-card { display: flex; flex-direction: column; gap: 12px; }
+.akses-card__head { display: flex; align-items: flex-start; gap: 12px; }
+.akses-card__title { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.akses-card__links { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.akses-link { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--edge); border-radius: var(--radius); background: var(--tint); }
+.akses-link__text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.akses-link__name { font-weight: 600; }
 .akses__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .akses__item { padding: 12px 0; border-top: 1px solid var(--edge); display: flex; flex-direction: column; gap: 8px; }
 .akses__item:first-child { border-top: 0; padding-top: 4px; }

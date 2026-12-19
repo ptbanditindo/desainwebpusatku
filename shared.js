@@ -69,6 +69,7 @@ window.PK = (() => {
     ship:    { label: "Siap diunduh",  step: 2 }, // file/akses sudah diserahkan penjual
     done:    { label: "Selesai",       step: 3 },
     cancel:  { label: "Dibatalkan",    step: -1 },
+    fail:    { label: "Gagal",         step: -1 }, // topup gagal di semua seller: dana dikembalikan admin
   };
   const PAY = {
     va:     "Transfer bank (virtual account)",
