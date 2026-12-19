@@ -450,7 +450,8 @@
     return D.ITEMS.find((x) => x.type === "topup" && x.sub === "pulsa" && x.topup?.prefixes?.includes(n.slice(0, 4))) || null;
   }
   // Sampul untuk brand tanpa logo resmi: warna + ikon jenis produk + nama brand; topup negara memakai benderanya
-  const COVER_BG = { pulsa: "#153E75", data: "#153E75", emoney: "#1D4A5C", game: "#2E3A6E", voucher: "#5A3E2B", tv: "#1D4A5C",
+  const COVER_BG = { template: "#2E3A6E", "ebook-kursus": "#1D4A5C", "anak-edukasi": "#5A3E2B", planner: "#2C5A3A",
+    "aset-desain": "#5A2B4A", "prompt-ai": "#153E75", "lainnya-digital": "#2B3542", pulsa: "#153E75", data: "#153E75", emoney: "#1D4A5C", game: "#2E3A6E", voucher: "#5A3E2B", tv: "#1D4A5C",
     pln: "#5A4A12", gas: "#5A3E2B", esim: "#153E75", bundling: "#2E3A6E", "luar-negeri": "#2B3542" };
   // Ikon putih (koordinat 24x24), digambar besar di atas nama
   const COVER_GLYPH = {
@@ -461,6 +462,13 @@
     gas: '<path d="M12 3c3 4 6 6.5 6 10.5A6 6 0 0 1 6 13.5C6 10 8.5 8 9.5 5.5 11 8 12 9 12 11c1-1.5 1-4.5 0-8z"/>',
     bundling: '<path d="M4 8l8-4 8 4v9l-8 4-8-4z"/><path fill="COLOR" d="M12 12.2L5 8.7v.9l7 3.5 7-3.5v-.9z"/>',
     default: '<path d="M4 6h16v13H4z"/><path fill="COLOR" d="M4 9h16v1.5H4zM15 13.5h3v1.5h-3z"/>',
+    template: '<path d="M4 4h16v16H4z"/><path fill="COLOR" d="M6 6h12v4H6zM6 12h5v6H6zM13 12h5v2h-5zM13 16h5v2h-5z"/>',
+    "ebook-kursus": '<path d="M3 5c3-1 6-1 9 1 3-2 6-2 9-1v14c-3-1-6-1-9 1-3-2-6-2-9-1z"/><path fill="COLOR" d="M11.3 6.5h1.4v12.5h-1.4z"/>',
+    "anak-edukasi": '<path d="M12 3l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.3 6.8 19l1-5.8L3.6 9.1l5.8-.8z"/>',
+    planner: '<path d="M5 5h14v15H5z"/><path d="M8 3h1.6v4H8zM14.4 3H16v4h-1.6z"/><path fill="COLOR" d="M7 10h10v1.4H7zM7 13h10v1.4H7zM7 16h6v1.4H7z"/>',
+    "aset-desain": '<path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.6-1 1.1-1.9-.5-.9 0-2.1 1.2-2.1H17a4 4 0 0 0 4-4c0-5-4-10-9-10z"/><path fill="COLOR" d="M7.5 11a1.5 1.5 0 1 0 0 .01zM10 7.5a1.5 1.5 0 1 0 0 .01zM14.5 7.5a1.5 1.5 0 1 0 0 .01z"/>',
+    "prompt-ai": '<path d="M4 5h16v11H9l-5 4z"/><path fill="COLOR" d="M7.5 9.5l2 1.5-2 1.5zM11 12h5v1.3h-5z"/>',
+    "lainnya-digital": '<path d="M4 18h16v2H4zM5 11h3v6H5zM10.5 7h3v10h-3zM16 4h3v13h-3z"/>',
   };
   const FLAGS = {
     china: '<rect width="800" height="600" fill="#DE2910"/><path fill="#FFDE00" d="M160 90l23.5 72.4H260l-61.7 44.8 23.6 72.4L160 234.8l-61.6 44.8 23.5-72.4-61.6-44.8h76.1z"/>',
@@ -482,6 +490,35 @@
       + shown.map((l, i) => `<text x="400" y="${y0 + i * (size + 10)}" text-anchor="middle" font-family="system-ui,Segoe UI,Roboto,Arial,sans-serif" font-size="${size}" font-weight="700" fill="#FFFFFF">${xml(l)}</text>`).join("")
       + `</svg>`;
     return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  }
+  /* Produk digital milik sendiri (data/produk-saya.json, dari dev/produk_saya.py): masuk kategori Produk Digital,
+     bisa dimasukkan ke keranjang. Link akses tidak pernah ada di situs; dikirim ke pembeli setelah bayar. */
+  async function withProdukSaya(base) {
+    const url = base.site.produkSaya?.dataUrl;
+    if (!url) return base;
+    try {
+      const res = await fetch(url, { cache: "no-cache" });
+      if (!res.ok) return base;
+      const cat = await res.json();
+      if (!cat.items?.length) return base;
+      const delivery = base.site.produkSaya.delivery || "";
+      const items = cat.items.map((x) => ({
+        id: x.id, type: "own", sub: x.sub, subLabel: x.subLabel, title: x.title, price: x.price ?? null, url: "",
+        summary: `${x.subLabel}. Lisensi boleh dipakai untuk usaha sendiri.`,
+        description: `${x.title}.\n\n${delivery}\n\n[ISI: isi produk, format file, dan cara memakainya.]`,
+        image: topupCover(x.title, x.sub), imageAlt: `Sampul ${x.title}`,
+        tags: [x.subLabel.toLowerCase(), "produk digital"],
+      }));
+      const known = new Set((base.TYPES.own.subs || []).map((s) => s.id));
+      return {
+        ...base,
+        TYPES: { ...base.TYPES, own: { ...base.TYPES.own, subs: [...(base.TYPES.own.subs || []), ...(cat.subs || []).filter((s) => !known.has(s.id))] } },
+        ITEMS: [...base.ITEMS, ...items],
+      };
+    } catch (err) {
+      console.warn("pusatku: katalog produk sendiri gagal dimuat", err);
+      return base;
+    }
   }
   async function withTopup(base) {
     const url = base.site.topup?.dataUrl;
@@ -1834,6 +1871,7 @@
     // Jumlah di menu kategori tidak menghitung item habis (karena tidak tampil saat menjelajah)
     D = await withLynk(D);
     D = await withTopup(D);
+    D = await withProdukSaya(D);
     D = withOwnerProducts(D);
     // Iklan Marketplace dari pengguna yang sudah disetujui owner ikut tampil di katalog
     const userAds = PK.ads.get().filter((a) => PK.adStatus(a) === "live").map((a) => ({ ...a, type: "classified" }));

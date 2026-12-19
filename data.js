@@ -69,6 +69,12 @@ window.PUSATKU = {
       affiliateEmail: "pusatkusolusiglobal@gmail.com",
       minFee: { digital: 30, physical: 1 }, // persen
     },
+    // Produk digital milik sendiri (paket "750+ Produk Digital", lisensi jual kembali), dijual lewat pusatku.com.
+    // Katalog dibuat dev/produk_saya.py (tanpa link akses: link dikirim ke pembeli setelah bayar).
+    produkSaya: {
+      dataUrl: "data/produk-saya.json",
+      delivery: "Link akses dikirim setelah pembayaran berhasil, lewat chat admin pusatku.com (sampai pengiriman otomatis tersambung).",
+    },
     // Topup & Pulsa lewat Digiflazz (api.digiflazz.com). Kunci API HANYA di server (.env), tidak pernah di situs.
     // Alur: pembeli bayar lewat payment gateway → server memproses topup ke Digiflazz → Sukses / Pending / Gagal (refund).
     topup: {
