@@ -39,7 +39,13 @@ window.PK = (() => {
   }
   function push(k, v) {
     if (!preview || !SHARED.includes(k)) return;
-    fetch("/__preview", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: k, value: v ?? null }), keepalive: true }).catch(() => {});
+    fetch("/__preview", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: k, value: v ?? null }), keepalive: true })
+      .then((r) => r.json())
+      .then((j) => {
+        // Server ikut mengubah data (mis. pesanan lunas langsung "Siap diunduh"): pakai versi server
+        if (j && "value" in j) { localStorage.setItem(k, JSON.stringify(j.value)); window.dispatchEvent(new Event("pk:sync")); }
+      })
+      .catch(() => {});
   }
   if (preview) {
     apply(preview.data);

@@ -12,15 +12,26 @@ Pesanan dan data panel dibagi lewat /__preview dan disimpan di dev/preview-data.
 supaya pesanan, iklan, dan rekber pembeli di 5173 muncul di panel owner 5175.
 Owner juga bisa menekan "Sinkronkan sekarang" (POST /__lynk/sync) untuk menjalankan dev/lynk_sync.py di server ini;
 kunci Lynk.id tetap di .env dan tidak pernah dikirim ke browser.
+Pengiriman otomatis produk sendiri: saat pesanan berubah menjadi "Diproses" (sudah dibayar) dan semua produknya punya
+link di data/produk-saya/akses.json (dibuat dev/produk_akses.py, diabaikan git), server langsung menandainya "Siap diunduh".
+Link hanya diberikan lewat GET /__akses?order=<no> untuk pesanan yang sudah dibayar; tidak pernah ada di file situs.
+Pembayaran Tripay (dev/tripay.py, kunci di .env): GET /__bayar/channel, POST /__bayar {order, method},
+POST /__bayar/cek {order}, POST /__tripay/callback (dari Tripay; perlu alamat publik, jadi di localhost status dicek manual).
 Hanya mendengarkan di 127.0.0.1. Hapus dev/preview-data.json untuk mulai dari kosong.
 """
 import json
+import posixpath
 import subprocess
 import sys
 import threading
+import time
+from urllib.parse import parse_qs, unquote, urlparse
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import tripay  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA_FILE = Path(__file__).with_name("preview-data.json")
@@ -28,6 +39,86 @@ PORTS = {5173: "user", 5175: "owner"}
 # Data yang dibagi antar peran. Keranjang tidak dibagi: milik pembeli di port-nya sendiri.
 SHARED_KEYS = {"pusatku-orders", "pusatku-panel-admin", "pusatku-ads", "pusatku-rekber", "pusatku-partners", "pusatku-reports"}
 MAX_BODY = 2_000_000
+AKSES_FILE = ROOT / "data" / "produk-saya" / "akses.json"
+PAID = {"process", "ship", "done"}
+SECRET_PATHS = ("/data/produk-saya", "/.env", "/dev/preview-data.json", "/.git")  # tidak disajikan sebagai file statis
+_akses = {"mtime": None, "data": {}}
+_channel_cache = {"at": 0.0, "data": []}
+
+
+def akses():
+    """Link akses produk sendiri {id produk: [link]}; dibaca ulang bila file berubah. Kosong bila belum dibuat."""
+    try:
+        mtime = AKSES_FILE.stat().st_mtime
+    except OSError:
+        return {}
+    if mtime != _akses["mtime"]:
+        try:
+            _akses["data"] = json.loads(AKSES_FILE.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            _akses["data"] = {}
+        _akses["mtime"] = mtime
+    return _akses["data"]
+
+
+def server_price(item):
+    """Harga dihitung server dari katalog, bukan dari browser. Produk sendiri: data/produk-saya.json."""
+    try:
+        cat = json.loads((ROOT / "data" / "produk-saya.json").read_text(encoding="utf-8"))["items"]
+    except (OSError, ValueError, KeyError):
+        cat = []
+    hit = next((x for x in cat if x.get("id") == item.get("id")), None)
+    return int(hit["price"]) if hit and hit.get("price") else None
+
+
+def mark_paid(o, paid_at=None):
+    if o.get("status") == "unpaid":
+        o["status"] = "process"
+        o.setdefault("history", []).append({"status": "process", "at": int((paid_at or time.time()) * 1000), "via": "tripay"})
+
+
+def apply_tripay(o, data):
+    """Perbarui pesanan dari data transaksi Tripay (detail atau callback)."""
+    st = str(data.get("status") or "").upper()
+    o.setdefault("tripay", {})["status"] = st
+    if st == "PAID":
+        mark_paid(o, data.get("paid_at") and float(data["paid_at"]))
+
+
+def guard_paid(old, new):
+    """Bila Tripay tersambung, status "sudah dibayar" hanya dari Tripay: browser tidak bisa menandai lunas sendiri,
+    dan data pembayaran di server tidak bisa ditimpa browser. True = data browser dikoreksi."""
+    if not tripay.ready() or not isinstance(new, list):
+        return False
+    before = {o.get("id"): o for o in old or [] if isinstance(o, dict)}
+    fixed = False
+    for o in new:
+        prev = before.get(o.get("id")) if isinstance(o, dict) else None
+        if not prev:
+            if isinstance(o, dict) and o.get("status") != "unpaid":
+                o["status"], o["history"], fixed = "unpaid", [{"status": "unpaid", "at": int(time.time() * 1000)}], True
+                o.pop("tripay", None), o.pop("tripay_refs", None)
+            continue
+        for k in ("tripay", "tripay_refs", "auto"):
+            if prev.get(k) != o.get(k):
+                o[k] = prev.get(k)
+                fixed = True
+        if prev.get("status") == "unpaid" and o.get("status") not in ("unpaid", "cancel"):
+            o["status"], o["history"], fixed = "unpaid", prev.get("history", []), True
+    return fixed
+
+
+def auto_deliver(orders):
+    """Pesanan yang sudah dibayar dan seluruh produknya punya link akses → langsung "Siap diunduh".
+    Di server asli ini dijalankan oleh webhook penyedia pembayaran. True = ada pesanan yang diubah."""
+    links, changed = akses(), False
+    for o in orders if isinstance(orders, list) else []:
+        items = o.get("items") or []
+        if o.get("status") == "process" and items and all(i.get("id") in links for i in items):
+            o["status"], o["auto"] = "ship", True
+            o.setdefault("history", []).append({"status": "ship", "at": int(time.time() * 1000), "auto": True})
+            changed = True
+    return changed
 
 lock = threading.Lock()
 sync_lock = threading.Lock()
@@ -61,7 +152,138 @@ class Handler(SimpleHTTPRequestHandler):
         if self.path.split("?")[0] == "/__preview":
             with lock:
                 return self._json({"role": self.role, "ports": {str(p): r for p, r in PORTS.items()}, "data": store})
+        if self.path.split("?")[0] == "/__akses":
+            return self._akses()
+        if self.path.split("?")[0] == "/__bayar/channel":
+            return self._channels()
+        # File rahasia (link akses, daftar paket) tidak pernah disajikan sebagai file statis
+        clean = "/" + posixpath.normpath(unquote(urlparse(self.path).path)).lstrip("/").lower()
+        if any(clean == d or clean.startswith(d + "/") for d in SECRET_PATHS):
+            return self._json({"error": "not found"}, 404)
         return super().do_GET()
+
+    def _akses(self):
+        """Link akses untuk satu pesanan, hanya bila sudah dibayar. Server asli juga harus memeriksa pemilik pesanan."""
+        oid = (parse_qs(urlparse(self.path).query).get("order") or [""])[0]
+        with lock:
+            o = next((x for x in store.get("pusatku-orders") or [] if x.get("id") == oid), None)
+        if not o:
+            return self._json({"error": "Pesanan tidak ditemukan."}, 404)
+        if o.get("status") not in PAID:
+            return self._json({"error": "Link akses muncul setelah pembayaran berhasil."}, 403)
+        links = akses()
+        return self._json({"items": [{"id": i.get("id"), "title": i.get("title"), "links": links.get(i.get("id"), [])}
+                                     for i in o.get("items") or []]})
+
+    # ---------- Pembayaran Tripay ----------
+    def _body(self, limit=100_000):
+        length = int(self.headers.get("Content-Length") or 0)
+        if length > limit:
+            raise ValueError("too large")
+        return self.rfile.read(length)
+
+    def _channels(self):
+        if not tripay.ready():
+            return self._json({"error": "Pembayaran belum tersambung (kunci Tripay belum diisi).", "ready": False}, 503)
+        now = time.time()
+        if now - _channel_cache["at"] > 600:
+            try:
+                _channel_cache["data"] = [{k: c.get(k) for k in ("code", "name", "group", "icon_url", "fee_customer",
+                                                                 "minimum_amount", "maximum_amount")} for c in tripay.channels()]
+                _channel_cache["at"] = now
+            except tripay.TripayError as err:
+                return self._json({"error": str(err)}, 502)
+        return self._json({"channels": _channel_cache["data"], "mode": tripay.env()["mode"]})
+
+    def _find_order(self, oid):
+        return next((x for x in store.get("pusatku-orders") or [] if x.get("id") == oid), None)
+
+    def _save(self):
+        DATA_FILE.write_text(json.dumps(store, ensure_ascii=False), encoding="utf-8")
+
+    def _bayar(self):
+        try:
+            body = json.loads(self._body() or b"{}")
+        except ValueError:
+            return self._json({"error": "invalid json"}, 400)
+        with lock:
+            o = self._find_order(str(body.get("order") or ""))
+            if not o:
+                return self._json({"error": "Pesanan tidak ditemukan."}, 404)
+            if o.get("status") != "unpaid":
+                return self._json({"error": "Pesanan ini sudah dibayar atau dibatalkan."}, 409)
+            items = []
+            for i in o.get("items") or []:
+                price = server_price(i)
+                if price is None:
+                    return self._json({"error": f"{i.get('title')}: belum bisa dibayar lewat Tripay."}, 400)
+                items.append({"sku": i["id"], "name": str(i.get("title") or i["id"])[:250], "price": price, "quantity": 1})
+            # merchant_ref unik per percobaan: pembeli boleh ganti metode bila transaksi sebelumnya kedaluwarsa
+            tries = len(o.get("tripay_refs") or []) + 1
+            ref = f"{o['id']}-{tries}"
+        host = self.headers.get("Host", "localhost")
+        try:
+            t = tripay.create(ref, str(body.get("method") or ""), items, {"name": o.get("buyer")},
+                              return_url=f"http://{host}/?hal=pesanan&id={o['id']}")
+        except tripay.TripayError as err:
+            return self._json({"error": str(err)}, 502)
+        with lock:
+            o = self._find_order(o["id"])
+            o.setdefault("tripay_refs", []).append(t.get("reference"))
+            o["tripay"] = {k: t.get(k) for k in ("reference", "merchant_ref", "payment_method", "payment_name", "pay_code",
+                                                 "pay_url", "checkout_url", "qr_url", "amount", "fee_customer",
+                                                 "expired_time", "status", "instructions")}
+            o["pay"] = "tripay"
+            self._save()
+            return self._json({"order": o})
+
+    def _cek(self):
+        try:
+            body = json.loads(self._body() or b"{}")
+        except ValueError:
+            return self._json({"error": "invalid json"}, 400)
+        with lock:
+            o = self._find_order(str(body.get("order") or ""))
+            ref = (o or {}).get("tripay", {}).get("reference")
+        if not ref:
+            return self._json({"error": "Belum ada pembayaran untuk pesanan ini."}, 404)
+        try:
+            t = tripay.detail(ref)
+        except tripay.TripayError as err:
+            return self._json({"error": str(err)}, 502)
+        with lock:
+            o = self._find_order(o["id"])
+            apply_tripay(o, t)
+            auto_deliver(store.get("pusatku-orders"))
+            self._save()
+            return self._json({"order": o})
+
+    def _callback(self):
+        """Dipanggil Tripay saat status pembayaran berubah. Tanda tangan dicek dari body mentah."""
+        try:
+            raw = self._body(1_000_000)
+        except ValueError:
+            return self._json({"success": False, "message": "too large"}, 413)
+        if self.headers.get("X-Callback-Event") != "payment_status":
+            return self._json({"success": False, "message": "event tidak dikenal"}, 400)
+        if not tripay.verify_callback(raw, self.headers.get("X-Callback-Signature", "")):
+            return self._json({"success": False, "message": "tanda tangan tidak cocok"}, 403)
+        try:
+            data = json.loads(raw)
+        except ValueError:
+            return self._json({"success": False, "message": "invalid json"}, 400)
+        with lock:
+            o = next((x for x in store.get("pusatku-orders") or []
+                      if data.get("reference") in (x.get("tripay_refs") or [])), None)
+            if not o:
+                return self._json({"success": False, "message": "pesanan tidak ditemukan"}, 404)
+            if o.get("tripay", {}).get("reference") == data.get("reference"):
+                apply_tripay(o, data)
+            elif str(data.get("status")).upper() == "PAID":
+                mark_paid(o)  # dibayar lewat transaksi lama: tetap dianggap lunas
+            auto_deliver(store.get("pusatku-orders"))
+            self._save()
+        return self._json({"success": True})
 
     # Katalog Affiliate Products Lynk.id: halaman admin Lynk.id (milik owner, sudah login) mengirim data produk
     # ke sini supaya bisa dijadikan spreadsheet. Hanya menerima dari https://lynk.id; disimpan di data/lynk-katalog/
@@ -106,8 +328,15 @@ class Handler(SimpleHTTPRequestHandler):
         self.wfile.write(body_out)
 
     def do_POST(self):
-        if self.path.split("?")[0] == "/__lynk/katalog":
+        path = self.path.split("?")[0]
+        if path == "/__lynk/katalog":
             return self._save_katalog()
+        if path == "/__bayar":
+            return self._bayar()
+        if path == "/__bayar/cek":
+            return self._cek()
+        if path == "/__tripay/callback":
+            return self._callback()
         # Sinkron Lynk.id: hanya dari port owner. Menjalankan skrip di server; balasan tanpa kunci.
         if self.path.split("?")[0] != "/__lynk/sync":
             return self._json({"error": "not found"}, 404)
@@ -142,15 +371,18 @@ class Handler(SimpleHTTPRequestHandler):
         if key not in SHARED_KEYS:
             return self._json({"error": "unknown key"}, 400)
         with lock:
+            guarded = key == "pusatku-orders" and guard_paid(store.get(key), body.get("value"))
             if body.get("value") is None:
                 store.pop(key, None)
             else:
                 store[key] = body["value"]
+            changed = key == "pusatku-orders" and (auto_deliver(store.get(key)) or guarded)
             DATA_FILE.write_text(json.dumps(store, ensure_ascii=False), encoding="utf-8")
-        return self._json({"ok": True})
+        # Server mengubah data (pesanan terkirim otomatis): kirim balik supaya halaman langsung memperbarui
+        return self._json({"ok": True, **({"value": store[key]} if changed else {})})
 
     def log_message(self, fmt, *args):
-        if self.path.startswith("/__preview"):
+        if self.path.startswith(("/__preview", "/__akses", "/__bayar")):
             return  # sinkronisasi terlalu sering untuk dicatat
         super().log_message(fmt, *args)
 

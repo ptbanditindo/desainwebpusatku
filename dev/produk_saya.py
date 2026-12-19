@@ -27,7 +27,8 @@ EXCLUDE_PDF = {
     20: "hanya link ke mixkit.co (lisensi melarang dijual ulang)",
     **{n: "isinya video YouTube publik" for n in (33, 34, 38, 98, 118, 120, 121, 134)},
 }
-EXCLUDE_XL = {n: "video kreator lain diunggah ulang" for n in (711, 712, 713)}
+EXCLUDE_XL = {**{n: "video kreator lain diunggah ulang" for n in (711, 712, 713)},
+              **{n: "isinya video YouTube publik" for n in (735, 736)}}
 CHECK = {448: "cek lisensi tema WordPress premium sebelum dijual", 15: "cek lisensi font komersial",
          16: "cek lisensi preset", 18: "cek lisensi preset/After Effects", 22: "cek lisensi file After Effects"}
 

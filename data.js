@@ -73,7 +73,7 @@ window.PUSATKU = {
     // Katalog dibuat dev/produk_saya.py (tanpa link akses: link dikirim ke pembeli setelah bayar).
     produkSaya: {
       dataUrl: "data/produk-saya.json",
-      delivery: "Link akses dikirim setelah pembayaran berhasil, lewat chat admin pusatku.com (sampai pengiriman otomatis tersambung).",
+      delivery: "Link akses dikirim otomatis ke menu akun → Pesanan saya begitu pembayaran berhasil.",
     },
     // Topup & Pulsa lewat Digiflazz (api.digiflazz.com). Kunci API HANYA di server (.env), tidak pernah di situs.
     // Alur: pembeli bayar lewat payment gateway → server memproses topup ke Digiflazz → Sukses / Pending / Gagal (refund).

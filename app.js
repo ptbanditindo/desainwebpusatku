@@ -1261,14 +1261,14 @@
             <div class="radios">${Object.entries(PK.PAY).map(([v, t], i) => `
               <label class="radio"><input type="radio" name="pay" value="${v}" ${i === 0 ? "checked" : ""}><span>${esc(t)}</span></label>`).join("")}
             </div>
-            <p class="field__hint">Pembayaran diproses oleh [ISI: nama penyedia pembayaran berizin]. pusatku.com tidak menyimpan data kartu atau rekening Anda.</p>
+            <p class="field__hint">Pembayaran diproses oleh Tripay. Pilihan bank atau aplikasi ada di langkah berikutnya. pusatku.com tidak menyimpan data kartu atau rekening Anda.</p>
           </fieldset>
         </div>
         <aside class="box summary" aria-label="Ringkasan pembayaran">
           <p class="box__title">Ringkasan</p>
           <dl class="sum">
             <div><dt>Total harga</dt><dd>${rupiah(sub)}</dd></div>
-            <div><dt>Biaya layanan</dt><dd>[ISI]</dd></div>
+            <div><dt>Biaya metode</dt><dd>Sesuai metode</dd></div>
             <div class="sum__total"><dt>Total bayar</dt><dd>${rupiah(sub)}</dd></div>
           </dl>
           <button class="btn btn--primary btn--wide" type="submit">Buat pesanan</button>
@@ -1335,20 +1335,11 @@
     const at = PK.STATUS[o.status].step;
     const seller = esc(o.storeName);
     const total = PK.orderTotal(o);
+    const own = o.items.some(hasAkses);
     const action = {
-      unpaid: `<div class="box box--tint">
+      unpaid: `<div class="box box--tint" id="bayar">
           <p class="box__title">Selesaikan pembayaran</p>
-          <dl class="sum">
-            <div><dt>Metode</dt><dd>${esc(PK.PAY[o.pay])}</dd></div>
-            <div><dt>Nomor pembayaran</dt><dd>[Dari penyedia pembayaran]</dd></div>
-            <div><dt>Bayar sebelum</dt><dd>[ISI: batas waktu]</dd></div>
-            <div class="sum__total"><dt>Jumlah</dt><dd>${rupiah(total)}</dd></div>
-          </dl>
-          <div class="buy-row">
-            <button class="btn btn--primary" type="button" data-act="pay">Tandai sudah dibayar (pratinjau)</button>
-            <button class="btn btn--ghost" type="button" data-act="cancel">Batalkan pesanan</button>
-          </div>
-          <p class="summary__note">Nanti status berubah otomatis setelah penyedia pembayaran mengonfirmasi.</p>
+          <p class="line__meta">Memuat metode pembayaran…</p>
         </div>`,
       process: `<div class="box box--tint">
           <p class="box__title">${icon("shield")}<span>Dana Anda ditahan pusatku.com</span></p>
@@ -1357,8 +1348,9 @@
           <p class="summary__note">Di versi asli, file dikirim otomatis setelah pembayaran, atau owner mengunggahnya dari panel owner.</p>
         </div>`,
       ship: `<div class="box box--tint">
-          <p class="box__title">File siap diunduh</p>
-          <button class="btn btn--outline" type="button" aria-disabled="true">Unduh file <span class="soon">Segera hadir</span></button>
+          <p class="box__title">${own ? "Link akses siap" : "File siap diunduh"}</p>
+          ${own ? `<p>${o.auto ? "Link akses dikirim otomatis setelah pembayaran berhasil. " : ""}Link ada di bawah dan tetap tersimpan di pesanan ini.</p>`
+            : `<button class="btn btn--outline" type="button" aria-disabled="true">Unduh file <span class="soon">Segera hadir</span></button>`}
           <p>Sudah diunduh dan sesuai keterangan? Tekan Pesanan diterima supaya dana diteruskan ke ${seller}. File tidak bisa dibuka atau tidak sesuai? Ajukan komplain sebelum menekan tombol ini, dana tetap ditahan sampai masalahnya selesai.</p>
           <div class="buy-row">
             <button class="btn btn--primary" type="button" data-act="done">Pesanan diterima</button>
@@ -1375,6 +1367,9 @@
       <div class="page__grid">
         <div class="page__main">
           ${action}
+          ${own && (o.status === "ship" || o.status === "done") ? `<section class="box akses" id="akses" aria-labelledby="akses-t" aria-busy="true">
+            <p class="box__title" id="akses-t">${icon("download")}<span>Link akses produk</span></p>
+            <p class="line__meta">Memuat link akses…</p></section>` : ""}
           <section class="box" aria-label="Produk">
             <p class="box__title">${sellerIcon(o.store)}<span>${seller}</span></p>
             <ul class="lines">${o.items.map((i) => `<li class="line">${thumb(i.image)}<div class="line__body"><a class="line__title" href="./?item=${esc(i.id)}">${esc(i.title)}</a>
@@ -1385,15 +1380,139 @@
         <aside class="box summary" aria-label="Info pesanan">
           <p class="box__title">Pembayaran</p>
           <dl class="sum">
-            <div><dt>Metode</dt><dd>${esc(PK.PAY[o.pay])}</dd></div>
+            <div><dt>Metode</dt><dd>${esc(o.tripay?.payment_name || PK.PAY[o.pay] || "-")}</dd></div>
             <div><dt>Total harga</dt><dd>${rupiah(total)}</dd></div>
             <div><dt>Status dana</dt><dd>${o.status === "unpaid" ? "Belum dibayar" : PK.isEscrowHeld(o) ? "Ditahan pusatku.com" : o.status === "done" ? "Diteruskan ke penjual" : "Tidak ada"}</dd></div>
           </dl>
         </aside>
       </div>`;
+    loadAkses(o);
+    if (o.status === "unpaid") loadBayar(o);
+  }
+
+  /* ---------- Pembayaran Tripay (server: dev/preview.py → dev/tripay.py; kunci hanya di server) ---------- */
+  let tpChannels = null;
+  let tpChange = null; // no. pesanan yang sedang ganti metode
+  const tpFee = (c, amount) => Math.ceil((c.fee_customer?.flat || 0) + amount * (c.fee_customer?.percent || 0) / 100);
+  const PREF = { va: (c) => c.group === "Virtual Account", qris: (c) => /^QRIS/.test(c.code), wallet: (c) => c.group === "E-Wallet" && !/^QRIS/.test(c.code) };
+  async function loadBayar(o) {
+    const box = $("bayar");
+    if (!box) return;
+    const head = `<p class="box__title">Selesaikan pembayaran</p>`;
+    const cancel = `<button class="btn btn--ghost" type="button" data-act="cancel">Batalkan pesanan</button>`;
+    const t = o.tripay;
+    if (t?.status === "UNPAID" && t.expired_time * 1000 > Date.now() && tpChange !== o.id) { box.innerHTML = head + tripayPayHTML(o, cancel); return; }
+    try {
+      if (!tpChannels) {
+        const r = await fetch("/__bayar/channel", { cache: "no-store" });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) throw Object.assign(new Error(j.error || "Metode pembayaran gagal dimuat."), { notReady: r.status === 503 || r.status === 404 });
+        tpChannels = j.channels;
+      }
+    } catch (err) {
+      box.innerHTML = head + (err.notReady
+        ? `<p>Pembayaran online belum tersambung.</p>
+          <div class="buy-row"><button class="btn btn--primary" type="button" data-act="pay">Tandai sudah dibayar (pratinjau)</button>${cancel}</div>
+          <p class="summary__note">Pratinjau: isi kunci Tripay di .env supaya pembeli bisa membayar lewat virtual account, QRIS, atau e-wallet.</p>`
+        : `<p>${esc(err.message)}</p><div class="buy-row"><button class="btn btn--primary" type="button" data-act="tp-retry">Coba lagi</button>${cancel}</div>`);
+      return;
+    }
+    const total = PK.orderTotal(o);
+    const list = tpChannels.filter((c) => total >= (c.minimum_amount || 0) && (!c.maximum_amount || total <= c.maximum_amount));
+    const pref = list.find(PREF[o.pay] || (() => false)) || list[0];
+    const groups = [...new Set(list.map((c) => c.group))];
+    box.innerHTML = head + (list.length ? `
+      <fieldset class="paychoose"><legend class="sr-only">Pilih metode pembayaran</legend>
+        ${groups.map((g) => `<p class="paychoose__group">${esc(g)}</p><div class="radios">${list.filter((c) => c.group === g).map((c) => {
+          const fee = tpFee(c, total);
+          return `<label class="radio"><input type="radio" name="tp-method" value="${esc(c.code)}" data-total="${total + fee}" ${c === pref ? "checked" : ""}>
+            ${c.icon_url ? `<img class="paychoose__icon" src="${esc(c.icon_url)}" alt="" loading="lazy">` : ""}<span class="paychoose__name">${esc(c.name)}</span>
+            <span class="paychoose__fee">${fee ? `+ ${rupiah(fee)}` : "Tanpa biaya"}</span></label>`;
+        }).join("")}</div>`).join("")}
+      </fieldset>
+      <div class="buy-row"><button class="btn btn--primary" type="button" data-act="tp-pay">Bayar ${rupiah(total + (pref ? tpFee(pref, total) : 0))}</button>${tpChange === o.id ? `<button class="btn btn--ghost" type="button" data-act="tp-keep">Kembali</button>` : cancel}</div>
+      <p class="summary__note" id="bayar-msg" role="status">Biaya metode (bila ada) ditambahkan ke jumlah bayar. Pembayaran diproses oleh Tripay.</p>`
+      : `<p>Belum ada metode pembayaran untuk jumlah ini. Hubungi admin lewat chat.</p><div class="buy-row">${cancel}</div>`);
+  }
+  function tripayPayHTML(o, cancel) {
+    const t = o.tripay;
+    const steps = (t.instructions || []).map((x) => `<p class="paysteps__title">${esc(x.title)}</p>
+      <ol class="paysteps__list">${(x.steps || []).map((st) => `<li>${esc(String(st).replace(/<[^>]+>/g, ""))}</li>`).join("")}</ol>`).join("");
+    return `<dl class="sum">
+        <div><dt>Metode</dt><dd>${esc(t.payment_name || t.payment_method)}</dd></div>
+        ${t.pay_code ? `<div><dt>Nomor pembayaran</dt><dd><strong class="paycode" id="paycode">${esc(t.pay_code)}</strong></dd></div>` : ""}
+        <div><dt>Bayar sebelum</dt><dd>${esc(PK.dateID(t.expired_time * 1000, true))}</dd></div>
+        <div class="sum__total"><dt>Jumlah</dt><dd>${rupiah(t.amount)}</dd></div>
+      </dl>
+      ${t.pay_code ? `<button class="btn btn--outline btn--sm paycopy" type="button" data-act="tp-copy">Salin nomor pembayaran</button>` : ""}
+      ${t.qr_url && /^https:\/\//.test(t.qr_url) ? `<img class="payqr" src="${esc(t.qr_url)}" alt="Kode QR untuk membayar ${rupiah(t.amount)}" width="240" height="240">` : ""}
+      ${t.checkout_url && /^https:\/\//.test(t.checkout_url) ? `<a class="btn btn--outline" href="${esc(t.checkout_url)}" target="_blank" rel="noopener noreferrer">Buka halaman pembayaran<span class="sr-only"> (tab baru)</span></a>` : ""}
+      ${steps ? `<details class="paysteps"><summary>Cara membayar</summary>${steps}</details>` : ""}
+      <div class="buy-row">
+        <button class="btn btn--primary" type="button" data-act="tp-check">Saya sudah bayar, cek status</button>
+        <button class="btn btn--ghost" type="button" data-act="tp-change">Ganti metode</button>
+      </div>
+      <p class="summary__note" id="bayar-msg" role="status">Setelah pembayaran masuk, link akses langsung muncul di halaman ini.</p>
+      <div class="buy-row">${cancel}</div>`;
+  }
+  async function tripayAction(act, id) {
+    const msg = (t) => { if ($("bayar-msg")) $("bayar-msg").textContent = t; };
+    if (act === "tp-copy") {
+      const code = $("paycode")?.textContent || "";
+      return (navigator.clipboard?.writeText(code) || Promise.reject()).then(() => msg("Nomor pembayaran disalin."), () => msg("Salin manual: " + code));
+    }
+    if (act === "tp-retry") { tpChannels = null; return renderOrder(id); }
+    if (act === "tp-change" || act === "tp-keep") { tpChange = act === "tp-change" ? id : null; renderOrder(id); return $("bayar")?.querySelector("input, button")?.focus(); }
+    const btn = $("bayar")?.querySelector(`[data-act="${act}"]`);
+    const body = { order: id };
+    if (act === "tp-pay") {
+      body.method = $("bayar").querySelector("input[name='tp-method']:checked")?.value;
+      if (!body.method) return msg("Pilih metode pembayaran dulu.");
+    }
+    if (btn) btn.disabled = true;
+    msg(act === "tp-pay" ? "Membuat pembayaran…" : "Mengecek pembayaran…");
+    try {
+      const r = await fetch(act === "tp-pay" ? "/__bayar" : "/__bayar/cek", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || "Gagal menghubungi server pembayaran.");
+      PK.orders.update(id, (o) => Object.assign(o, j.order));
+      tpChange = null;
+      renderOrder(id);
+      renderSession();
+      if (act === "tp-check" && j.order.status === "unpaid") msg(j.order.tripay?.status === "EXPIRED" ? "Waktu bayar sudah habis. Tekan Ganti metode untuk membuat pembayaran baru." : "Pembayaran belum masuk. Coba cek lagi beberapa saat setelah membayar.");
+      $("page").querySelector(".box--tint .box__title")?.setAttribute("tabindex", "-1");
+      $("page").querySelector(".box--tint .box__title")?.focus();
+    } catch (err) {
+      msg(err.message);
+      if (btn) btn.disabled = false;
+    }
+  }
+  // Produk sendiri (paket produk digital, id ps-…): link akses dikirim otomatis, diambil dari server setelah lunas
+  const hasAkses = (i) => /^ps-/.test(i.id);
+  async function loadAkses(o) {
+    const box = $("akses");
+    if (!box) return;
+    const title = box.querySelector(".box__title").outerHTML;
+    const safe = (u) => /^https:\/\//i.test(u);
+    try {
+      const r = await fetch(`/__akses?order=${encodeURIComponent(o.id)}`, { cache: "no-store" });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error);
+      box.innerHTML = title + `<ul class="akses__list">${j.items.map((i) => {
+        const links = (i.links || []).filter(safe);
+        return `<li class="akses__item"><p class="akses__name">${esc(i.title)}</p>${links.length
+          ? `<div class="akses__links">${links.map((u, n) => `<a class="btn btn--outline btn--sm" href="${esc(u)}" target="_blank" rel="noopener noreferrer">Buka link${links.length > 1 ? ` ${n + 1}` : ""}<span class="sr-only"> ${esc(i.title)} (tab baru)</span></a>`).join("")}</div>`
+          : `<p class="line__meta">Link produk ini dikirim admin lewat chat.</p>`}</li>`;
+      }).join("")}</ul>
+        <p class="summary__note">Buka dengan akun Google Anda, lalu simpan ke Drive Anda sendiri (Tambahkan ke Drive / Buat salinan) supaya tidak hilang. Link ini untuk pemakaian Anda, jangan dibagikan.</p>`;
+    } catch {
+      box.innerHTML = title + `<p>Link akses belum bisa dimuat. Tekan Chat admin pusatku.com, link dikirim lewat chat.</p>`;
+    }
+    box.removeAttribute("aria-busy");
   }
   function orderAction(act) {
     const id = new URLSearchParams(location.search).get("id");
+    if (act.startsWith("tp-")) return tripayAction(act, id);
     if (act === "complain") {
       const o = PK.orders.get().find((x) => x.id === id);
       return openAdminChat(o?.items[0]?.id || null);
@@ -1838,6 +1957,7 @@
   $("page").addEventListener("change", (e) => {
     if (e.target.id === "ad-sub") $("ad-attrs").innerHTML = adAttrsHTML(adSubId(e.target.value));
     if (e.target.id === "ad-days") $("ad-fee").textContent = adFee(Number(e.target.value));
+    if (e.target.name === "tp-method") $("bayar").querySelector("[data-act='tp-pay']").textContent = `Bayar ${rupiah(Number(e.target.dataset.total))}`;
   });
   $("page").addEventListener("submit", (e) => {
     if (e.target.id === "ad-form") { e.preventDefault(); return submitAd(e.target); }

@@ -224,7 +224,7 @@
         ${canShip ? `<div class="buy-row"><button class="btn btn--primary" type="button" data-deliver="${esc(o.id)}">Kirim file / akses ke pembeli</button>
             <button class="btn btn--ghost" type="button" aria-disabled="true">Unggah file <span class="soon">Segera hadir</span></button></div>`
           : o.status === "unpaid" ? `<p class="line__meta">Menunggu pembeli membayar.</p>`
-          : o.status === "ship" ? `<p class="line__meta">File sudah diserahkan. Menunggu pembeli menekan Pesanan diterima.</p>` : ""}
+          : o.status === "ship" ? `<p class="line__meta">${o.auto ? "Link akses terkirim otomatis setelah pembayaran." : "File sudah diserahkan."} Menunggu pembeli menekan Pesanan diterima.</p>` : ""}
       </li>`;
     }).join("")}</ul>`;
   }
