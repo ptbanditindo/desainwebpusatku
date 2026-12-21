@@ -224,11 +224,21 @@
         <ul class="order__items">${o.items.map((i) => `<li>${esc(i.title)} <span class="line__meta">× ${i.qty}</span></li>`).join("")}</ul>
         ${tp ? `<p class="line__meta">Tujuan ${esc(tp.no || "-")}${tp.test ? " · mode uji" : ""} · Digiflazz: ${esc(df.status || "belum dikirim")}${df.sn ? ` · SN ${esc(df.sn)}` : ""}${df.message && df.status !== "Sukses" ? ` · ${esc(df.message)}` : ""}</p>` : ""}
         <div class="order__foot"><span>Total <strong>${rupiah(PK.orderTotal(o))}</strong> · Dana: ${o.status === "unpaid" ? "belum dibayar" : PK.isEscrowHeld(o) ? "ditahan pusatku.com" : o.status === "done" ? "diteruskan" : "-"}</span></div>
-        ${canShip ? `<div class="buy-row"><button class="btn btn--primary" type="button" data-deliver="${esc(o.id)}">Kirim file / akses ke pembeli</button>
-            <button class="btn btn--ghost" type="button" aria-disabled="true">Unggah file <span class="soon">Segera hadir</span></button></div>`
+        ${canShip ? `<fieldset class="deliver"><legend>Akses untuk pembeli</legend>
+            <p class="field__hint">Isi akun bila menjual akun. Catatan wajib: cara masuk/aktivasi, masa aktif, dan aturan pemakaian.</p>
+            <div class="field"><label for="dv-${esc(o.id)}-email">Email / username akun</label>
+              <input id="dv-${esc(o.id)}-email" type="text" autocomplete="off" maxlength="200"></div>
+            <div class="field"><label for="dv-${esc(o.id)}-pass">Kata sandi akun</label>
+              <input id="dv-${esc(o.id)}-pass" type="text" autocomplete="off" maxlength="200"></div>
+            <div class="field"><label for="dv-${esc(o.id)}">Catatan untuk pembeli (wajib)</label>
+              <textarea id="dv-${esc(o.id)}" rows="3" maxlength="2000" required placeholder="Mis. link undangan, cara masuk, masa aktif"></textarea></div>
+            <p class="field__hint" id="dv-${esc(o.id)}-msg" role="alert"></p></fieldset>
+          <div class="buy-row"><button class="btn btn--primary" type="button" data-deliver="${esc(o.id)}">Kirim akses ke pembeli</button></div>`
           : o.status === "unpaid" ? `<p class="line__meta">Menunggu pembeli membayar.</p>`
           : o.status === "fail" ? `<p class="line__meta">Gagal di semua seller. Kembalikan dana pembeli lewat dashboard Tripay, lalu kabari lewat chat.</p>`
-          : o.status === "ship" ? `<p class="line__meta">${o.auto ? "Link akses terkirim otomatis setelah pembayaran." : "File sudah diserahkan."} Menunggu pembeli menekan Pesanan diterima.</p>` : ""}
+          : o.status === "ship" ? `<p class="line__meta">File sudah diserahkan. Menunggu pembeli menekan Pesanan diterima.</p>`
+          : o.status === "done" && o.auto ? `<p class="line__meta">Link akses terkirim otomatis setelah pembayaran.</p>`
+          : o.status === "done" && o.delivery ? `<p class="line__meta">Akses sudah dikirim ke pembeli.</p>` : ""}
       </li>`;
     }).join("")}</ul>`;
   }
@@ -592,7 +602,17 @@
       PK.rekber.setStatus(rbAct.dataset.rbRelease || rbAct.dataset.rbRefund, release ? "done" : "refund");
       route(); return $("panel-main").querySelector(".tab[aria-pressed='true']")?.focus();
     }
-    if (t("[data-deliver]")) { PK.orders.setStatus(t("[data-deliver]").dataset.deliver, "ship"); route(); return $("panel-main").querySelector(".tab[aria-pressed='true'], .panel__title")?.focus(); }
+    if (t("[data-deliver]")) {
+      const id = t("[data-deliver]").dataset.deliver;
+      const box = $("dv-" + id);
+      const d = { email: $("dv-" + id + "-email").value.trim(), password: $("dv-" + id + "-pass").value.trim(), note: box.value.trim() };
+      if (!d.note) { $("dv-" + id + "-msg").textContent = "Catatan untuk pembeli wajib diisi."; return box.focus(); }
+      // Produk sendiri: tidak menunggu "Pesanan diterima", akses langsung tampil di Akses produk pembeli.
+      // shortcut: akses disimpan di data pesanan (pratinjau), server asli menyimpannya per akun pembeli saja.
+      PK.orders.setStatus(id, "done", { delivery: d });
+      route();
+      return $("panel-main").querySelector(".tab[aria-pressed='true'], .panel__title")?.focus();
+    }
     if (t("#lynk-sync")) return syncLynk();
     if (t("[data-rptab]")) { reportTab = t("[data-rptab]").dataset.rptab; route(); return $("panel-main").querySelector(`[data-rptab="${reportTab}"]`).focus(); }
     if (t("[data-rp-done]")) {

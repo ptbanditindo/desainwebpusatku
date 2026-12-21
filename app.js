@@ -28,7 +28,7 @@
   // Item habis: tidak tampil saat menjelajah, hanya muncul (abu) di hasil pencarian
   const isSoldOut = (it) => !!(it.status && D?.STATUS?.[it.status]?.disabled);
   // Bisa dibeli lewat keranjang pusatku.com (versi desain, hanya selama draf): harga pasti, bukan affiliate/aplikasi/convert
-  const canCart = (it) => !!D?.site.draft && it.price != null && !isAffiliate(it) && !it.platforms?.length && !isSoldOut(it)
+  const canCart = (it) => !!D?.site.draft && it.type !== "service" && it.type !== "gateway" && it.price != null && !isAffiliate(it) && !it.platforms?.length && !isSoldOut(it)
     && ["own", "service"].includes(it.type);
   const SPECIAL = {
     diskon: { title: "Sedang diskon", pill: "Diskon", test: isDiscount },
@@ -74,7 +74,8 @@
         sub: p.sub || "", subLabel: p.subLabel || "",
         description: p.desc || it.description || "",
         summary: p.desc && p.desc !== (it.description || it.summary) ? p.desc.split("\n")[0].slice(0, 140) : it.summary || "",
-        price: service ? null : p.price ?? null, priceFrom: service ? p.price : it.priceFrom ?? null, priceWas: p.priceWas ?? null,
+        // harga kosong di panel → pakai harga data.js
+        price: service ? null : p.price ?? it.price ?? null, priceFrom: service ? p.price : it.priceFrom ?? null, priceWas: p.priceWas ?? null,
         image: p.image || it.image || "", url: p.url || it.url || "",
         owner: p.owner ?? it.owner, platform: p.platform || it.platform,
         status: p.status === "soldout" ? "soldout" : it.status === "soldout" ? undefined : it.status,
@@ -142,11 +143,17 @@
   }
 
   function priceHTML(it) {
+    const html = priceBase(it);
+    // Label Nego/Net menempel di dalam elemen harga (tidak terpisah di baris harga kartu)
+    return it.nego == null ? html : html.replace(/<\/span>$/, ` <span class="price__tag">${it.nego ? "Nego" : "Net"}</span></span>`);
+  }
+  function priceBase(it) {
     if (isDiscount(it)) return `<span class="price">
       <s class="price__was"><span class="sr-only">Harga sebelum diskon </span>${rupiah(it.priceWas)}</s>
       <span class="sr-only">Harga sekarang </span>${rupiah(it.price)}</span>`;
     if (isClassified(it) && it.price != null) return `<span class="price">${rupiah(it.price)}${it.priceUnit ? `<small class="price__unit">${esc(it.priceUnit)}</small>` : ""}${it.negotiable ? ` <small class="price__unit">· bisa nego</small>` : ""}</span>`;
     if (it.price === 0) return `<span class="price">Gratis</span>`;
+    if (it.price != null && it.priceMax > it.price) return `<span class="price">${rupiah(it.price)} – ${rupiah(it.priceMax)}</span>`; // harga rentang (jasa)
     if (it.price != null) return `<span class="price">${rupiah(it.price)}</span>`;
     if (it.priceFrom != null) return `<span class="price"><small>mulai dari</small>${rupiah(it.priceFrom)}</span>`;
     if (isAffiliate(it)) return `<span class="price--none">Harga di ${esc(it.platform || "situs penyedia")}</span>`;
@@ -224,31 +231,94 @@
       </div>`).join("")}`;
   }
 
-  /* ---------- Chat: hanya dengan admin pusatku.com ----------
-     Satu percakapan, tanpa daftar atau saringan. Tombol chat di detail produk/iklan membuka chat yang sama,
-     dengan produknya ditampilkan sebagai konteks. Belum ada backend: kolom pesan nonaktif,
-     dan selama draf ada satu pesan contoh dari admin. */
-  const chatButtonHTML = (it) => (isAffiliate(it) || isClassified(it) ? "" // affiliate: transaksi di situs penjual; iklan: tombol chat ada di aksinya
+  /* ---------- Chat dengan admin pusatku.com ----------
+     Daftar percakapan: satu per produk, plus satu percakapan umum.
+     Tombol chat di detail produk/pesanan langsung membuka percakapan produk itu.
+     Belum ada layanan chat: pesan disimpan seperti pesanan (perangkat ini, dibagi lewat server pratinjau). */
+  const chatButtonHTML = (it) => (isAffiliate(it) || isClassified(it) || it.type === "service" || it.type === "gateway" ? "" // affiliate: transaksi di situs penjual; iklan: tombol chat ada di aksinya
     : `<button class="btn btn--wide btn--chat" type="button" data-chat="${esc(it.id)}">${icon("chat")}<span>Chat admin pusatku.com</span></button>`);
   let chatOpener = null;
   const initial = (name) => (String(name).replace(/[^A-Za-z0-9]/g, "")[0] || "?").toUpperCase();
-  function openChat(itemId = null) {
+  const chatView = { conv: null, order: null };
+  const ago = (t) => {
+    const m = Math.round((Date.now() - t) / 60000);
+    return m < 1 ? "baru saja" : m < 60 ? `${m} mnt lalu` : m < 1440 ? `${Math.round(m / 60)} jam lalu` : PK.dateID(t);
+  };
+  const convMeta = (id) => {
+    const it = id !== "umum" && D.ITEMS.find((i) => i.id === id);
+    return { id, title: it ? it.title : "Pertanyaan umum", image: it?.image || "", it };
+  };
+  function openChat(itemId = null, orderId = null) {
     chatOpener = document.activeElement;
-    const it = itemId && D.ITEMS.find((i) => i.id === itemId);
-    $("chat-item").hidden = !it;
-    if (it) $("chat-item").innerHTML = `${it.image ? `<img src="${esc(it.image)}" alt="" width="64" height="48">` : ""}
-      <div><p class="chat__item-title">${esc(it.title)}</p>${priceHTML(it)}</div>`;
-    $("chat-thread").innerHTML = D.site.draft
-      ? `<p class="chat__demo">Contoh tampilan percakapan (versi draf)</p>
-         <p class="msg msg--them"><span class="sr-only">Admin pusatku.com: </span>[Contoh] Halo, ada yang bisa kami bantu${it ? ` tentang "${esc(it.title)}"` : ""}?</p>`
-      : `<p class="chat__empty">Tulis pertanyaan Anda${it ? ` tentang "${esc(it.title)}"` : ""}. Admin pusatku.com membalas di sini.</p>`;
-    $("chat").showModal();
+    Object.assign(chatView, { conv: itemId || null, order: orderId || null });
+    renderChat();
+    if (!$("chat").open) $("chat").showModal();
+  }
+  function renderChat() {
+    const { conv } = chatView;
+    $("chat-back").hidden = !conv;
+    const send = '<svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg>';
+    const chev = '<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>';
+    const login = session ? "" : `<div class="chat__login"><p><strong>Masuk untuk mulai chat.</strong> Riwayat chat tersimpan di akun Anda.</p>
+      <button class="btn btn--primary" type="button" data-chat-login>Masuk</button></div>`;
+    if (conv) {
+      const m = convMeta(conv);
+      const c = PK.chats.get().find((x) => x.id === conv);
+      const order = c?.order || chatView.order;
+      $("chat-title").textContent = "Admin pusatku.com";
+      $("chat-body").innerHTML = `
+        ${m.it ? `<div class="chat__item">${m.image ? `<img src="${esc(m.image)}" alt="" width="64" height="48">` : ""}
+          <div><p class="chat__item-title">${esc(m.title)}</p>${order ? `<p class="line__meta">Sudah dibeli · No. pesanan ${esc(order)}</p>` : priceHTML(m.it)}</div></div>` : ""}
+        <div class="chat__thread" id="chat-thread" aria-live="polite">
+          <p class="msg msg--them"><span class="sr-only">Admin pusatku.com: </span>Halo, ada yang bisa kami bantu${m.it ? ` tentang "${esc(m.title)}"` : ""}?</p>
+          ${(c?.msgs || []).map((x) => `<p class="msg msg--${x.from === "me" ? "me" : "them"}"><span class="sr-only">${x.from === "me" ? "Anda" : "Admin pusatku.com"}: </span>${esc(x.text)}</p>`).join("")}
+        </div>
+        ${login}
+        <form class="chat__composer" id="chat-form">
+          <label class="sr-only" for="chat-input">Tulis pesan</label>
+          <input id="chat-input" type="text" maxlength="1000" autocomplete="off" placeholder="${session ? "Tulis pesan" : "Masuk dulu untuk menulis pesan"}" ${session ? "" : "disabled"}>
+          <button class="btn btn--primary" type="submit" ${session ? "" : "disabled"}>Kirim</button>
+        </form>
+        <p class="chat__warn"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l7 2.8v5.2c0 4.3-2.9 7.6-7 9-4.1-1.4-7-4.7-7-9V6.3z"/><path d="M8.8 12l2.2 2.2 4.2-4.4"/></svg>
+          <span>Admin pusatku.com tidak pernah meminta kata sandi, kode OTP, atau transfer ke rekening pribadi.</span></p>`;
+      const th = $("chat-thread");
+      th.scrollTop = th.scrollHeight;
+      return;
+    }
+    const list = PK.chats.get().filter((c) => c.msgs?.length).sort((a, b) => b.updated - a.updated);
+    $("chat-title").textContent = "Percakapan";
+    $("chat-body").innerHTML = `${login}
+      ${list.length ? `<ul class="convs">${list.map((c) => {
+        const last = c.msgs[c.msgs.length - 1];
+        return `<li><button class="conv" type="button" data-chat-open="${esc(c.id)}">
+          <span class="chat__avatar chat__avatar--admin" aria-hidden="true">p</span>
+          <span class="conv__body"><span class="conv__meta">${esc(c.title)}${c.order ? " · Sudah dibeli" : ""} · ${esc(ago(c.updated))}</span>
+            <span class="conv__last">${last.from === "me" ? "Anda: " : ""}${esc(last.text)}</span></span>${chev}</button></li>`;
+      }).join("")}</ul>`
+        : `<p class="chat__empty">Belum ada percakapan. Buka produk lalu tekan Chat admin, atau mulai percakapan baru.</p>`}
+      <button class="btn btn--primary chat-new" type="button" data-chat-open="umum">Percakapan baru ${send}</button>`;
+  }
+  function sendChat(text) {
+    const id = chatView.conv;
+    const all = PK.chats.get();
+    let c = all.find((x) => x.id === id);
+    if (!c) { const m = convMeta(id); c = { id, title: m.title, image: m.image, msgs: [] }; all.push(c); }
+    if (chatView.order && !c.order) c.order = chatView.order; // owner tahu ini pertanyaan dari pembeli produk tersebut
+    c.msgs.push({ from: "me", text, at: Date.now() });
+    c.updated = Date.now();
+    PK.chats.set(all);
+    renderChat();
+    $("chat-input").focus();
   }
 
   // Tombol aksi hanya muncul di jendela detail, bukan di kartu
   function actionButtonHTML(it) {
     if (it.platforms?.length) return platformsHTML(it);
     if (isClassified(it)) return classifiedActionsHTML(it);
+    if (it.type === "service") return `<button class="btn btn--primary btn--wide" type="button" data-chat="${esc(it.id)}">${icon("chat")}<span>Konsultasi dulu</span></button>
+      <p class="detail__note">Harga final disepakati lewat chat. Pembayaran memakai Rekening Bersama: dana ditahan pusatku.com sampai pekerjaan Anda terima.</p>`;
+    if (it.type === "gateway") return `<button class="btn btn--primary btn--wide" type="button" data-chat="${esc(it.id)}">${icon("chat")}<span>Daftar jadi merchant</span></button>
+      <p class="detail__note">Akun dan verifikasi data diri dibuat atas nama usaha Anda di penyedia berizin. Dana langsung masuk ke akun Anda; pusatku.com tidak memegang dana.</p>`;
     if (canCart(it)) {
       return `<div class="buy-row">
           <a class="btn btn--primary" href="?hal=checkout&amp;beli=${esc(it.id)}">Beli sekarang</a>
@@ -340,7 +410,7 @@
     const t = D.TYPES[it.type] || { label: it.type };
     const st = it.status && D.STATUS[it.status];
     return `<div class="card__labels">
-        <span class="badge">${esc(t.label)}</span>
+        ${isAffiliate(it) ? `<span class="badge">${esc(t.label)}</span>` : ""}
         ${isDiscount(it) ? `<span class="badge badge--hemat">Hemat ${pctOff(it)}%</span>` : ""}
         ${isBest(it) ? `<span class="badge badge--best">Terlaris</span>` : ""}
         ${(() => { const ser = PK.seriesParts(it, D.ITEMS); return ser && ser.parts.length > 1 ? `<span class="badge">Seri · ${ser.parts.length} bagian</span>` : ""; })()}
@@ -353,7 +423,7 @@
      Affiliate: lambang p + "Rekomendasi pusatku.com". Iklan: ikon orang + nama pengiklan. */
   const MARK = `<svg class="seller__mark" aria-hidden="true" viewBox="0 0 64 64" width="16" height="16"><rect x="14" y="14" width="8" height="40" rx="4" fill="currentColor"/><circle cx="33" cy="27" r="11" fill="none" stroke="currentColor" stroke-width="8"/><circle cx="33" cy="27" r="3.5" fill="currentColor"/></svg>`;
   const isOwn = (it) => !isClassified(it);
-  const OWN_VERB = { service: "Dikerjakan oleh", convert: "Dilayani oleh", app: "Dibuat oleh" };
+  const OWN_VERB = { service: "Dikerjakan oleh", convert: "Dilayani oleh", app: "Dibuat oleh", gateway: "Disediakan oleh" };
   function sellerHTML(it, detail = false) {
     if (isClassified(it)) {
       return `<p class="seller">${icon("user")}<span>Iklan dari <strong>${esc(it.owner || "pengguna")}</strong>${it.location ? ` · ${esc(it.location)}` : ""}</span></p>`;
@@ -366,7 +436,8 @@
       const parts = [site && `Dari <strong>${esc(site)}</strong>`, it.owner && esc(it.owner)].filter(Boolean);
       return parts.length ? `<p class="seller">${icon("link")}<span>${parts.join(" · ")}</span></p>` : "";
     }
-    const verb = OWN_VERB[it.type] || (detail ? "Dijual langsung oleh" : "Dijual oleh");
+    if (!detail) return ""; // kartu: cukup di detail
+    const verb = OWN_VERB[it.type] || "Dijual langsung oleh";
     return `<p class="seller seller--own">${MARK}<span>${verb} <strong>pusatku.com</strong></span></p>`;
   }
 
@@ -454,7 +525,8 @@
   // Sampul untuk brand tanpa logo resmi: warna + ikon jenis produk + nama brand; topup negara memakai benderanya
   const COVER_BG = { template: "#2E3A6E", "ebook-kursus": "#1D4A5C", "anak-edukasi": "#5A3E2B", planner: "#2C5A3A",
     "aset-desain": "#5A2B4A", "prompt-ai": "#153E75", "lainnya-digital": "#2B3542", pulsa: "#153E75", data: "#153E75", emoney: "#1D4A5C", game: "#2E3A6E", voucher: "#5A3E2B", tv: "#1D4A5C",
-    pln: "#5A4A12", gas: "#5A3E2B", esim: "#153E75", bundling: "#2E3A6E", "luar-negeri": "#2B3542" };
+    pln: "#5A4A12", gas: "#5A3E2B", esim: "#153E75", bundling: "#2E3A6E", "luar-negeri": "#2B3542",
+    it: "#153E75", uiux: "#5A2B4A", gateway: "#2C5A3A" };
   // Ikon putih (koordinat 24x24), digambar besar di atas nama
   const COVER_GLYPH = {
     game: '<path d="M7 8h10a5 5 0 0 1 5 5v1.5a2.5 2.5 0 0 1-4.4 1.6L16 14H8l-1.6 2.1A2.5 2.5 0 0 1 2 14.5V13a5 5 0 0 1 5-5z"/><path fill="COLOR" d="M6 11h1.5V9.5h1V11H10v1H8.5v1.5h-1V12H6zM15.5 10.5a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8zM17.6 12.4a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8z"/>',
@@ -463,6 +535,9 @@
     esim: '<path d="M7 3h7l4 4v14H7z"/><path fill="COLOR" d="M9.5 11h6v6.5h-6z"/>',
     gas: '<path d="M12 3c3 4 6 6.5 6 10.5A6 6 0 0 1 6 13.5C6 10 8.5 8 9.5 5.5 11 8 12 9 12 11c1-1.5 1-4.5 0-8z"/>',
     bundling: '<path d="M4 8l8-4 8 4v9l-8 4-8-4z"/><path fill="COLOR" d="M12 12.2L5 8.7v.9l7 3.5 7-3.5v-.9z"/>',
+    it: '<path d="M3 4h18v12H3z"/><path d="M9 18h6v2H9z"/><path fill="COLOR" d="M5 6h14v8H5z"/><path d="M7 8l3 2-3 2zM11 12h5v1.3h-5z"/>',
+    gateway: '<path d="M2 6h20v13H2z"/><path fill="COLOR" d="M2 9h20v2.5H2zM5 14h5v2H5z"/>',
+    uiux: '<path d="M6 2h12v20H6z"/><path fill="COLOR" d="M8 4h8v14H8z"/><path d="M9 6h6v3H9zM9 10h3v6H9zM13 10h2v2.5h-2zM13 13.5h2v2.5h-2z"/>',
     default: '<path d="M4 6h16v13H4z"/><path fill="COLOR" d="M4 9h16v1.5H4zM15 13.5h3v1.5h-3z"/>',
     template: '<path d="M4 4h16v16H4z"/><path fill="COLOR" d="M6 6h12v4H6zM6 12h5v6H6zM13 12h5v2h-5zM13 16h5v2h-5z"/>',
     "ebook-kursus": '<path d="M3 5c3-1 6-1 9 1 3-2 6-2 9-1v14c-3-1-6-1-9 1-3-2-6-2-9-1z"/><path fill="COLOR" d="M11.3 6.5h1.4v12.5h-1.4z"/>',
@@ -492,35 +567,6 @@
       + shown.map((l, i) => `<text x="400" y="${y0 + i * (size + 10)}" text-anchor="middle" font-family="system-ui,Segoe UI,Roboto,Arial,sans-serif" font-size="${size}" font-weight="700" fill="#FFFFFF">${xml(l)}</text>`).join("")
       + `</svg>`;
     return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
-  }
-  /* Produk digital milik sendiri (data/produk-saya.json, dari dev/produk_saya.py): masuk kategori Produk Digital,
-     bisa dimasukkan ke keranjang. Link akses tidak pernah ada di situs; dikirim ke pembeli setelah bayar. */
-  async function withProdukSaya(base) {
-    const url = base.site.produkSaya?.dataUrl;
-    if (!url) return base;
-    try {
-      const res = await fetch(url, { cache: "no-cache" });
-      if (!res.ok) return base;
-      const cat = await res.json();
-      if (!cat.items?.length) return base;
-      const delivery = base.site.produkSaya.delivery || "";
-      const items = cat.items.map((x) => ({
-        id: x.id, type: "own", sub: x.sub, subLabel: x.subLabel, title: x.title, price: x.price ?? null, url: "",
-        summary: `${x.subLabel}. Lisensi boleh dipakai untuk usaha sendiri.`,
-        description: `${x.title}.\n\n${delivery}\n\n[ISI: isi produk, format file, dan cara memakainya.]`,
-        image: topupCover(x.title, x.sub), imageAlt: `Sampul ${x.title}`,
-        tags: [x.subLabel.toLowerCase(), "produk digital"],
-      }));
-      const known = new Set((base.TYPES.own.subs || []).map((s) => s.id));
-      return {
-        ...base,
-        TYPES: { ...base.TYPES, own: { ...base.TYPES.own, subs: [...(base.TYPES.own.subs || []), ...(cat.subs || []).filter((s) => !known.has(s.id))] } },
-        ITEMS: [...base.ITEMS, ...items],
-      };
-    } catch (err) {
-      console.warn("pusatku: katalog produk sendiri gagal dimuat", err);
-      return base;
-    }
   }
   async function withTopup(base) {
     const url = base.site.topup?.dataUrl;
@@ -753,6 +799,7 @@
     $("rebrand-title").innerHTML = esc(rb.title || "")
       .replace(/pusatku(\.com)?/, '<span class="rebrand__name">pusat<span>ku</span><span class="logo__tld">.com</span></span>');
     $("rebrand-lead").textContent = rb.lead || "";
+    $("profile-tag").textContent = rb.lead || "";
     $("rebrand-lead").hidden = !rb.lead;
     $("rebrand-text").textContent = rb.text || "";
     $("rebrand-text").hidden = !rb.text;
@@ -799,6 +846,7 @@
     eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
     phone: '<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/>',
     wallet: '<rect x="3.5" y="6" width="17" height="13" rx="2"/><path d="M3.5 10h17M15.5 14.5h2"/>',
+    card: '<rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3 9.5h18M6.5 15h4"/>',
     laptop: '<rect x="5" y="5" width="14" height="10" rx="1.5"/><path d="M3 19h18"/>',
     globe: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.6 2.5 14.4 0 17M12 3.5c-2.5 2.6-2.5 14.4 0 17"/>',
     user: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20a7.5 7.5 0 0115 0"/>',
@@ -835,7 +883,7 @@
     $("active-filter").hidden = parts.length === 0;
     if (parts.length) {
       const label = parts.join(" · ");
-      $("clear-filter").textContent = label;
+      $("filter-label").textContent = label;
       $("clear-filter").setAttribute("aria-label", `Hapus filter ${label}`);
     }
   }
@@ -844,15 +892,24 @@
      Nilai: "all", "<tipe>", atau "<tipe>|<sub>". Setiap kategori menjadi optgroup:
      "Semua <kategori>" lalu subkategori yang punya item (sama dengan panel sub di menu ≡). */
   function renderCatSelect(all) {
-    const opt = (v, label, n) => `<option value="${esc(v)}">${esc(label)}${n != null ? ` (${n})` : ""}</option>`;
-    $("cat").innerHTML = opt("all", "Semua kategori") + all.map(([k, t, n]) => {
-      const items = D.ITEMS.filter((it) => it.type === k && !isSoldOut(it));
-      const subs = (t.subs || []).map((x) => [x, items.filter((it) => it.sub === x.id).length]).filter(([, c]) => c);
-      // Semua kategori jadi optgroup (judul tebal), juga yang tanpa subkategori, supaya seragam
-      return `<optgroup label="${esc(t.label)}">${opt(k, `Semua ${t.label.toLowerCase()}`, n)}${subs.map(([x, c]) => opt(`${k}|${x.id}`, x.label, c)).join("")}</optgroup>`;
-    }).join("");
+    // Label tombol = kategori yang sedang dipilih
+    const t = D.TYPES[state.type];
+    const sub = t && state.sub && (t.subs || []).find((x) => x.id === state.sub);
+    $("cat").textContent = !t ? "Semua kategori" : sub ? sub.label : t.label;
+    $("cat").setAttribute("aria-label", `Kategori: ${$("cat").textContent}. Ganti kategori`);
+    // Isi dropdown: judul kategori tebal, lalu "Semua …" dan jenisnya (sama seperti pilihan sebelumnya)
     const cur = state.type === "all" ? "all" : state.sub ? `${state.type}|${state.sub}` : state.type;
-    $("cat").value = [...$("cat").options].some((o) => o.value === cur) ? cur : "all";
+    const opt = (v, label, n) => `<button type="button" class="cat-opt" data-cat="${esc(v)}" aria-current="${v === cur}">${esc(label)}${n != null ? ` <span class="n">${n}</span>` : ""}</button>`;
+    $("cat-menu").innerHTML = opt("all", "Semua kategori") + all.map(([k, tt, n]) => {
+      const items = D.ITEMS.filter((it) => it.type === k && !isSoldOut(it));
+      const subs = (tt.subs || []).map((x) => [x, items.filter((it) => it.sub === x.id).length]).filter(([, c]) => c);
+      return `<p class="cat-group">${esc(tt.label)}</p>${opt(k, `Semua ${tt.label.toLowerCase()}`, n)}${subs.map(([x, c]) => opt(`${k}|${x.id}`, x.label, c)).join("")}`;
+    }).join("");
+  }
+  function toggleCatMenu(open = $("cat-menu").hidden) {
+    $("cat-menu").hidden = !open;
+    $("cat").setAttribute("aria-expanded", open);
+    if (open) $("cat-menu").querySelector('[aria-current="true"]')?.scrollIntoView({ block: "nearest" });
   }
 
   /* ---------- Panel subkategori (subs di TYPES; Affiliate: dibuat otomatis dari jenis produk Lynk.id) ---------- */
@@ -1005,8 +1062,22 @@
   $("detail-close").addEventListener("click", closeDetail);
   // Chat: dibuka dari tombol "Chat …" di detail (di atas jendela detail, lalu kembali ke detail saat ditutup)
   document.addEventListener("click", (e) => {
+    const cp = e.target.closest("[data-copy]");
+    if (cp) {
+      const label = cp.firstChild.textContent;
+      (navigator.clipboard?.writeText(cp.dataset.copy) || Promise.reject()).then(() => { cp.firstChild.textContent = "Disalin"; setTimeout(() => { cp.firstChild.textContent = label; }, 1500); }, () => {});
+      return;
+    }
+    const rv = e.target.closest("[data-reveal]");
+    if (rv) {
+      const on = rv.getAttribute("aria-pressed") !== "true";
+      rv.setAttribute("aria-pressed", on);
+      rv.textContent = on ? "Sembunyikan" : "Lihat";
+      rv.previousElementSibling.textContent = on ? rv.nextElementSibling.dataset.copy : "••••••••";
+      return;
+    }
     const b = e.target.closest("[data-chat]");
-    if (b && D) openChat(b.dataset.chat);
+    if (b && D) openChat(b.dataset.chat, b.dataset.chatOrder);
   });
   $("chat-close").addEventListener("click", () => $("chat").close());
   $("chat").addEventListener("click", (e) => { if (e.target === $("chat")) $("chat").close(); });
@@ -1015,8 +1086,18 @@
     if (back?.isConnected) back.focus({ preventScroll: true });
   });
   $("inbox-btn").addEventListener("click", () => { if (D) openChat(); });
-  $("chat-login").addEventListener("click", () => { $("chat").close(); openAuth($("login-btn")); });
-  $("chat-form").addEventListener("submit", (e) => e.preventDefault()); // belum ada backend chat
+  $("chat").addEventListener("click", (e) => {
+    const open = e.target.closest("[data-chat-open]");
+    if (open) { Object.assign(chatView, { conv: open.dataset.chatOpen, order: null }); renderChat(); $("chat-input")?.focus(); }
+    else if (e.target.closest("#chat-back")) { Object.assign(chatView, { conv: null, order: null }); renderChat(); }
+    else if (e.target.closest("[data-chat-login]")) { $("chat").close(); openAuth($("login-btn")); }
+  });
+  $("chat").addEventListener("submit", (e) => {
+    if (e.target.id !== "chat-form") return;
+    e.preventDefault();
+    const text = $("chat-input").value.trim();
+    if (text && session) sendChat(text);
+  });
   $("detail").addEventListener("click", (e) => { if (e.target === $("detail")) closeDetail(); });
   // Setelah ditutup: bersihkan URL dan kembalikan fokus ke kartu yang tadi dibuka (Safari tidak melakukannya sendiri)
   $("detail").addEventListener("close", () => {
@@ -1110,11 +1191,19 @@
     state.type = "all"; state.special = null; state.sub = null; state.shown = PAGE_SIZE; render(); $("q").focus();
   });
   // Ganti kategori dari pilihan di sebelah kotak cari; kata kunci pencarian tetap dipakai
-  $("cat").addEventListener("change", (e) => {
-    const [type, sub] = e.target.value.split("|");
+  $("cat").addEventListener("click", () => { if (D) toggleCatMenu(); });
+  $("cat-menu").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-cat]");
+    if (!b) return;
+    const [type, sub] = b.dataset.cat.split("|");
     state.type = type; state.sub = sub || null; state.special = null; state.shown = PAGE_SIZE;
+    toggleCatMenu(false);
     render();
+    $("cat").focus();
   });
+  // Tutup dropdown: klik di luar atau Escape
+  document.addEventListener("click", (e) => { if (!$("cat-menu").hidden && !e.target.closest(".cat-wrap")) toggleCatMenu(false); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("cat-menu").hidden) { toggleCatMenu(false); $("cat").focus(); } });
   $("more").addEventListener("click", () => {
     state.shown = state.type === "topup" ? Math.max(state.shown, TILE_PAGE) + TILE_PAGE : state.shown + PAGE_SIZE;
     render();
@@ -1169,21 +1258,20 @@
     $("inbox-count").hidden = !unread;
     $("inbox-count").textContent = unread;
     $("inbox-btn").setAttribute("aria-label", unread ? `Chat, ${unread} percakapan` : "Chat");
-    $("chat-login-box").hidden = on;
-    $("chat-input").placeholder = on ? "Kirim pesan aktif setelah layanan chat tersambung" : "Masuk dulu untuk menulis pesan";
+    if ($("chat").open) renderChat();
     renderCartCount();
     if (!on) { closePop(false); return; }
     const ini = initial(session.name);
     $("account-initial").textContent = ini;
     $("acc-avatar").textContent = ini;
     $("acc-name").textContent = session.name;
-    $("acc-since").textContent = `${session.role === "owner" ? "Owner" : "Pengguna"} · sejak ${session.since}`;
-    $("acc-demo").hidden = !session.demo;
+    $("acc-since").textContent = `${session.role === "owner" ? "Owner · " : ""}Bergabung sejak ${session.since}`;
     // Owner: tautan ke panel owner
     $("acc-store-row").hidden = session.role !== "owner";
     const all = PK.orders.get();
     document.querySelectorAll("[data-count]").forEach((n) => {
       n.textContent = all.filter((o) => o.status === n.dataset.count).length;
+      n.hidden = n.textContent === "0";
     });
   }
   function renderCartCount() {
@@ -1311,6 +1399,7 @@
     const head = pageHead("Pembayaran", beli ? [] : [["Keranjang", "?hal=keranjang"]]);
     if (!lines.length) { $("page").innerHTML = head + emptyHTML("Belum ada yang dibayar", "Keranjang Anda kosong.", "./", "Cari produk"); return; }
     if (!session) { $("page").innerHTML = head + loginHTML("Masuk dengan akun Google untuk membuat pesanan. File dan akses produk dikirim ke akun Anda, dan riwayat pesanan serta chat tersimpan di sana."); return; }
+    if (beli) return submitCheckout(null);
     const groups = groupBySeller(lines);
     const sub = lines.reduce((s, l) => s + l.it.price, 0);
     $("page").innerHTML = head + `
@@ -1320,31 +1409,20 @@
               <p class="box__title">${sellerIcon(k)}<span>${esc(sellerName(k))}</span></p>
               <ul class="lines">${ls.map((l) => lineHTML(l, false)).join("")}</ul>
             </section>`).join("")}
-          <p class="checkout__note">${icon("download")}<span>File atau akses produk dikirim ke akun Anda (menu akun → Pesanan saya) setelah pembayaran berhasil.</span></p>
-          <fieldset class="box">
-            <legend class="box__title">${icon("shield")}<span>Metode pembayaran</span></legend>
-            <div class="radios">${Object.entries(PK.PAY).map(([v, t], i) => `
-              <label class="radio"><input type="radio" name="pay" value="${v}" ${i === 0 ? "checked" : ""}><span>${esc(t)}</span></label>`).join("")}
-            </div>
-            <p class="field__hint">Pembayaran diproses oleh Tripay. Pilihan bank atau aplikasi ada di langkah berikutnya. pusatku.com tidak menyimpan data kartu atau rekening Anda.</p>
-          </fieldset>
         </div>
         <aside class="box summary" aria-label="Ringkasan pembayaran">
           <p class="box__title">Ringkasan</p>
           <dl class="sum">
-            <div><dt>Total harga</dt><dd>${rupiah(sub)}</dd></div>
-            <div><dt>Biaya metode</dt><dd>Sesuai metode</dd></div>
-            <div class="sum__total"><dt>Total bayar</dt><dd>${rupiah(sub)}</dd></div>
+            <div class="sum__total"><dt>Total</dt><dd>${rupiah(sub)}</dd></div>
           </dl>
-          <button class="btn btn--primary btn--wide" type="submit">Buat pesanan</button>
+          <button class="btn btn--primary btn--wide" type="submit">Lanjut ke pembayaran</button>
           ${groups.length > 1 ? `<p class="summary__note">Belanja dari ${groups.length} penjual dibuat menjadi ${groups.length} pesanan terpisah, masing-masing diserahkan oleh penjualnya.</p>` : ""}
-          <p class="summary__note">Versi desain: pesanan hanya disimpan di perangkat ini dan tidak ada pembayaran sungguhan.</p>
         </aside>
       </form>`;
   }
   function submitCheckout(form) {
     const { beli, lines } = checkoutLines();
-    const pay = form.elements.pay.value;
+    const pay = form?.elements.pay?.value || "";
     const now = Date.now();
     const all = PK.orders.get();
     const ids = groupBySeller(lines).map(([k, ls]) => {
@@ -1358,7 +1436,8 @@
     });
     PK.orders.set(all);
     if (!beli) PK.cart.set([]);
-    location.href = ids.length === 1 ? `?hal=pesanan&id=${ids[0]}` : "?hal=pesanan&status=unpaid";
+    // replace: tombol Kembali tidak membuat pesanan baru lagi
+    location.replace(ids.length === 1 ? `?hal=pesanan&id=${ids[0]}` : "?hal=pesanan&status=unpaid");
   }
 
   let orderTab = "all";
@@ -1371,7 +1450,9 @@
     const head = pageHead("Pesanan saya");
     if (!session) { $("page").innerHTML = head + loginHTML("Masuk untuk melihat pesanan Anda."); return; }
     const all = PK.orders.get().slice().reverse();
-    const tabs = [["all", "Semua"], ...Object.entries(PK.STATUS).map(([k, s]) => [k, s.label])];
+    // Hanya status yang punya pesanan (plus Semua dan tab yang sedang dibuka), supaya tab tidak menumpuk
+    const tabs = [["all", "Semua"], ...Object.entries(PK.STATUS).map(([k, s]) => [k, s.label])]
+      .filter(([k]) => k === "all" || k === orderTab || all.some((o) => o.status === k));
     const list = all.filter((o) => orderTab === "all" || o.status === orderTab);
     $("page").innerHTML = head + `
       <div class="tabs" role="group" aria-label="Saring status pesanan">${tabs.map(([k, t]) => {
@@ -1397,17 +1478,21 @@
     if (!session) { $("page").innerHTML = head + loginHTML("Masuk untuk melihat pesanan Anda."); return; }
     if (!o) { $("page").innerHTML = head + emptyHTML("Pesanan tidak ditemukan", "Pesanan ini tidak ada di akun Anda.", "?hal=pesanan", "Lihat semua pesanan"); return; }
     const tp = o.items.find((i) => i.topup)?.topup;
-    const steps = tp ? ["Pesanan dibuat", "Dibayar", "Diproses", "Berhasil"] : ["Pesanan dibuat", "Dibayar", "Siap diunduh", "Selesai"];
-    const at = tp && o.status === "process" ? 2 : PK.STATUS[o.status].step;
+    const steps = tp ? ["Pesanan dibuat", "Dibayar", "Diproses", "Berhasil"]
+      : o.store === "own" ? ["Pesanan dibuat", "Dibayar", "Akses dikirim"] : ["Pesanan dibuat", "Dibayar", "Siap diunduh", "Selesai"];
+    const at = tp && o.status === "process" ? 2 : steps.length === 3 && o.status === "done" ? 2 : PK.STATUS[o.status].step;
     const seller = esc(o.storeName);
     const total = PK.orderTotal(o);
-    const own = o.items.some(hasAkses);
+    const own = o.store === "own" && !tp;
     const action = {
       unpaid: `<div class="box box--tint" id="bayar">
           <p class="box__title">Selesaikan pembayaran</p>
           <p class="line__meta">Memuat metode pembayaran…</p>
         </div>`,
-      process: `<div class="box box--tint">
+      process: own ? `<div class="box box--tint">
+          <p class="box__title">Akses sedang disiapkan</p>
+          <p>Pembayaran sudah diterima. Admin sedang menyiapkan akses Anda. Begitu dikirim, akses muncul di sini dan di Akses produk.</p>
+        </div>` : `<div class="box box--tint">
           <p class="box__title">${icon("shield")}<span>Dana Anda ditahan pusatku.com</span></p>
           <p>${seller} sedang menyiapkan file atau akses Anda. Dana baru diteruskan ke penjual setelah Anda menekan Pesanan diterima.</p>
           <div class="buy-row"><button class="btn btn--outline" type="button" data-act="ship">Tandai file dikirim (pratinjau penjual)</button></div>
@@ -1423,7 +1508,10 @@
             <button class="btn btn--ghost" type="button" data-act="complain">Ajukan komplain</button>
           </div>
         </div>`,
-      done: `<div class="box box--tint"><p class="box__title">Pesanan selesai</p><p>Dana sudah diteruskan ke ${seller}. Terima kasih sudah berbelanja di pusatku.com.</p>
+      done: own ? `<div class="box box--tint"><p class="box__title">Akses sudah dikirim</p>
+          <p>${o.auto ? "Link dikirim otomatis setelah pembayaran berhasil. " : ""}Akses ada di bawah dan tetap tersimpan di Akses produk. Tidak bisa dibuka atau tidak sesuai? Tekan Ajukan komplain.</p>
+          <div class="buy-row"><button class="btn btn--ghost" type="button" data-act="complain">Ajukan komplain</button></div></div>`
+        : `<div class="box box--tint"><p class="box__title">Pesanan selesai</p><p>Dana sudah diteruskan ke ${seller}. Terima kasih sudah berbelanja di pusatku.com.</p>
           <button class="btn btn--outline" type="button" aria-disabled="true">Tulis ulasan <span class="soon">Segera hadir</span></button></div>`,
       cancel: `<div class="box box--tint"><p class="box__title">Pesanan dibatalkan</p><p>Pesanan ini tidak dilanjutkan dan tidak ada dana yang ditarik.</p></div>`,
     }[o.status];
@@ -1442,15 +1530,15 @@
             <ul class="lines">${o.items.map((i) => `<li class="line">${thumb(i.image)}<div class="line__body"><a class="line__title" href="./?item=${esc(i.id)}">${esc(i.title)}</a>
               ${i.topup ? `<p class="line__meta">Tujuan: ${esc(i.topup.no || "")}${i.topup.target?.server ? ` · Server ${esc(i.topup.target.server)}` : ""}${i.topup.test ? ` · <span class="chat__tag">Mode uji</span>` : ""}</p>` : ""}
               <div class="line__row"><span></span><strong class="line__price">${rupiah(i.price * i.qty)}</strong></div></div></li>`).join("")}</ul>
-            <button class="btn btn--chat" type="button" data-chat="${esc(o.items[0].id)}">${icon("chat")}<span>Chat admin pusatku.com</span></button>
+            <button class="btn btn--chat" type="button" data-chat="${esc(o.items[0].id)}" data-chat-order="${esc(o.id)}">${icon("chat")}<span>Chat admin pusatku.com</span></button>
           </section>
         </div>
         <aside class="box summary" aria-label="Info pesanan">
           <p class="box__title">Pembayaran</p>
           <dl class="sum">
-            <div><dt>Metode</dt><dd>${esc(o.tripay?.payment_name || PK.PAY[o.pay] || "-")}</dd></div>
+            ${o.tripay?.payment_name || PK.PAY[o.pay] ? `<div><dt>Metode</dt><dd>${esc(o.tripay?.payment_name || PK.PAY[o.pay])}</dd></div>` : ""}
             <div><dt>Total harga</dt><dd>${rupiah(total)}</dd></div>
-            <div><dt>Status dana</dt><dd>${o.status === "unpaid" ? "Belum dibayar" : PK.isEscrowHeld(o) ? "Ditahan pusatku.com" : o.status === "done" ? "Diteruskan ke penjual" : "Tidak ada"}</dd></div>
+            ${o.store === "own" ? "" : `<div><dt>Status dana</dt><dd>${o.status === "unpaid" ? "Belum dibayar" : PK.isEscrowHeld(o) ? "Ditahan pusatku.com" : o.status === "done" ? "Diteruskan ke penjual" : "Tidak ada"}</dd></div>`}
           </dl>
         </aside>
       </div>`;
@@ -1604,7 +1692,7 @@
     document.title = "Akses produk · pusatku.com";
     const head = pageHead("Akses produk");
     if (!session) { $("page").innerHTML = head + loginHTML("Masuk untuk membuka produk yang sudah Anda beli."); return; }
-    const paid = PK.orders.get().filter((o) => ["process", "ship", "done"].includes(o.status) && o.items.some(hasAkses)).reverse();
+    const paid = PK.orders.get().filter((o) => ["process", "ship", "done"].includes(o.status) && o.store === "own" && o.items.some((i) => !i.topup)).reverse();
     if (!paid.length) {
       $("page").innerHTML = head + emptyHTML("Belum ada produk", "Produk yang sudah Anda bayar muncul di sini, lengkap dengan link aksesnya.", "./", "Cari produk");
       return;
@@ -1617,32 +1705,58 @@
       : fetch(`/__akses?order=${encodeURIComponent(o.id)}`, { cache: "no-store" }).then((r) => r.ok ? r.json() : Promise.reject())
         .then((j) => ({ o, items: j.items })).catch(() => ({ o, items: [], error: true }))));
     if (state.page !== "akses") return;
-    const cards = res.flatMap(({ o, items, error }) => o.items.filter(hasAkses).map((it) => {
+    const cards = res.flatMap(({ o, items, error }) => o.items.filter((i) => !i.topup).map((it) => {
       const got = items?.find((x) => x.id === it.id);
       const links = (got?.links || []).filter(safe);
       const badge = o.status === "process" ? `<span class="status status--process">Disiapkan</span>`
-        : links.length ? `<span class="status status--done">Akses aktif</span>` : `<span class="status">Lewat chat</span>`;
-      const body = o.status === "process" ? `<p class="line__meta">Pembayaran sudah diterima. Link akses sedang disiapkan admin.</p>`
-        : error ? `<p class="line__meta">Link belum bisa dimuat. Coba muat ulang halaman, atau tekan Chat admin.</p>`
+        : links.length || o.delivery ? `<span class="status status--done">Akses aktif</span>` : `<span class="status">Lewat chat</span>`;
+      const body = o.status === "process" ? `<div class="akses-note">Pembayaran sudah diterima. Akses sedang disiapkan admin dan akan muncul di sini.</div>`
+        : error ? `<div class="akses-note">Link belum bisa dimuat. Coba muat ulang halaman, atau tekan Tanya soal produk ini.</div>`
         : links.length ? `<ul class="akses-card__links">${links.map((u, n) => `<li class="akses-link">
             <span class="akses-link__text"><span class="akses-link__name">Link akses${links.length > 1 ? ` ${n + 1}` : ""}</span><span class="line__meta">${esc(host(u))}</span></span>
-            <a class="btn btn--primary btn--sm" href="${esc(u)}" target="_blank" rel="noopener noreferrer">Buka<span class="sr-only"> link akses ${esc(it.title)}${links.length > 1 ? ` ${n + 1}` : ""} (tab baru)</span></a></li>`).join("")}</ul>`
-        : `<p class="line__meta">Link produk ini dikirim admin lewat chat.</p>`;
-      return `<li class="box akses-card">
+            <a class="btn btn--primary btn--sm" href="${esc(u)}" target="_blank" rel="noopener noreferrer">Buka<span class="sr-only"> link akses ${esc(it.title)}${links.length > 1 ? ` ${n + 1}` : ""} (tab baru)</span></a></li>`).join("")}</ul>
+            <div class="akses-note">Buka dengan akun Google Anda, lalu simpan ke Drive sendiri (Tambahkan ke Drive / Buat salinan) supaya tidak hilang. Link untuk pemakaian Anda, jangan dibagikan.</div>`
+        : o.delivery ? `${deliveryHTML(o.delivery)}`
+        : `<div class="akses-note">Link produk ini dikirim admin lewat chat. Tekan Tanya soal produk ini bila belum diterima.</div>`;
+      return `<li class="box akses-card" data-find="${esc(norm(it.title + " " + o.id))}">
           <div class="akses-card__head">${thumb(it.image)}
             <div class="akses-card__title"><p class="akses__name">${esc(it.title)}</p>
               <p class="line__meta">No. pesanan <a href="?hal=pesanan&amp;id=${esc(o.id)}">${esc(o.id)}</a> · ${esc(PK.dateID(o.created))}</p></div>
             ${badge}</div>
           ${body}
+          <button class="btn btn--outline btn--sm akses-card__chat" type="button" data-chat="${esc(it.id)}" data-chat-order="${esc(o.id)}">${icon("chat")}<span>Tanya soal produk ini</span></button>
         </li>`;
     }));
-    $("page").innerHTML = head + `<p class="page__lead">${cards.length} produk yang sudah Anda beli. Link tetap tersimpan di sini selama akun Anda aktif.</p>
-      <ul class="akses-cards">${cards.join("")}</ul>
-      <p class="summary__note">Buka dengan akun Google Anda, lalu simpan ke Drive sendiri (Tambahkan ke Drive / Buat salinan) supaya tidak hilang. Link untuk pemakaian Anda, jangan dibagikan.</p>`;
+    $("page").innerHTML = head + `<p class="page__lead">${cards.length} produk yang sudah Anda beli. Akses tetap tersimpan di sini selama akun Anda aktif.</p>
+      ${cards.length > 1 ? `<div class="search__box akses-find"><label class="sr-only" for="akses-q">Cari produk yang sudah dibeli</label>
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="akses-q" type="search" placeholder="Cari produk atau no. pesanan" autocomplete="off"></div>
+        <p class="line__meta" id="akses-none" role="status" hidden>Tidak ada produk yang cocok.</p>` : ""}
+      <ul class="akses-cards">${cards.join("")}</ul>`;
+    $("akses-q")?.addEventListener("input", (e) => {
+      const q = norm(e.target.value.trim());
+      let n = 0;
+      $("page").querySelectorAll(".akses-card").forEach((li) => { li.hidden = !!q && !li.dataset.find.includes(q); n += !li.hidden; });
+      $("akses-none").hidden = n > 0;
+    });
   }
 
   // Produk sendiri (paket produk digital, id ps-…): link akses dikirim otomatis, diambil dari server setelah lunas
   const hasAkses = (i) => /^ps-/.test(i.id);
+  // Teks akses dari admin: aman (di-escape), link https jadi bisa diklik
+  // Kiriman admin: akun (email + kata sandi, bisa disalin; sandi disembunyikan) dan/atau catatan. Versi lama berupa teks.
+  function deliveryHTML(d) {
+    if (typeof d === "string") d = { note: d };
+    // Catatan wajib; kiriman lama tanpa catatan diberi catatan bawaan
+    const note = d.note || (d.email || d.password ? "Masuk dengan akun di atas. Jangan ubah email atau kata sandinya. Ada kendala? Tekan Tanya soal produk ini." : "");
+    const row = (label, v, secret) => !v ? "" : `<div class="acc__row"><dt>${label}</dt><dd>
+      <span class="acc__val">${secret ? "••••••••" : esc(v)}</span>
+      ${secret ? `<button class="link-btn" type="button" data-reveal aria-pressed="false">Lihat</button>` : ""}
+      <button class="link-btn" type="button" data-copy="${esc(v)}">Salin<span class="sr-only"> ${label.toLowerCase()}</span></button></dd></div>`;
+    return `${d.email || d.password ? `<dl class="acc-box">${row("Email / username", d.email)}${row("Kata sandi", d.password, true)}</dl>` : ""}
+      ${note ? `<div class="akses-note">${linkify(note)}</div>` : ""}`;
+  }
+  const linkify = (s) => esc(s).replace(/https:\/\/[^\s<]+/g, (u) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`);
   async function loadAkses(o) {
     const box = $("akses");
     if (!box) return;
@@ -1656,7 +1770,7 @@
         const links = (i.links || []).filter(safe);
         return `<li class="akses__item"><p class="akses__name">${esc(i.title)}</p>${links.length
           ? `<div class="akses__links">${links.map((u, n) => `<a class="btn btn--outline btn--sm" href="${esc(u)}" target="_blank" rel="noopener noreferrer">Buka link${links.length > 1 ? ` ${n + 1}` : ""}<span class="sr-only"> ${esc(i.title)} (tab baru)</span></a>`).join("")}</div>`
-          : `<p class="line__meta">Link produk ini dikirim admin lewat chat.</p>`}</li>`;
+          : o.delivery ? `${deliveryHTML(o.delivery)}` : `<p class="line__meta">Akses produk ini dikirim admin.</p>`}</li>`;
       }).join("")}</ul>
         <p class="summary__note">Buka dengan akun Google Anda, lalu simpan ke Drive Anda sendiri (Tambahkan ke Drive / Buat salinan) supaya tidak hilang. Link ini untuk pemakaian Anda, jangan dibagikan.</p>
         <a class="link-btn" href="?hal=akses">Semua produk yang sudah dibeli ada di Akses produk</a>`;
@@ -1675,7 +1789,7 @@
     if (act.startsWith("tp-")) return tripayAction(act, id);
     if (act === "complain") {
       const o = PK.orders.get().find((x) => x.id === id);
-      return openAdminChat(o?.items[0]?.id || null);
+      return openChat(o?.items[0]?.id || null, o?.id);
     }
     if (act === "cancel" && !confirm("Batalkan pesanan ini?")) return;
     const next = { pay: "process", ship: "ship", done: "done", cancel: "cancel" }[act];
@@ -2151,13 +2265,14 @@
     // Jumlah di menu kategori tidak menghitung item habis (karena tidak tampil saat menjelajah)
     D = await withLynk(D);
     D = await withTopup(D);
-    D = await withProdukSaya(D);
     D = withOwnerProducts(D);
     // Iklan Marketplace dari pengguna yang sudah disetujui owner ikut tampil di katalog
     const userAds = PK.ads.get().filter((a) => PK.adStatus(a) === "live").map((a) => ({ ...a, type: "classified" }));
     if (userAds.length) D = { ...D, ITEMS: [...D.ITEMS, ...userAds] };
     // Kategori diarsipkan (archived di TYPES) tidak tampil di mana pun di situs: menu, katalog, pencarian, Diskon/Terlaris
-    D = { ...D, ITEMS: D.ITEMS.filter((it) => !D.TYPES[it.type]?.archived) };
+    D = { ...D, ITEMS: D.ITEMS.filter((it) => !D.TYPES[it.type]?.archived)
+      // Jasa tanpa foto: sampul otomatis (warna + ikon jenis jasa + nama), sama gayanya dengan sampul produk lain
+      .map((it) => (it.type === "service" || it.type === "gateway") && !it.image ? { ...it, image: topupCover(it.title, it.sub || it.type), imageAlt: `Sampul ${it.title}` } : it) };
     D = withAutoSubs(D);
     countByType = D.ITEMS.filter((it) => !isSoldOut(it))
       .reduce((acc, it) => ((acc[it.type] = (acc[it.type] || 0) + 1), acc), {});

@@ -41,7 +41,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA_FILE = Path(__file__).with_name("preview-data.json")
 PORTS = {5173: "user", 5175: "owner"}
 # Data yang dibagi antar peran. Keranjang tidak dibagi: milik pembeli di port-nya sendiri.
-SHARED_KEYS = {"pusatku-orders", "pusatku-panel-admin", "pusatku-ads", "pusatku-rekber", "pusatku-partners", "pusatku-reports"}
+SHARED_KEYS = {"pusatku-orders", "pusatku-panel-admin", "pusatku-ads", "pusatku-rekber", "pusatku-partners", "pusatku-reports", "pusatku-chats"}
 MAX_BODY = 2_000_000
 AKSES_FILE = ROOT / "data" / "produk-saya" / "akses.json"
 PAID = {"process", "ship", "done"}
@@ -187,14 +187,16 @@ def run_topup(order_id, item, q):
 
 
 def auto_deliver(orders):
-    """Pesanan yang sudah dibayar dan seluruh produknya punya link akses → langsung "Siap diunduh".
+    """Pesanan yang sudah dibayar dan seluruh produknya punya link akses → link dikirim, pesanan langsung Selesai.
+    Produk digital milik pusatku.com: tidak perlu menunggu pembeli menekan "Pesanan diterima".
     Di server asli ini dijalankan oleh webhook penyedia pembayaran. True = ada pesanan yang diubah."""
     links, changed = akses(), False
     for o in orders if isinstance(orders, list) else []:
         items = o.get("items") or []
-        if o.get("status") == "process" and items and all(i.get("id") in links for i in items):
-            o["status"], o["auto"] = "ship", True
-            o.setdefault("history", []).append({"status": "ship", "at": int(time.time() * 1000), "auto": True})
+        ready = o.get("status") == "process" and items and all(i.get("id") in links for i in items)
+        if ready or (o.get("status") == "ship" and o.get("auto")):  # pesanan lama yang masih menunggu konfirmasi
+            o["status"], o["auto"] = "done", True
+            o.setdefault("history", []).append({"status": "done", "at": int(time.time() * 1000), "auto": True})
             changed = True
     return changed
 

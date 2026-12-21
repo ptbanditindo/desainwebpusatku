@@ -6,7 +6,7 @@
  * Nanti semua ini diganti data dari server (mis. Supabase) dan sesi login Google sungguhan.
  */
 window.PK = (() => {
-  const KEY = { cart: "pusatku-cart", orders: "pusatku-orders", session: "pusatku-session", panel: "pusatku-panel", ads: "pusatku-ads", rekber: "pusatku-rekber", partners: "pusatku-partners", reports: "pusatku-reports" };
+  const KEY = { cart: "pusatku-cart", orders: "pusatku-orders", session: "pusatku-session", panel: "pusatku-panel", ads: "pusatku-ads", rekber: "pusatku-rekber", partners: "pusatku-partners", reports: "pusatku-reports", chats: "pusatku-chats" };
   const read = (store, k, d) => { try { return JSON.parse(store.getItem(k)) ?? d; } catch { return d; } };
   const write = (store, k, v) => {
     try { store.setItem(k, JSON.stringify(v)); } catch { /* penyimpanan penuh/diblokir: data hanya hilang */ }
@@ -16,7 +16,7 @@ window.PK = (() => {
   /* ---------- Pratinjau lokal 2 peran (dev/preview.py) ----------
      Hanya di localhost dan hanya bila server pratinjau berjalan (python3 dev/preview.py).
      Tiap port = satu peran yang masuk otomatis. Pesanan & data panel dibagi lewat /__preview. */
-  const SHARED = ["pusatku-orders", "pusatku-panel-admin", "pusatku-ads", "pusatku-rekber", "pusatku-partners", "pusatku-reports"];
+  const SHARED = ["pusatku-orders", "pusatku-panel-admin", "pusatku-ads", "pusatku-rekber", "pusatku-partners", "pusatku-reports", "pusatku-chats"];
   const preview = (() => {
     if (!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return null;
     try {
@@ -113,6 +113,12 @@ window.PK = (() => {
     setStatus(id, status, extra = {}) {
       return orders.update(id, (o) => { Object.assign(o, extra); o.status = status; o.history.push({ status, at: Date.now() }); });
     },
+  };
+  // Percakapan dengan admin: satu per produk (id produk) plus satu umum ("umum").
+  // [{ id, title, image, updated, msgs: [{ from: "me" | "admin", text, at }] }]
+  const chats = {
+    get: () => read(localStorage, KEY.chats, []),
+    set: (c) => write(localStorage, KEY.chats, c),
   };
   // Nomor pesanan contoh: PK + tanggal + 4 karakter acak. Nomor asli nanti dibuat server.
   const newOrderId = () => "PK" + new Date().toISOString().slice(2, 10).replace(/-/g, "") + Math.random().toString(36).slice(2, 6).toUpperCase();
@@ -219,5 +225,5 @@ window.PK = (() => {
     });
   }
 
-  return { preview, normTitle, normUrl, findDuplicate, seriesOf, seriesParts, REPORT_REASON, REPORT_STATUS, reports, PARTNER_STATUS, partners, ADS_STATUS, adStatus, DAY, REKBER_STATUS, ads, rekber, newId, esc, rupiah, dateID, STATUS, PAY, sellerKey, orderTotal, isEscrowHeld, session, cart, orders, newOrderId, panel, resetDemo, initial };
+  return { preview, normTitle, normUrl, findDuplicate, seriesOf, seriesParts, REPORT_REASON, REPORT_STATUS, reports, PARTNER_STATUS, partners, ADS_STATUS, adStatus, DAY, REKBER_STATUS, ads, rekber, newId, esc, rupiah, dateID, STATUS, PAY, sellerKey, orderTotal, isEscrowHeld, session, cart, orders, chats, newOrderId, panel, resetDemo, initial };
 })();

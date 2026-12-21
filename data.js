@@ -69,12 +69,6 @@ window.PUSATKU = {
       affiliateEmail: "pusatkusolusiglobal@gmail.com",
       minFee: { digital: 30, physical: 1 }, // persen
     },
-    // Produk digital milik sendiri (paket "750+ Produk Digital", lisensi jual kembali), dijual lewat pusatku.com.
-    // Katalog dibuat dev/produk_saya.py (tanpa link akses: link dikirim ke pembeli setelah bayar).
-    produkSaya: {
-      dataUrl: "data/produk-saya.json",
-      delivery: "Link akses dikirim otomatis ke menu akun → Pesanan saya begitu pembayaran berhasil.",
-    },
     // Topup & Pulsa lewat Digiflazz (api.digiflazz.com). Kunci API HANYA di server (.env), tidak pernah di situs.
     // Alur: pembeli bayar lewat payment gateway → server memproses topup ke Digiflazz → Sukses / Pending / Gagal (refund).
     topup: {
@@ -120,7 +114,8 @@ window.PUSATKU = {
     // Subkategori tanpa item tidak ditampilkan. CONTOH: sesuaikan dengan produk asli.
     // Affiliate (fokus utama): produk dari toko Lynk.id Anda (lihat site.lynk) plus tautan affiliate manual. Khusus owner.
     // Produknya ditambah owner di panel owner → Affiliate. Subkategori dibuat otomatis dari produk yang ada.
-    affiliate: { label: "Affiliate",      icon: "link",      actionLabel: "Kunjungi situsnya",  external: true, ownerOnly: true,
+    // Affiliate diarsipkan atas keputusan pemilik (22 Des 2026): kategori & produknya tidak tampil di situs.
+    affiliate: { label: "Affiliate",      icon: "link",      actionLabel: "Kunjungi situsnya",  external: true, ownerOnly: true, archived: true,
                  // Label baku untuk jenis yang sering dipakai (dipindah dari Produk Digital); jenis lain tetap dibuat otomatis.
                  subs: [{ id: "template", label: "Template & spreadsheet" }, { id: "ebook", label: "E-book & panduan" }, { id: "aset", label: "Preset, font & aset desain" }] },
     // archived: true → kategori diarsipkan: tidak tampil di situs (menu, katalog, pencarian, seksi Diskon/Terlaris),
@@ -130,14 +125,20 @@ window.PUSATKU = {
                  subs: [{ id: "streaming", label: "Film & serial" }, { id: "musik", label: "Musik & audio" },
                         { id: "ai", label: "AI & produktivitas" }, { id: "desain", label: "Foto, video & desain" },
                         { id: "belajar", label: "Belajar & bacaan" }, { id: "keamanan", label: "VPN & keamanan" }] },
-    service:   { label: "Jasa",           icon: "tool",      actionLabel: "Tanya jasa ini",     external: false, archived: true,
-                 subs: [{ id: "website", label: "Website" }, { id: "desain", label: "Desain & branding" }, { id: "konsultasi", label: "Konsultasi" }] },
+    // Payment Gateway (white-label): merchant mendaftar lewat pusatku.com, akun & KYC di penyedia berizin,
+    // dana langsung ke akun merchant (pusatku.com tidak memegang dana). Item = metode pembayaran yang bisa diterima.
+    gateway:   { label: "Payment Gateway", icon: "card",     actionLabel: "Daftar jadi merchant", external: false },
+    // Jasa: dijual pusatku.com (nanti juga penjual lain). Konsultasi dulu lewat chat, bayar lewat Rekening Bersama.
+    // price: harga jasa (priceMax: batas atas bila harganya rentang, mis. 500rb – 900rb); nego: true → "Nego", false → "Net".
+    service:   { label: "Jasa",           icon: "tool",      actionLabel: "Konsultasi dulu",    external: false,
+                 subs: [{ id: "it", label: "Konsultan IT" }, { id: "uiux", label: "Desain UI/UX" }] },
     // Topup, Pulsa & Game: dijual sendiri, diproses lewat Digiflazz (lihat site.topup). Detail item berisi formulir:
     // nomor/ID tujuan + pilihan nominal. Harga [ISI] sampai daftar harga Digiflazz tersambung.
     topup:     { label: "Topup, Pulsa & Game",  icon: "wallet",    actionLabel: "Beli",               external: false,
                  subs: [] }, // dibuat otomatis dari data/topup-katalog.json (dev/topup_katalog.py)
     // Aplikasi: tidak memakai url tunggal, tapi daftar platforms (lihat contoh di ITEMS)
-    app:       { label: "Aplikasi",       icon: "phone",     actionLabel: "Unduh",              external: true  },
+    // Aplikasi diarsipkan atas keputusan pemilik (22 Des 2026): kategori tidak tampil di situs.
+    app:       { label: "Aplikasi",       icon: "phone",     actionLabel: "Unduh",              external: true, archived: true },
     // ownerOnly: hanya disediakan pusatku.com.
     // ownerNote: catatan yang tampil di detail untuk kategori khusus owner.
     convert:   { label: "Convert Mata Uang", icon: "swap",   actionLabel: "Ajukan penukaran",   external: false, ownerOnly: true,
@@ -145,7 +146,8 @@ window.PUSATKU = {
     // Marketplace: iklan baris dari pengguna. pusatku.com hanya mempertemukan: pembeli chat dengan pengiklan,
     // lalu bertransaksi langsung saat bertemu. Uang tidak lewat pusatku.com (bukan lewat keranjang atau Rekening Bersama).
     // Per item isi owner (nama pengiklan), location, attrs [[label, nilai]], priceUnit (mis. "/bulan"), negotiable.
-    classified: { label: "Marketplace",   icon: "megaphone", actionLabel: "Chat pengiklan",     external: false, classified: true,
+    // Marketplace diarsipkan sementara atas keputusan pemilik (22 Des 2026). Hapus "archived: true" untuk menampilkan lagi.
+    classified: { label: "Marketplace",   icon: "megaphone", actionLabel: "Chat pengiklan",     external: false, classified: true, archived: true,
                  subs: [{ id: "mobil", label: "Mobil" }, { id: "motor", label: "Motor" },
                         { id: "tanah", label: "Tanah" }, { id: "rumah", label: "Rumah" },
                         { id: "kos", label: "Kos" }, { id: "kontrakan", label: "Kontrakan" },
@@ -175,25 +177,21 @@ window.PUSATKU = {
   //   Kosong = memakai summary.
   // status: "soldout" → tidak tampil saat menjelajah, hanya muncul (abu) bila dicari.
   ITEMS: [
-    // Contoh Affiliate (template, e-book, preset): disembunyikan otomatis begitu ada produk affiliate asli.
-    { id: "notion-keuangan", sub: "template", image: "img/contoh/notion-keuangan.svg",type: "affiliate", title: "Template Notion keuangan pribadi", summary: "Dashboard untuk mencatat pemasukan, pengeluaran, dan target tabungan.", price: 49000, priceWas: 69000, tags: ["notion", "template", "keuangan"], url: "https://toko.pusatku.com/notion-keuangan",
-      description: "[Contoh deskripsi lengkap] Dashboard Notion untuk mencatat pemasukan, pengeluaran, dan target tabungan bulanan.\n\n[Isi: apa saja yang didapat, cara memakai, dan syarat seperti akun Notion gratis.]" },
-    { id: "ebook-canva", sub: "ebook", image: "img/contoh/ebook-canva.svg",type: "affiliate", title: "E-book desain konten dengan Canva", summary: "Panduan membuat konten feed yang konsisten, lengkap dengan file contoh.", price: 39000, tags: ["ebook", "canva", "desain"], url: "https://toko.pusatku.com/ebook-canva", bestseller: true },
-    { id: "preset-lightroom", sub: "aset", image: "img/contoh/preset-lightroom.svg",type: "affiliate", title: "Preset Lightroom warm film", summary: "Preset untuk foto produk dan lifestyle, versi desktop dan mobile.", price: 29000, priceWas: 39000, tags: ["preset", "foto"], url: "https://toko.pusatku.com/preset-warm" },
-    { id: "sheet-stok", sub: "template", image: "img/contoh/sheet-stok.svg",type: "affiliate", title: "Spreadsheet stok gudang sederhana", summary: "Catat stok masuk dan keluar, dengan peringatan saat stok menipis.", price: 35000, tags: ["spreadsheet", "umkm"], url: "https://toko.pusatku.com/sheet-stok", bestseller: true },
-    // Contoh item habis: tidak tampil saat menjelajah, hanya muncul (abu) bila dicari "font"
-    { id: "font-pack", sub: "aset", image: "img/contoh/font-pack.svg", type: "affiliate", title: "Bundle font display", summary: "Font dengan lisensi komersial untuk logo dan kemasan.", price: 99000, status: "soldout", tags: ["font", "desain"], url: "https://toko.pusatku.com/font-display" },
-    { id: "jasa-landing", sub: "website", image: "img/contoh/jasa-landing.svg",type: "service", title: "Pembuatan landing page", summary: "Satu halaman jualan yang rapi dibuka di HP.", priceFrom: 1500000, tags: ["website", "landing page"], url: "https://jasa.pusatku.com/landing-page", bestseller: true },
-    { id: "jasa-logo", sub: "desain", image: "img/contoh/jasa-logo.svg",type: "service", title: "Desain logo dan identitas", summary: "Logo, palet warna, dan panduan singkat pemakaian merek.", priceFrom: 800000, tags: ["logo", "branding", "desain"], url: "https://jasa.pusatku.com/logo" },
-    { id: "jasa-konsul", sub: "konsultasi", image: "img/contoh/jasa-konsul.svg",type: "service", title: "Konsultasi jualan digital 60 menit", summary: "Membahas produk, harga, dan saluran jualan Anda lewat video call.", priceFrom: 250000, tags: ["konsultasi"], url: "https://jasa.pusatku.com/konsultasi" },
+    // shortcut: harga jasa di bawah ini acak (contoh), ganti dengan harga asli sebelum jualan
+    { id: "jasa-konsultan-it", sub: "it", type: "service", title: "Konsultan IT", price: 500000, priceMax: 900000, nego: true,
+      summary: "[ISI: satu kalimat, mis. konsultasi infrastruktur, server, dan sistem untuk usaha Anda]", tags: ["it", "konsultan", "server", "sistem"],
+      description: "[ISI: apa yang dikerjakan, hasil yang didapat, lama pengerjaan, dan cara konsultasi.]" },
+    { id: "jasa-uiux", sub: "uiux", type: "service", title: "Desain UI/UX", price: 1500000, priceMax: 3000000, nego: true,
+      summary: "[ISI: satu kalimat, mis. desain tampilan aplikasi atau website sampai siap dikembangkan]", tags: ["ui", "ux", "desain", "figma", "aplikasi"],
+      description: "[ISI: jumlah halaman/layar, revisi, format hasil (mis. Figma), dan lama pengerjaan.]" },
+    // Payment Gateway: satu layanan untuk semua metode. Biaya per metode [ISI] dari perjanjian dengan penyedia.
+    { id: "pg-pusatku", type: "gateway", title: "Payment Gateway pusatku.com", price: null, priceNote: "Biaya per transaksi [ISI]",
+      summary: "Satu akun untuk menerima QRIS, virtual account, e-wallet, dan gerai retail.",
+      tags: ["payment gateway", "qris", "virtual account", "e-wallet", "alfamart", "indomaret", "merchant", "pembayaran"],
+      attrs: [["QRIS", "[ISI: biaya]"], ["Virtual Account", "[ISI: biaya] · [ISI: bank]"], ["E-Wallet", "[ISI: biaya] · [ISI: e-wallet]"], ["Gerai retail", "[ISI: biaya] · Alfamart/Indomaret"]],
+      description: "Satu pendaftaran, semua metode pembayaran langsung aktif untuk usaha Anda.\n\nDana langsung masuk ke akun merchant Anda di [ISI: nama penyedia berizin]. pusatku.com tidak memegang dana.\n\n[ISI: lama pencairan, syarat dokumen, dan cara integrasi (link pembayaran, plugin, atau API).]" },
     { id: "convert-1", image: "img/contoh/convert-1.svg",type: "convert", title: "[Contoh: convert USD ke Rupiah]", summary: "[Mata uang yang dilayani, minimal nominal, dan lama proses]", tags: ["convert", "mata uang", "valas", "kurs", "tukar", "dolar", "usd", "rupiah"], url: "",
       description: "[Isi: mata uang yang dilayani, cara kurs ditentukan, biaya, minimal dan maksimal nominal, lama proses, dan cara pembayaran.]\n\n[Tampilkan kurs dan total yang diterima sebelum pelanggan setuju, dan sebutkan izin usaha bila ada.]" },
-    // Aplikasi: platforms berisi { os, url }. os: android, ios, macos, windows, linux, web.
-    // url kosong = tombol platform itu tampil "Segera hadir". Hapus platform yang tidak ada.
-    // Satu aplikasi bisa punya versi HP dan komputer sekaligus: cukup satu item dengan semua platformnya.
-    { id: "app-1", image: "img/contoh/app-1.svg", type: "app", title: "[Contoh aplikasi]", summary: "[Satu kalimat tentang fungsi aplikasi ini]", price: null, tags: ["aplikasi", "app", "android", "iphone", "desktop", "mac", "windows", "linux"],
-      platforms: [{ os: "android", url: "" }, { os: "ios", url: "" }, { os: "macos", url: "" }, { os: "windows", url: "" }, { os: "linux", url: "" }, { os: "web", url: "" }],
-      description: "[Isi: fungsi utama aplikasi, untuk siapa, fitur penting, dan apakah gratis atau berbayar.]\n\n[Isi: perangkat yang didukung dan versi minimum bila perlu.]" },
     // Marketplace (iklan baris) CONTOH. Iklan asli dipasang pengguna lewat "Pasang iklan" dan ditinjau owner.
     { id: "iklan-mobil", sub: "mobil", type: "classified", image: "img/contoh/iklan-mobil.svg", owner: "[Nama pengiklan]", location: "[Kota, kecamatan]",
       title: "[Contoh: merek, tipe, dan tahun mobil]", summary: "[Kondisi singkat, mis. pajak hidup, servis rutin]", price: 150000000, negotiable: true,
@@ -246,7 +244,8 @@ window.PUSATKU = {
       ["keamanan", "VPN Premium"],
     ].map(([sub, name]) => ({ sub, name, id: "lg-" + name.toLowerCase().replace(/\+/g, "-plus").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") }))
      .map(({ sub, name, id }) => ({
-      id, type: "own", sub, title: name, price: null, priceNote: "Harga [ISI]", url: "",
+      // shortcut: harga contoh supaya alur beli bisa dicoba, ganti per aplikasi (dan paket/durasinya) sebelum jualan
+      id, type: "own", sub, title: name, price: 25000, url: "",
       // Sampul buatan pusatku.com (img/produk/, dibuat dari nama & subkategori), bukan logo merek.
       image: `img/produk/${id}.svg`, imageAlt: `Sampul produk ${name}`,
       pairs: PUSATKU_PAIRS[name] || [],
