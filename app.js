@@ -416,8 +416,15 @@
   function smmFormHTML(it) {
     const list = it.smm.services;
     return `<form class="topup" id="smm-form" novalidate data-smm="${esc(it.id)}">
-      <div class="field"><label for="smm-sid">Layanan</label>
-        <select id="smm-sid" name="sid">${list.map((s, i) => `<option value="${i}">${esc(s.l)} · ${rupiah(s.p)} ${smmUnit(s)}</option>`).join("")}</select></div>
+      <fieldset class="denoms"><legend>Pilih layanan</legend>
+        ${list.length > 8 ? `<div class="field denoms__find"><label class="sr-only" for="smm-find">Cari layanan</label>
+          <input id="smm-find" type="search" placeholder="Cari, mis. refill, indonesia, 10K" autocomplete="off"></div>` : ""}
+        <div class="denoms__grid smm-list" id="smm-list">${list.map((s, i) => `<label class="denom" data-find="${esc(norm(s.l))}">
+          <input type="radio" name="sid" value="${i}" ${i === 0 ? "checked" : ""}>
+          <span class="denom__name">${esc(s.l)}</span>
+          <span class="denom__price">${rupiah(s.p)} ${smmUnit(s)}${s.r ? " · bergaransi refill" : ""}</span></label>`).join("")}</div>
+        <p class="detail__note" id="smm-none" hidden>Tidak ada layanan yang cocok.</p>
+      </fieldset>
       <div id="smm-detail">${smmDetailHTML(list[0])}</div>
       <p class="topup__sum" id="smm-sum" aria-live="polite"></p>
       <p class="field__hint" id="smm-err" role="alert"></p>
@@ -441,7 +448,7 @@
   }
   function smmTotal(form) {
     const it = D.ITEMS.find((x) => x.id === form.dataset.smm);
-    const s = it.smm.services[+$("smm-sid").value];
+    const s = it.smm.services[+form.querySelector("input[name='sid']:checked").value];
     const n = s.t === "Package" ? 1 : s.t === "Custom Comments"
       ? ($("smm-comments")?.value || "").split("\n").filter((l) => l.trim()).length : +($("smm-qty")?.value || 0);
     const total = s.t === "Package" ? s.p : Math.max(100, Math.ceil(s.p * n / s.u / 100) * 100);
@@ -449,7 +456,7 @@
   }
   async function submitSmm(form) {
     const it = D.ITEMS.find((x) => x.id === form.dataset.smm);
-    const s = it.smm.services[+$("smm-sid").value];
+    const s = it.smm.services[+form.querySelector("input[name='sid']:checked").value];
     const err = (t) => { $("smm-err").textContent = t; };
     err("");
     if (!session) { closeDetail(); return openAuth(); }
@@ -481,12 +488,23 @@
   }
   $("detail-body").addEventListener("change", (e) => {
     const form = e.target.closest("#smm-form");
-    if (!form || e.target.id !== "smm-sid") return;
+    if (!form || e.target.name !== "sid") return;
     const it = D.ITEMS.find((x) => x.id === form.dataset.smm);
     $("smm-detail").innerHTML = smmDetailHTML(it.smm.services[+e.target.value]);
     smmTotal(form);
   });
-  $("detail-body").addEventListener("input", (e) => { const f = e.target.closest("#smm-form"); if (f) smmTotal(f); });
+  $("detail-body").addEventListener("input", (e) => {
+    const f = e.target.closest("#smm-form");
+    if (!f) return;
+    if (e.target.id === "smm-find") { // cari di daftar layanan: tiap kata harus ada di nama
+      const words = norm(e.target.value.trim()).split(/\s+/).filter(Boolean);
+      let n = 0;
+      f.querySelectorAll("#smm-list .denom").forEach((l) => { l.hidden = !words.every((w) => l.dataset.find.includes(w)); n += !l.hidden; });
+      $("smm-none").hidden = n > 0;
+      return;
+    }
+    smmTotal(f);
+  });
 
   async function withTopup(base) {
     const url = base.site.topup?.dataUrl;

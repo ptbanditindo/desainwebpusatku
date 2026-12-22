@@ -678,6 +678,9 @@ fieldset.box { padding-top: 12px; }
 .paycode { font-size: 18px; letter-spacing: .04em; overflow-wrap: anywhere; }
 .payqr { display: block; width: 240px; max-width: 100%; height: auto; margin: 12px 0; background: #fff; padding: 8px; border: 1px solid var(--edge); border-radius: var(--radius); }
 .paysteps { margin: 12px 0; }
+.denoms__grid.smm-list { grid-template-columns: 1fr; }
+.smm-list .denom__name { font-weight: 500; overflow-wrap: anywhere; }
+.smm-list .denom[hidden] { display: none; }
 .smm-desc { white-space: pre-wrap; font-size: 14px; color: var(--muted); margin: 8px 0 0; }
 .paysteps summary { cursor: pointer; font-weight: 600; min-height: var(--tap); display: flex; align-items: center; }
 .paysteps__title { margin: 8px 0 4px; font-weight: 600; }
