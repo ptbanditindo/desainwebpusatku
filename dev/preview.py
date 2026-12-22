@@ -273,6 +273,14 @@ class Handler(SimpleHTTPRequestHandler):
                 return self._json({"role": self.role, "ports": {str(p): r for p, r in PORTS.items()}, "data": store})
         if self.path.split("?")[0] == "/__akses":
             return self._akses()
+        if self.path.split("?")[0] == "/__saldo":
+            # Saldo pemasok untuk panel owner saja; kunci tetap di server
+            if self.role != "owner":
+                return self._json({"error": "forbidden"}, 403)
+            try:
+                return self._json({"v1pedia": float(smm.call("balance").get("balance", 0))})
+            except smm.SmmError as err:
+                return self._json({"v1pedia": None, "error": str(err)})
         if self.path.split("?")[0] == "/__bayar/channel":
             return self._channels()
         if self.path.split("?")[0] == "/__topup/harga":

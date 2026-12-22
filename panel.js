@@ -59,9 +59,11 @@
       const p = have.get(it.id);
       if (!p && !removed.has(it.id)) { d.products.push(toProduct(it)); changed = true; }
       else if (p && !p.local && p.type !== it.type) { p.type = it.type; changed = true; }
+      if (p && !p.local && p.price == null && (it.price ?? it.priceFrom) != null) { p.price = it.price ?? it.priceFrom; changed = true; }
     }
-    // Produk dengan kategori yang sudah dihapus dari data.js ikut dibuang dari panel
-    const valid = d.products.filter((p) => D.TYPES[p.type]);
+    // Buang dari panel: kategori yang sudah dihapus, dan produk bawaan yang sudah tidak ada di data.js
+    const ids = new Set(fromData.map((it) => it.id));
+    const valid = d.products.filter((p) => D.TYPES[p.type] && (p.local || ids.has(p.id)));
     if (valid.length !== d.products.length) { d.products = valid; changed = true; }
     if (changed) PK.panel.set(WHO, d);
     return d;
@@ -259,18 +261,25 @@
         ["pesanan", "Pesanan perlu diproses", myOrders().filter((o) => o.status === "process").length],
       ];
       const open = tasks.filter(([, , n]) => n);
-      $("panel-main").innerHTML = head("Ringkasan", "Aktivitas pusatku.com.") + `
-        <div class="stats">
-          ${stat("Produk aktif", data.products.filter((p) => p.status === "active").length, "Tampil di katalog")}
-          ${tasks.map(([, t, n]) => stat(t, n)).join("")}
-          ${stat("Dana rekber ditahan", rupiah(rbHeld()), "Rekening bersama yang belum selesai")}
-        </div>
+      $("panel-main").innerHTML = head("Ringkasan", "Hal yang perlu Anda perhatikan hari ini.") + `
         <section class="panel__block" aria-labelledby="todo-title">
           <h2 class="panel__h2" id="todo-title">Perlu tindakan</h2>
           ${open.length ? `<ul class="box settings">${open.map(([k, t, n]) => `<li><span>${esc(t)}: <strong>${n}</strong></span><a class="btn btn--outline btn--sm" href="#${k}">Buka<span class="sr-only"> ${esc(t)}</span></a></li>`).join("")}</ul>`
             : empty("Semua beres", "Tidak ada pesanan, pengajuan, atau komplain yang menunggu keputusan Anda.")}
         </section>
+        <section class="panel__block" aria-labelledby="saldo-title">
+          <h2 class="panel__h2" id="saldo-title">Saldo</h2>
+          <div class="stats" id="saldo-stats">
+            ${stat("Dana rekber ditahan", rupiah(rbHeld()))}
+            ${stat("Saldo v1pedia (Sosial Media)", "…", "Pesanan pembeli memotong saldo ini")}
+          </div>
+        </section>
         <p class="panel__reset"><button class="link-btn" type="button" id="reset-demo">Hapus semua data pratinjau di perangkat ini</button></p>`;
+      // Saldo pemasok dibaca server (kunci API tidak pernah di halaman ini)
+      fetch("/__saldo").then((r) => r.json()).catch(() => ({})).then((j) => {
+        const el = $("saldo-stats")?.children[1]?.querySelector(".stat__value");
+        if (el) el.textContent = j.v1pedia != null ? rupiah(Math.floor(j.v1pedia)) : "Tidak terbaca";
+      });
     },
     produk() {
       productSection(["own", "gateway", "service"], "Produk pusatku.com", "Produk Digital, Payment Gateway, dan Jasa yang dijual langsung oleh pusatku.com.");

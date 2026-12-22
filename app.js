@@ -248,15 +248,8 @@
       </div>`;
   }
 
-  /* ---------- Penjual di kartu dan detail ----------
-     Semua produk dijual pusatku.com: lambang "p" navy + "Dijual oleh pusatku.com" (dan lambang di pojok foto). */
+  // Lambang pusatku.com (dipakai di baris toko pada keranjang & pesanan)
   const MARK = `<svg class="seller__mark" aria-hidden="true" viewBox="0 0 64 64" width="16" height="16"><rect x="14" y="14" width="8" height="40" rx="4" fill="currentColor"/><circle cx="33" cy="27" r="11" fill="none" stroke="currentColor" stroke-width="8"/><circle cx="33" cy="27" r="3.5" fill="currentColor"/></svg>`;
-  const OWN_VERB = { service: "Dikerjakan oleh", convert: "Dilayani oleh", gateway: "Disediakan oleh" };
-  function sellerHTML(it, detail = false) {
-    if (!detail) return ""; // kartu: cukup di detail
-    const verb = OWN_VERB[it.type] || "Dijual langsung oleh";
-    return `<p class="seller seller--own">${MARK}<span>${verb} <strong>pusatku.com</strong></span></p>`;
-  }
 
   // Seluruh kartu bisa diklik: tombol judul diregangkan menutupi kartu (pola "stretched link")
   // Ubin kecil untuk Topup, Pulsa & Game: sampul + nama + jumlah pilihan (klik = detail, sama seperti kartu)
@@ -276,10 +269,8 @@
     const soldout = isSoldOut(it);
     return `<article class="card${pick ? " card--pick" : ""}${soldout ? " card--soldout" : ""}">
       ${it.image ? `<img class="card__img" src="${esc(it.image)}" alt="" width="400" height="300" loading="lazy" decoding="async">` : ""}
-      ${it.image ? `<span class="card__mark" title="Produk resmi pusatku.com">${MARK}<span class="sr-only">Produk resmi pusatku.com</span></span>` : ""}
       ${labelsHTML(it)}
       <h3><button class="card__open" type="button" data-item="${esc(it.id)}">${esc(it.title)}</button></h3>
-      ${sellerHTML(it)}
       <p class="card__summary">${esc(it.summary)}</p>
       <div class="card__foot">${priceHTML(it)}<span class="card__more" aria-hidden="true">Lihat detail</span></div>
     </article>`;
@@ -298,7 +289,6 @@
       <div class="detail__content">
         ${labelsHTML(it)}
         <h2 class="detail__title" id="detail-title" tabindex="-1">${esc(it.title)}</h2>
-        ${sellerHTML(it, true)}
         ${D.TYPES[it.type]?.ownerNote ? `<p class="detail__note">${esc(D.TYPES[it.type].ownerNote)}</p>` : ""}
         ${it.attrs?.length ? `<dl class="attrs">${it.attrs.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>` : ""}
         <div class="detail__desc">${desc.split(/\n{2,}/).map((p) => `<p>${esc(p)}</p>`).join("")}</div>

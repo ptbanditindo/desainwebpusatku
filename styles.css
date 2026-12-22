@@ -431,20 +431,7 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed; }
 .badge--hemat { background: var(--hemat-bg); color: var(--hemat-ink); }
 .badge--best { background: var(--best-bg); color: var(--best-ink); }
 .card h3 { font-size: 17px; font-weight: 600; }
-/* Baris penjual: pembeda produk pusatku.com (lambang p navy) dan produk mitra (ikon toko abu) */
-.seller { display: flex; align-items: flex-start; gap: 6px; margin: -4px 0 0; font-size: 14px; line-height: 1.5; color: var(--muted); }
-.seller svg { flex: none; width: 16px; height: 16px; margin-top: 3px; }
-.seller strong { font-weight: 600; color: var(--ink); }
-.seller--own svg { color: var(--navy); }
 /* Lambang p di pojok foto: tanda produk resmi pusatku.com (hiasan; teks setara ada di baris penjual) */
-.card__mark {
-  position: absolute; top: 10px; right: 10px; z-index: 0; pointer-events: none;
-  display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px;
-  background: var(--surface); border: 1px solid var(--line); border-radius: 8px; color: var(--navy);
-}
-.card__mark svg { width: 20px; height: 20px; }
-.card--pick .card__mark { top: 12px; right: 12px; }
-.card--soldout .card__mark { color: var(--muted); }
 .card__summary {
   margin: 0; font-size: 15px; color: var(--muted); flex: 1;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
@@ -969,10 +956,22 @@ fieldset.field { border: 0; margin: 0; padding: 0; min-width: 0; }
   .card:not(:has(.card__img)) { grid-template-columns: minmax(0, 1fr); }
   .card:not(:has(.card__img)) > * { grid-column: 1; }
   .card__img, .card--pick .card__img { grid-column: 1; grid-row: 1 / span 4; width: 88px; height: 88px; aspect-ratio: 1; margin: 0; border-radius: 8px; }
-  .card__mark { display: none; } /* baris penjual sudah menyebut produk resmi */
   .card h3, .card--pick h3 { font-size: 16px; }
   .card__summary { font-size: 14px; }
   .card__foot { grid-column: 1 / -1; flex-wrap: wrap; gap: 8px; padding-top: 10px; }
   .card__more { flex: 1 1 100%; display: flex; align-items: center; justify-content: center; min-height: var(--tap); border-radius: 6px; background: var(--navy); color: var(--on-navy); }
   .card:hover .card__more { text-decoration: none; background: var(--navy-hover); }
+}
+
+/* Tabel produk panel owner di HP: tiap baris jadi kartu (nama di atas, harga & status di kiri, tombol Ubah di kanan) */
+@media (max-width: 640px) {
+  .table { min-width: 0; }
+  .table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .table tbody, .table tr, .table td { display: block; }
+  .table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 12px; border-top: 1px solid var(--line); }
+  .table tbody tr:first-child { border-top: 0; }
+  .table td { padding: 0; border: 0; }
+  .table td:first-child { grid-column: 1 / -1; }
+  .table td:nth-child(2), .table td:nth-child(3) { grid-column: 1; font-size: 14px; }
+  .table td.table__act { grid-column: 2; grid-row: 2 / span 2; align-self: center; }
 }
