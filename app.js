@@ -773,6 +773,7 @@
       `<li><a class="chip" href="?hal=rekber" ${state.page === "rekber" ? 'aria-current="true"' : ""}>${icon("shield")}<span>Rekening Bersama</span></a></li>`;
 
     renderCatSelect(all);
+    renderCatLinks(all);
 
     const parts = [];
     if (state.special) parts.push(SPECIAL[state.special].pill);
@@ -802,6 +803,10 @@
       const subs = (tt.subs || []).map((x) => [x, items.filter((it) => it.sub === x.id).length]).filter(([, c]) => c);
       return `<p class="cat-group">${esc(tt.label)}</p>${opt(k, `Semua ${tt.label.toLowerCase()}`, n)}${subs.map(([x, c]) => opt(`${k}|${x.id}`, x.label, c)).join("")}`;
     }).join("");
+  }
+  function renderCatLinks(all) {
+    $("cat-links").innerHTML = all.map(([k, tt, n]) =>
+      `<button type="button" class="cat-link" data-cat="${esc(k)}">${icon(tt.icon)}<span>${esc(tt.label)}</span><span class="n">${n}<span class="sr-only"> item</span></span></button>`).join("");
   }
   function toggleCatMenu(open = $("cat-menu").hidden) {
     $("cat-menu").hidden = !open;
@@ -900,6 +905,7 @@
     const f = filtering();
     const q = state.q.trim();
 
+    document.body.classList.toggle("is-home", !f);
     $("rebrand").hidden = f || !rebrandOn;
     $("diskon").hidden = f || !$("diskon-list").children.length;
     $("terlaris").hidden = f || !$("terlaris-list").children.length;
@@ -1097,6 +1103,13 @@
     toggleCatMenu(false);
     render();
     $("cat").focus();
+  });
+  $("cat-links").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-cat]");
+    if (!b) return;
+    state.type = b.dataset.cat; state.sub = null; state.special = null; state.shown = PAGE_SIZE;
+    render();
+    $("jelajahi").focus({ preventScroll: true }); $("jelajahi").scrollIntoView();
   });
   // Tutup dropdown: klik di luar atau Escape
   document.addEventListener("click", (e) => { if (!$("cat-menu").hidden && !e.target.closest(".cat-wrap")) toggleCatMenu(false); });

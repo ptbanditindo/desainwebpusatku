@@ -938,7 +938,7 @@ fieldset.field { border: 0; margin: 0; padding: 0; min-width: 0; }
 .detail__title:focus { outline: none; }
 
 /* Tampilan HP ala halaman link-in-bio: kartu profil + cari di atas, Terlaris lebih dulu, kartu produk menyamping */
-.profile { display: none; }
+.profile, .cat-links { display: none; }
 @media (max-width: 640px) {
   main { display: flex; flex-direction: column; }
   #terlaris { order: 1; } #diskon { order: 2; } #jelajahi { order: 3; }
@@ -950,6 +950,16 @@ fieldset.field { border: 0; margin: 0; padding: 0; min-width: 0; }
   .profile__tag { margin: 0; max-width: 32ch; font-size: 16px; color: var(--muted); }
   .hero__title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } /* tetap jadi label kotak cari */
   .hero__hint { display: none; }
+  /* Beranda HP = profil + cari + tombol kategori saja; produk muncul saat mengetik atau memilih kategori */
+  .cat-wrap { display: none; }
+  .is-home #diskon, .is-home #terlaris, .is-home #jelajahi { display: none; }
+  .is-home .cat-links { display: flex; flex-direction: column; gap: 12px; margin-top: 20px; }
+  .cat-link { display: grid; grid-template-columns: 40px 1fr 40px; align-items: center; min-height: 60px; padding: 8px 12px;
+    font: inherit; font-size: 16px; font-weight: 600; color: var(--ink); text-align: center; cursor: pointer;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+  .cat-link:hover { border-color: var(--navy); }
+  .cat-link > svg { width: 24px; height: 24px; color: var(--navy); }
+  .cat-link .n { font-size: 13px; font-weight: 400; color: var(--muted); text-align: right; }
   .block { padding-top: 28px; }
   .card, .card--pick { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 6px 12px; padding: 12px; align-content: start; }
   .card > * { grid-column: 2; }
