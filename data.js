@@ -8,33 +8,6 @@
  * Ganti dengan data asli, lalu set site.draft ke false.
  */
 
-// Pasangan affiliate untuk Produk Digital (akun & langganan): kata kunci yang dicari di produk Affiliate
-// (judul, tag, subkategori, ringkasan). Detail produk menampilkan "Cocok dipakai bersama" bila ada yang cocok.
-// Layanan tanpa kata kunci (streaming, musik, VPN) tidak menampilkan bagian itu.
-const PUSATKU_PAIRS = {
-  "Canva Premium": ["canva", "template", "desain", "konten", "instagram", "feed"],
-  "CapCut Pro": ["capcut", "edit video", "video", "konten", "reels", "tiktok"],
-  "Alight Motion": ["alight motion", "animasi", "edit video", "motion"],
-  "Lightroom Premium": ["lightroom", "preset", "luts", "foto"],
-  "VSCO Premium": ["vsco", "preset", "luts", "foto"],
-  "Picsart Gold": ["picsart", "edit foto", "desain"], "Picsart Pro (7 hari)": ["picsart", "edit foto", "desain"],
-  "Meitu VIP": ["edit foto", "foto"], "Facetune VIP": ["edit foto", "foto"], "Prequel Gold": ["edit foto", "preset", "foto"],
-  "Remini Pro": ["edit foto", "foto"], "Wink": ["edit video", "video"],
-  "ibis Paint X": ["menggambar", "gambar", "ilustrasi", "brush", "procreate"],
-  "ChatGPT": ["prompt", "chatgpt", "ai"], "Claude Pro": ["prompt", "claude", "ai"], "Gemini": ["prompt", "gemini", "ai"],
-  "Perplexity Pro": ["riset", "prompt", "ai"], "Gamma Pro": ["presentasi", "ppt", "slide", "ai"],
-  "Grammarly Premium": ["menulis", "skripsi", "essay", "bahasa inggris"], "QuillBot Premium": ["skripsi", "parafrase", "menulis", "essay"],
-  "DeepL Pro": ["terjemah", "bahasa inggris", "bahasa"],
-  "Microsoft 365": ["excel", "spreadsheet", "word", "powerpoint", "ppt"], "Google One": ["spreadsheet", "google sheet"],
-  "Notion Plus": ["notion", "planner", "tracker"], "Zoom Meeting Pro": ["webinar", "mengajar", "kelas online"],
-  "Duolingo": ["bahasa", "english", "inggris", "jepang", "korea"], "ELSA Speak": ["english", "inggris", "speaking", "bahasa"],
-  "Cake Plus": ["english", "inggris", "korea", "bahasa"], "Busuu Premium": ["bahasa", "english", "inggris"],
-  "Coursera Plus": ["kelas online", "course", "belajar"], "Udemy Personal Plan": ["kelas online", "course", "belajar"],
-  "Skillshare": ["kelas online", "course", "desain"],
-  "Medium Membership": ["menulis", "blog"], "Scribd Premium": ["ebook", "buku"], "Wattpad Premium": ["menulis", "novel", "cerita"],
-  "JSTOR Access": ["skripsi", "riset", "jurnal"],
-};
-
 window.PUSATKU = {
   site: {
     name: "pusatku.com",
@@ -48,19 +21,13 @@ window.PUSATKU = {
     // {owner} diganti otomatis dengan site.owner.
     rebrand: {
       title: "Kenalkan, pusatku.com",
-      lead: "Rekomendasi kelas dan produk digital pilihan, dari satu tempat.",
-      text: "pusatku.com memilihkan kelas online, template, dan produk digital dari kreator di Lynk.id. Ada juga aplikasi, convert mata uang, iklan Marketplace dari pengguna, dan Rekening Bersama untuk transaksi di luar pusatku.com.",
+      lead: "Produk digital, topup, dan jasa dari satu tempat.",
+      text: "pusatku.com menjual aplikasi premium, topup pulsa & game, jasa, payment gateway, dan convert mata uang. Ada juga Rekening Bersama untuk transaksi di luar pusatku.com.",
       points: [
         { icon: "eye", text: "Harga dan keterangan lengkap terlihat sebelum Anda membayar" },
-        { icon: "link", text: "Setiap rekomendasi menuju halaman produk aslinya di Lynk.id. Harga yang berlaku adalah harga di sana" },
-        { icon: "link", text: "Tautan affiliate selalu diberi label dan keterangan komisi" },
+        { icon: "check", text: "Akses produk yang sudah dibeli tersimpan di akun Anda" },
         { icon: "shield", text: "Rekening Bersama otomatis untuk transaksi di luar pusatku.com: dana ditahan sampai barang Anda terima" },
       ],
-    },
-    // Produk affiliate dari Lynk.id. dataUrl dibuat oleh dev/lynk_sync.py (di server, memakai LYNK_API_KEY dari .env).
-    // Bila file belum ada atau kosong, katalog memakai contoh Affiliate di ITEMS. Kunci API tidak pernah ditulis di sini.
-    lynk: {
-      dataUrl: "data/lynk-products.json",
     },
     // Kerjasama: kreator menambahkan email ini sebagai Private Affiliate di toko Lynk.id mereka
     // (Lynk.id → Private Affiliates → Add Private Affiliate), lalu mengirim URL uniknya lewat halaman Kerjasama.
@@ -69,6 +36,8 @@ window.PUSATKU = {
       affiliateEmail: "pusatkusolusiglobal@gmail.com",
       minFee: { digital: 30, physical: 1 }, // persen
     },
+    // Sosial Media (followers, likes, views, komentar) lewat v1pedia. Katalog: dev/smm.py katalog (harga jual saja).
+    smm: { dataUrl: "data/smm-katalog.json" },
     // Topup & Pulsa lewat Digiflazz (api.digiflazz.com). Kunci API HANYA di server (.env), tidak pernah di situs.
     // Alur: pembeli bayar lewat payment gateway → server memproses topup ke Digiflazz → Sukses / Pending / Gagal (refund).
     topup: {
@@ -80,12 +49,7 @@ window.PUSATKU = {
       refund: "[ISI: cara refund bila topup gagal, mis. dikembalikan ke metode bayar dalam 1x24 jam]",
     },
     // Rekening Bersama otomatis (menu ≡ → Rekening Bersama, ?hal=rekber): untuk dua orang yang sudah sepakat
-    // bertransaksi DI LUAR pusatku.com (media sosial, forum, grup jual beli). Tidak dipakai untuk iklan Marketplace.
-    // Iklan Marketplace dikenakan biaya per hari selama tayang. feePerDay: angka rupiah, atau null selama belum ditentukan.
-    marketplace: {
-      feePerDay: null,
-      durations: [3, 7, 14, 30],
-    },
+    // bertransaksi DI LUAR pusatku.com (media sosial, forum, grup jual beli).
     rekber: {
       fee: "[ISI: biaya layanan, mis. persentase dengan batas minimal]",
       // Kendaraan dan properti tidak dilayani: transaksinya wajib bertemu langsung dengan penjual.
@@ -112,12 +76,6 @@ window.PUSATKU = {
   TYPES: {
     // subs: subkategori di menu ≡ (panel kedua, seperti menu kategori marketplace). Item memilih salah satu lewat sub: "id".
     // Subkategori tanpa item tidak ditampilkan. CONTOH: sesuaikan dengan produk asli.
-    // Affiliate (fokus utama): produk dari toko Lynk.id Anda (lihat site.lynk) plus tautan affiliate manual. Khusus owner.
-    // Produknya ditambah owner di panel owner → Affiliate. Subkategori dibuat otomatis dari produk yang ada.
-    // Affiliate diarsipkan atas keputusan pemilik (22 Des 2026): kategori & produknya tidak tampil di situs.
-    affiliate: { label: "Affiliate",      icon: "link",      actionLabel: "Kunjungi situsnya",  external: true, ownerOnly: true, archived: true,
-                 // Label baku untuk jenis yang sering dipakai (dipindah dari Produk Digital); jenis lain tetap dibuat otomatis.
-                 subs: [{ id: "template", label: "Template & spreadsheet" }, { id: "ebook", label: "E-book & panduan" }, { id: "aset", label: "Preset, font & aset desain" }] },
     // archived: true → kategori diarsipkan: tidak tampil di situs (menu, katalog, pencarian, seksi Diskon/Terlaris),
     // tapi data dan item-nya tetap disimpan. Hapus baris archived untuk menampilkannya lagi.
     // Produk Digital: akun & langganan aplikasi yang dijual sendiri oleh pusatku.com.
@@ -134,25 +92,14 @@ window.PUSATKU = {
                  subs: [{ id: "it", label: "Konsultan IT" }, { id: "uiux", label: "Desain UI/UX" }] },
     // Topup, Pulsa & Game: dijual sendiri, diproses lewat Digiflazz (lihat site.topup). Detail item berisi formulir:
     // nomor/ID tujuan + pilihan nominal. Harga [ISI] sampai daftar harga Digiflazz tersambung.
+    // Sosial Media: subkategori per platform dari data/smm-katalog.json. Diproses otomatis ke v1pedia setelah lunas.
+    smm:       { label: "Sosial Media",   icon: "user",      actionLabel: "Beli",               external: false, subs: [] },
     topup:     { label: "Topup, Pulsa & Game",  icon: "wallet",    actionLabel: "Beli",               external: false,
                  subs: [] }, // dibuat otomatis dari data/topup-katalog.json (dev/topup_katalog.py)
-    // Aplikasi: tidak memakai url tunggal, tapi daftar platforms (lihat contoh di ITEMS)
-    // Aplikasi diarsipkan atas keputusan pemilik (22 Des 2026): kategori tidak tampil di situs.
-    app:       { label: "Aplikasi",       icon: "phone",     actionLabel: "Unduh",              external: true, archived: true },
     // ownerOnly: hanya disediakan pusatku.com.
     // ownerNote: catatan yang tampil di detail untuk kategori khusus owner.
     convert:   { label: "Convert Mata Uang", icon: "swap",   actionLabel: "Ajukan penukaran",   external: false, ownerOnly: true,
                  ownerNote: "Layanan ini dilayani langsung oleh pusatku.com." },
-    // Marketplace: iklan baris dari pengguna. pusatku.com hanya mempertemukan: pembeli chat dengan pengiklan,
-    // lalu bertransaksi langsung saat bertemu. Uang tidak lewat pusatku.com (bukan lewat keranjang atau Rekening Bersama).
-    // Per item isi owner (nama pengiklan), location, attrs [[label, nilai]], priceUnit (mis. "/bulan"), negotiable.
-    // Marketplace diarsipkan sementara atas keputusan pemilik (22 Des 2026). Hapus "archived: true" untuk menampilkan lagi.
-    classified: { label: "Marketplace",   icon: "megaphone", actionLabel: "Chat pengiklan",     external: false, classified: true, archived: true,
-                 subs: [{ id: "mobil", label: "Mobil" }, { id: "motor", label: "Motor" },
-                        { id: "tanah", label: "Tanah" }, { id: "rumah", label: "Rumah" },
-                        { id: "kos", label: "Kos" }, { id: "kontrakan", label: "Kontrakan" },
-                        { id: "fashion", label: "Fashion (baju, sepatu, tas)" }, { id: "elektronik", label: "Elektronik & gadget" },
-                        { id: "lainnya", label: "Lainnya" }] },
   },
 
   // Label status tambahan. Diskon & Terlaris TIDAK di sini: keduanya otomatis dari
@@ -192,31 +139,6 @@ window.PUSATKU = {
       description: "Satu pendaftaran, semua metode pembayaran langsung aktif untuk usaha Anda.\n\nDana langsung masuk ke akun merchant Anda di [ISI: nama penyedia berizin]. pusatku.com tidak memegang dana.\n\n[ISI: lama pencairan, syarat dokumen, dan cara integrasi (link pembayaran, plugin, atau API).]" },
     { id: "convert-1", image: "img/contoh/convert-1.svg",type: "convert", title: "[Contoh: convert USD ke Rupiah]", summary: "[Mata uang yang dilayani, minimal nominal, dan lama proses]", tags: ["convert", "mata uang", "valas", "kurs", "tukar", "dolar", "usd", "rupiah"], url: "",
       description: "[Isi: mata uang yang dilayani, cara kurs ditentukan, biaya, minimal dan maksimal nominal, lama proses, dan cara pembayaran.]\n\n[Tampilkan kurs dan total yang diterima sebelum pelanggan setuju, dan sebutkan izin usaha bila ada.]" },
-    // Marketplace (iklan baris) CONTOH. Iklan asli dipasang pengguna lewat "Pasang iklan" dan ditinjau owner.
-    { id: "iklan-mobil", sub: "mobil", type: "classified", image: "img/contoh/iklan-mobil.svg", owner: "[Nama pengiklan]", location: "[Kota, kecamatan]",
-      title: "[Contoh: merek, tipe, dan tahun mobil]", summary: "[Kondisi singkat, mis. pajak hidup, servis rutin]", price: 150000000, negotiable: true,
-      attrs: [["Tahun", "[Tahun]"], ["Kilometer", "[Jarak tempuh]"], ["Transmisi", "[Manual / Otomatis]"], ["Bahan bakar", "[Bensin / Solar]"]],
-      description: "[Ceritakan kondisi mobil, kelengkapan surat, riwayat servis, dan alasan dijual.]", tags: ["mobil", "bekas"] },
-    { id: "iklan-motor", sub: "motor", type: "classified", image: "img/contoh/iklan-motor.svg", owner: "[Nama pengiklan]", location: "[Kota, kecamatan]",
-      title: "[Contoh: merek, tipe, dan tahun motor]", summary: "[Kondisi singkat, mis. surat lengkap]", price: 12000000, negotiable: true,
-      attrs: [["Tahun", "[Tahun]"], ["Kilometer", "[Jarak tempuh]"], ["Surat", "[BPKB & STNK]"]],
-      description: "[Ceritakan kondisi motor dan kelengkapan suratnya.]", tags: ["motor", "bekas"] },
-    { id: "iklan-tanah", sub: "tanah", type: "classified", image: "img/contoh/iklan-tanah.svg", owner: "[Nama pengiklan]", location: "[Kota, kecamatan]",
-      title: "[Contoh: tanah kavling, luas, dan lokasi]", summary: "[Akses jalan, lingkungan, dan sertifikat]", price: 350000000, negotiable: true,
-      attrs: [["Luas tanah", "[m²]"], ["Sertifikat", "[SHM / HGB / lainnya]"], ["Lebar jalan", "[meter]"]],
-      description: "[Ceritakan lokasi, akses, dan status kepemilikan tanah.]", tags: ["tanah", "kavling"] },
-    { id: "iklan-kos", sub: "kos", type: "classified", image: "img/contoh/iklan-kos.svg", owner: "[Nama pemilik kos]", location: "[Kota, dekat kampus/kantor]",
-      title: "[Contoh: kos putra/putri dekat lokasi]", summary: "[Fasilitas kamar dan aturan singkat]", price: 900000, priceUnit: "/bulan",
-      attrs: [["Tipe", "[Putra / Putri / Campur]"], ["Fasilitas", "[Kasur, lemari, kamar mandi dalam]"], ["Listrik", "[Termasuk / Tidak]"]],
-      description: "[Ceritakan fasilitas, aturan kos, dan cara survei lokasi.]", tags: ["kos", "sewa"] },
-    { id: "iklan-sepatu", sub: "fashion", type: "classified", image: "img/contoh/iklan-sepatu.svg", owner: "[Nama pengiklan]", location: "[Kota, kecamatan]",
-      title: "[Contoh: merek dan ukuran sepatu]", summary: "[Kondisi, mis. baru atau bekas pakai 2 kali]", price: 350000, negotiable: true,
-      attrs: [["Ukuran", "[mis. 42]"], ["Kondisi", "[Baru / Bekas]"], ["Kelengkapan", "[Dus, nota]"]],
-      description: "[Ceritakan kondisi, ukuran, dan kelengkapan, serta tempat bertemu yang Anda usulkan.]", tags: ["sepatu", "fashion"] },
-    { id: "iklan-kontrakan", sub: "kontrakan", type: "classified", image: "img/contoh/iklan-kos.svg", owner: "[Nama pemilik]", location: "[Kota, kecamatan]",
-      title: "[Contoh: rumah kontrakan, jumlah kamar]", summary: "[Luas, jumlah kamar, dan lingkungan]", price: 15000000, priceUnit: "/tahun",
-      attrs: [["Kamar tidur", "[Jumlah]"], ["Kamar mandi", "[Jumlah]"], ["Minimal sewa", "[mis. 1 tahun]"]],
-      description: "[Ceritakan kondisi rumah, lingkungan, dan syarat sewa.]", tags: ["kontrakan", "sewa", "rumah"] },
 
     // Akun & langganan aplikasi yang dijual sendiri oleh pusatku.com (Produk Digital).
     // Harga, durasi, jenis akun, cara kirim, dan garansi masih [ISI]: isi per item, lalu tambahkan price dan url.
@@ -248,7 +170,6 @@ window.PUSATKU = {
       id, type: "own", sub, title: name, price: 25000, url: "",
       // Sampul buatan pusatku.com (img/produk/, dibuat dari nama & subkategori), bukan logo merek.
       image: `img/produk/${id}.svg`, imageAlt: `Sampul produk ${name}`,
-      pairs: PUSATKU_PAIRS[name] || [],
       summary: "[ISI: paket dan durasi, mis. 1 bulan]",
       tags: ["akun", "langganan", "premium", ...name.toLowerCase().split(/[^a-z0-9+]+/).filter(Boolean)],
       description: `[ISI: paket dan durasi, mis. 1 bulan atau 1 tahun.]\n\n`

@@ -9,8 +9,6 @@ dev/preview-data.json
 .env
 .env.*
 !.env.example
-# Hasil sinkron produk Lynk.id (dibuat ulang oleh dev/lynk_sync.py)
-data/lynk-products.json
 # Ekspor katalog Affiliate Products Lynk.id (data kreator lain, hanya untuk dipakai lokal)
 data/lynk-katalog/
 data/digiflazz-harga.json
@@ -18,3 +16,5 @@ data/digiflazz-transaksi.json
 data/digiflazz/
 __pycache__/
 data/produk-saya/
+# Daftar layanan v1pedia (SMM), diambil lewat API: data pemasok, hanya lokal/server
+data/smm/
