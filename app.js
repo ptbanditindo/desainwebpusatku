@@ -765,12 +765,12 @@
     $("chips").innerHTML = all.map(([k, t, n]) => {
       const hasSub = hasSubPanel(t);
       return `<li><button type="button" class="chip" data-type="${k}" aria-current="${state.type === k}"${hasSub ? ` data-has-sub aria-expanded="${subOpenType === k}" aria-controls="drawer-sub"` : ""}>
-        ${icon(t.icon)}<span>${esc(t.label)}</span><span class="n">${n}<span class="sr-only"> item</span></span>
+        <span>${esc(t.label)}</span><span class="n">${n}<span class="sr-only"> item</span></span>
         ${hasSub ? `<svg class="chip__more" aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>` : ""}
       </button></li>`;
     }).join("") +
       // Rekening Bersama: layanan, bukan kategori item. Membuka halamannya sendiri (?hal=rekber)
-      `<li><a class="chip" href="?hal=rekber" ${state.page === "rekber" ? 'aria-current="true"' : ""}>${icon("shield")}<span>Rekening Bersama</span></a></li>`;
+      `<li><a class="chip" href="?hal=rekber" ${state.page === "rekber" ? 'aria-current="true"' : ""}><span>Rekening Bersama</span></a></li>`;
 
     renderCatSelect(all);
     renderCatLinks(all);
@@ -806,7 +806,7 @@
   }
   function renderCatLinks(all) {
     $("cat-links").innerHTML = all.map(([k, tt, n]) =>
-      `<button type="button" class="cat-link" data-cat="${esc(k)}">${icon(tt.icon)}<span>${esc(tt.label)}</span><span class="n">${n}<span class="sr-only"> item</span></span></button>`).join("");
+      `<button type="button" class="cat-link" data-cat="${esc(k)}"><span>${esc(tt.label)}</span><span class="n">${n}<span class="sr-only"> item</span></span></button>`).join("");
   }
   function toggleCatMenu(open = $("cat-menu").hidden) {
     $("cat-menu").hidden = !open;
@@ -853,7 +853,7 @@
     links.push(["?hal=kerjasama", "Kerjasama", "store"]); // untuk kreator yang ingin produknya tampil di sini
     if (D.site.contactUrl) links.push([D.site.contactUrl, D.site.contactLabel || "Kontak", "chat"]);
     $("page-links").innerHTML = links.map(([href, label, ic]) =>
-      `<li><a class="drawer__item" href="${esc(href)}">${icon(ic)}<span>${esc(label)}</span></a></li>`).join("");
+      `<li><a class="drawer__item" href="${esc(href)}"><span>${esc(label)}</span></a></li>`).join("");
     $("page-group").hidden = links.length === 0;
   }
 
